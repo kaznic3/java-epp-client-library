@@ -1,0 +1,30 @@
+target/
+.m2-local/
+.mvn/timing.properties
+
+# IDE and local workspace
+.idea/
+.vscode/
+nbproject/private/
+build/
+dist/
+*.iml
+*.class
+*.log
+
+# OS metadata
+.DS_Store
+Thumbs.db
+
+# Local secrets and TLS material
+.env
+.env.*
+!.env.example
+*.keystore
+*.jks
+*.p12
+*.pfx
+*.pem
+*.key
+config/*.properties
+!config/*.properties.example
