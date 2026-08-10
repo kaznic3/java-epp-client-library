@@ -4,41 +4,16 @@
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
 
-    <groupId>kz.nic.epp</groupId>
+    <groupId>kz.nic</groupId>
     <artifactId>epp-client-lib</artifactId>
-    <version>0.2.0-SNAPSHOT</version>
-    <packaging>jar</packaging>
+    <version>0.1.0-SNAPSHOT</version>
     <name>NIC.KZ EPP Client Library</name>
-    <description>Java 25 EPP client library with a command-line contact demo.</description>
-    <url>https://github.com/B1t1ng/epp-client-nic</url>
-
-    <scm>
-        <connection>scm:git:https://github.com/B1t1ng/epp-client-nic.git</connection>
-        <developerConnection>scm:git:ssh://git@github.com/B1t1ng/epp-client-nic.git</developerConnection>
-        <url>https://github.com/B1t1ng/epp-client-nic</url>
-        <tag>HEAD</tag>
-    </scm>
-
-    <issueManagement>
-        <system>GitHub Issues</system>
-        <url>https://github.com/B1t1ng/epp-client-nic/issues</url>
-    </issueManagement>
+    <description>Small Java 25 EPP library with an interactive console demo.</description>
 
     <properties>
         <maven.compiler.release>25</maven.compiler.release>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-        <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
-        <junit.version>5.12.2</junit.version>
     </properties>
-
-    <dependencies>
-        <dependency>
-            <groupId>org.junit.jupiter</groupId>
-            <artifactId>junit-jupiter</artifactId>
-            <version>${junit.version}</version>
-            <scope>test</scope>
-        </dependency>
-    </dependencies>
 
     <build>
         <plugins>
@@ -49,42 +24,15 @@
             </plugin>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
-                <artifactId>maven-surefire-plugin</artifactId>
-                <version>3.5.3</version>
-            </plugin>
-            <plugin>
-                <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-jar-plugin</artifactId>
                 <version>3.4.2</version>
                 <configuration>
                     <archive>
                         <manifest>
-                            <mainClass>kz.nic.epp.cli.EppCli</mainClass>
+                            <mainClass>kz.nic.epp.EppConsoleApp</mainClass>
                         </manifest>
                     </archive>
                 </configuration>
-            </plugin>
-            <plugin>
-                <groupId>org.apache.maven.plugins</groupId>
-                <artifactId>maven-enforcer-plugin</artifactId>
-                <version>3.6.2</version>
-                <executions>
-                    <execution>
-                        <id>require-jdk-25</id>
-                        <phase>validate</phase>
-                        <goals>
-                            <goal>enforce</goal>
-                        </goals>
-                        <configuration>
-                            <rules>
-                                <requireJavaVersion>
-                                    <version>[25,26)</version>
-                                </requireJavaVersion>
-                            </rules>
-                            <fail>true</fail>
-                        </configuration>
-                    </execution>
-                </executions>
             </plugin>
         </plugins>
     </build>
