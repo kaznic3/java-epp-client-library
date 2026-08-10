@@ -1,0 +1,7 @@
+# contact:update changes only communication fields and optional contact authInfo.
+# Identity fields and residenceDetails are intentionally not updated in this MVP.
+contact.id=CONTACT-TEST-001
+contact.voice=+7.71127654321
+contact.email=registry-updated@example.kz
+# contact.newAuthInfoEnv=EPP_NEW_CONTACT_AUTH_INFO
+transaction.id=CONTACT-UPDATE-001
