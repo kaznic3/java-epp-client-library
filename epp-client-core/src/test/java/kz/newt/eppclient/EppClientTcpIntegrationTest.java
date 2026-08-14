@@ -135,6 +135,42 @@ class EppClientTcpIntegrationTest {
         }
     }
 
+    @Test
+    void idleHelloRejectedByServerDoesNotBlockTheTriggeringCommand() throws Exception {
+        try (ServerSocket server = new ServerSocket(0)) {
+            CompletableFuture<Void> served = CompletableFuture.runAsync(() -> {
+                try (Socket socket = server.accept()) {
+                    socket.setSoTimeout(10_000);
+                    EppClient.writeFrame(socket, contactGreeting(""));
+                    assertTrue(EppClient.readFrame(socket).contains("<login"));
+                    EppClient.writeFrame(socket, success());
+                    assertTrue(EppClient.readFrame(socket).contains("<hello"));
+                    // Some registries do not implement the optional hello command and
+                    // answer with an ordinary EPP error instead of a greeting.
+                    EppClient.writeFrame(socket, unknownCommandResponse());
+                    assertTrue(EppClient.readFrame(socket).contains("<contact:check"));
+                    EppClient.writeFrame(socket, contactCheckResponse());
+                    assertTrue(EppClient.readFrame(socket).contains("<logout"));
+                    EppClient.writeFrame(socket, success());
+                } catch (Exception exception) {
+                    throw new RuntimeException(exception);
+                }
+            });
+            EppCommandFactory commands = EppCommandFactories.forSpecification(
+                    EppSpecification.KAZNIC_2026_06_01);
+            try (EppClient client = EppClient.connect(new EppSettings(
+                    "127.0.0.1", server.getLocalPort(), false, "registrar", "secret"))) {
+                assertTrue(client.login().isSuccess());
+                var activity = EppClient.class.getDeclaredField("lastNetworkActivityNanos");
+                activity.setAccessible(true);
+                activity.setLong(client, 0L);
+                assertTrue(client.execute(commands.contactCheck().addId("AAA").build()).isSuccess());
+                assertTrue(client.logout().isSuccess());
+            }
+            served.get(10, TimeUnit.SECONDS);
+        }
+    }
+
     private static String contactGreeting(String extension) {
         return """
                 <epp xmlns="urn:ietf:params:xml:ns:epp-1.0"><greeting>
@@ -144,6 +180,15 @@ class EppClientTcpIntegrationTest {
                   </svcMenu>
                 </greeting></epp>
                 """.formatted(extension);
+    }
+
+    private static String unknownCommandResponse() {
+        return """
+                <epp xmlns="urn:ietf:params:xml:ns:epp-1.0"><response>
+                  <result code="2000"><msg>Unknown command</msg></result>
+                  <trID><clTRID>unknown clTrId</clTRID><svTRID>S</svTRID></trID>
+                </response></epp>
+                """;
     }
 
     private static String success() {

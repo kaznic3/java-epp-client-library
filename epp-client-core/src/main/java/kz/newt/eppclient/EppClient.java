@@ -186,8 +186,19 @@ public final class EppClient implements AutoCloseable {
         }
     }
 
-    private void helloWhenIdle() throws IOException {
-        if (System.nanoTime() - lastNetworkActivityNanos >= IDLE_HELLO_NANOS) hello();
+    /**
+     * Best-effort idle keep-alive: some registries reject the optional {@code hello}
+     * command instead of answering with a greeting. A failed idle ping must not block
+     * the command that triggered it.
+     */
+    private void helloWhenIdle() {
+        if (System.nanoTime() - lastNetworkActivityNanos < IDLE_HELLO_NANOS) return;
+        try {
+            hello();
+        } catch (IOException ignored) {
+            // Ignored: the triggering command below still exercises the transport
+            // and will surface a real transport failure on its own.
+        }
     }
 
     private void touchNetworkActivity() {
