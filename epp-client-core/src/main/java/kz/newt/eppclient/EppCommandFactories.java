@@ -25,7 +25,7 @@ public final class EppCommandFactories {
         return factory;
     }
 
-    /** Typed factory exposing the builders specific to the KazNIC 2025 profile. */
+    /** Typed factory for the KazNIC 2025 compatibility profile (no normative document of its own). */
     public static kz.newt.eppclient.spec.v20250101.KazNicCommandFactory kazNic2025() {
         return KAZNIC_2025;
     }

@@ -4,8 +4,9 @@ import kz.newt.eppclient.EppCommandFactory;
 import kz.newt.eppclient.EppSpecification;
 
 /**
- * Фабрика команд для гипотетической спецификации KazNIC, датированной 2025-01-01.
- * Ее команды содержат только базовые поля: здесь нет расширения contact-ext.
+ * Фабрика команд профиля совместимости KazNIC 2025-01-01. Отдельного
+ * нормативного документа у профиля нет; он сохранён только для совместимости.
+ * Его команды содержат только базовые поля: здесь нет расширения contact-ext.
  */
 public final class KazNicCommandFactory implements EppCommandFactory {
     @Override

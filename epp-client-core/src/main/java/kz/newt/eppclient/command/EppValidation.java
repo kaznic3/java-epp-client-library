@@ -30,6 +30,16 @@ public final class EppValidation {
         return result;
     }
 
+    /** Optional RFC 5730 eppcom:roidType, for example SH8013-REP. */
+    public static String roid(String value, String name) {
+        String result = optional(value);
+        if (result != null && !result.matches("\\w{1,80}-\\w{1,8}")) {
+            throw new IllegalArgumentException(
+                    name + " must use the eppcom-1.0 roidType form, for example SH8013-REP");
+        }
+        return result;
+    }
+
     /** RFC 5730 eppcom:clIDType used by RFC 5733 contact identifiers. */
     public static String contactId(String value) {
         String result = required(value, "contact ID");

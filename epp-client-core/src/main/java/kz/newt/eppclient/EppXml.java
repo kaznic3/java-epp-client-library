@@ -48,7 +48,9 @@ public final class EppXml {
     public static final String RGP_EXTENSION_URI = "urn:ietf:params:xml:ns:rgp-1.0";
     public static final String DNSSEC_EXTENSION_URI = "urn:ietf:params:xml:ns:secDNS-1.1";
 
-    private static final Set<String> SECRET_ELEMENTS = Set.of("pw", "password", "signatureValue", "publicKey", "digest");
+    /** externalIdValue содержит ИИН/БИН — персональный идентификатор, скрываемый наравне с паролями. */
+    private static final Set<String> SECRET_ELEMENTS =
+            Set.of("pw", "password", "signatureValue", "publicKey", "digest", "externalIdValue");
 
     private EppXml() {
     }
@@ -185,7 +187,8 @@ public final class EppXml {
     }
 
     private static EppResponses.ContactCheck contactCheck(Document document) {
-        return new EppResponses.ContactCheck(availability(document, CONTACT_URI, "cd", "id"));
+        List<EppResponses.Availability> items = availability(document, CONTACT_URI, "cd", "id");
+        return items.isEmpty() ? null : new EppResponses.ContactCheck(items);
     }
 
     private static EppResponses.DomainCheck domainCheck(Document document) {
@@ -204,6 +207,11 @@ public final class EppXml {
             Element row = (Element) rows.item(i);
             Element value = child(row, namespace, valueName);
             if (value != null) {
+                if (!value.hasAttribute("avail")) {
+                    throw new IllegalArgumentException(
+                            "EPP check response item is missing the avail attribute: "
+                                    + value.getTextContent().trim());
+                }
                 Element reason = childSame(row, "reason");
                 result.add(new EppResponses.Availability(value.getTextContent().trim(),
                         booleanValue(value.getAttribute("avail")),
@@ -216,16 +224,27 @@ public final class EppXml {
 
     private static EppResponses.ContactCreate contactCreate(Document document) {
         Element data = firstInNamespace(document, CONTACT_URI, "creData");
-        return data == null ? null : new EppResponses.ContactCreate(
-                textSame(data, "id"), instant(textSame(data, "crDate")));
+        if (data == null) return null;
+        Instant created = instant(textSame(data, "crDate"));
+        if (created == null) {
+            throw new IllegalArgumentException("Contact create response is missing contact:crDate");
+        }
+        return new EppResponses.ContactCreate(
+                requireText(textSame(data, "id"), "contact:id"), created);
     }
 
     private static EppResponses.ContactInfo contactInfo(Document document, EppNamespaces namespaces) {
         Element data = firstInNamespace(document, CONTACT_URI, "infData");
         if (data == null) return null;
-        return new EppResponses.ContactInfo(textSame(data, "id"), textSame(data, "roid"), statuses(data),
-                postalInfo(data), phone(data, "voice"), phone(data, "fax"), textSame(data, "email"),
-                contactAuthInfo(data), textSame(data, "clID"), textSame(data, "crID"),
+        return new EppResponses.ContactInfo(
+                requireText(textSame(data, "id"), "contact:id"),
+                requireText(textSame(data, "roid"), "contact:roid"),
+                statuses(data),
+                postalInfo(data), phone(data, "voice"), phone(data, "fax"),
+                requireText(textSame(data, "email"), "contact:email"),
+                contactAuthInfo(data),
+                requireText(textSame(data, "clID"), "contact:clID"),
+                textSame(data, "crID"),
                 instant(textSame(data, "crDate")),
                 textSame(data, "upID"), instant(textSame(data, "upDate")), instant(textSame(data, "trDate")),
                 disclosure(data), residence(document, namespaces));
@@ -233,10 +252,18 @@ public final class EppXml {
 
     private static EppResponses.ContactTransfer contactTransfer(Document document) {
         Element data = firstInNamespace(document, CONTACT_URI, "trnData");
-        return data == null ? null : new EppResponses.ContactTransfer(
-                textSame(data, "id"), textSame(data, "trStatus"),
-                textSame(data, "reID"), instant(textSame(data, "reDate")),
-                textSame(data, "acID"), instant(textSame(data, "acDate")));
+        if (data == null) return null;
+        Instant requestDate = instant(textSame(data, "reDate"));
+        Instant actionDate = instant(textSame(data, "acDate"));
+        if (requestDate == null || actionDate == null) {
+            throw new IllegalArgumentException(
+                    "Contact transfer response is missing contact:reDate or contact:acDate");
+        }
+        return new EppResponses.ContactTransfer(
+                requireText(textSame(data, "id"), "contact:id"),
+                requireText(textSame(data, "trStatus"), "contact:trStatus"),
+                requireText(textSame(data, "reID"), "contact:reID"), requestDate,
+                requireText(textSame(data, "acID"), "contact:acID"), actionDate);
     }
 
     private static EppResponses.DomainCreate domainCreate(Document document) {
@@ -408,13 +435,34 @@ public final class EppXml {
     private static EppResponses.ResidenceDetails residence(
             Document document, EppNamespaces namespaces) {
         Element data = firstInNamespace(document, namespaces.uri(CONTACT_EXTENSION_URI), "residenceDetails");
-        return data == null ? null : new EppResponses.ResidenceDetails(data.getAttribute("country"),
-                textSame(data, "externalIdType"), textSame(data, "externalIdValue"));
+        if (data == null) return null;
+        String country = data.getAttribute("country");
+        String type = textSame(data, "externalIdType");
+        String value = textSame(data, "externalIdValue");
+        if (country.isBlank() || type.isEmpty() || value.isEmpty()) {
+            throw new IllegalArgumentException("Contact residenceDetails extension requires the country "
+                    + "attribute, externalIdType and externalIdValue");
+        }
+        return new EppResponses.ResidenceDetails(country, type, value);
+    }
+
+    /** Непустой обязательный элемент успешного ответа; иначе payload считается повреждённым. */
+    private static String requireText(String value, String name) {
+        if (value == null || value.isEmpty()) {
+            throw new IllegalArgumentException("Successful EPP response is missing " + name);
+        }
+        return value;
     }
 
     private static List<EppResponses.PostalData> postalInfo(Element parent) {
         List<EppResponses.PostalData> result = new ArrayList<>();
         for (Element postal : childrenSame(parent, "postalInfo")) {
+            String type = postal.getAttribute("type");
+            if (!"int".equals(type) && !"loc".equals(type)) {
+                throw new IllegalArgumentException(
+                        "Contact postalInfo response block has an invalid type: " + type);
+            }
+            requireText(textSame(postal, "name"), "contact postalInfo name");
             Element address = childSame(postal, "addr");
             result.add(new EppResponses.PostalData(postal.getAttribute("type"), textSame(postal, "name"),
                     textSame(postal, "org"), address == null ? List.of() : textsSame(address, "street"),
@@ -520,7 +568,7 @@ public final class EppXml {
             }
             return outerXml(document);
         } catch (IllegalArgumentException exception) {
-            return xml.replaceAll("(?is)(<(?:[\\w.-]+:)?(?:pw|password|signatureValue|publicKey|digest)\\b[^>]*>).*?(</(?:[\\w.-]+:)?(?:pw|password|signatureValue|publicKey|digest)>)", "$1***$2");
+            return xml.replaceAll("(?is)(<(?:[\\w.-]+:)?(?:pw|password|signatureValue|publicKey|digest|externalIdValue)\\b[^>]*>).*?(</(?:[\\w.-]+:)?(?:pw|password|signatureValue|publicKey|digest|externalIdValue)>)", "$1***$2");
         }
     }
 

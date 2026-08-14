@@ -39,7 +39,13 @@ public final class EppResponses {
     public record DisclosureData(boolean allow, Set<ContactDisclosureField> fields) {
         public DisclosureData { fields = Set.copyOf(fields); }
     }
-    public record ResidenceDetails(String country, String externalIdType, String externalIdValue) { }
+    public record ResidenceDetails(String country, String externalIdType, String externalIdValue) {
+        /** externalIdValue содержит ИИН/БИН и не должен попадать в журналы. */
+        @Override public String toString() {
+            return "ResidenceDetails[country=" + country
+                    + ", externalIdType=" + externalIdType + ", externalIdValue=***]";
+        }
+    }
     public record DomainContactData(String type, String id) { }
 
     public record ContactCheck(List<Availability> items) implements EppResponseData {

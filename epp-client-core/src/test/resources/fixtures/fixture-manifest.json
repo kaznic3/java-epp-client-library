@@ -36,6 +36,42 @@
       "reviewed": "2026-08-13",
       "redactions": [],
       "normalization": "Exact UTF-8 EPP XML frame payload; no credentials or client commands were sent"
+    },
+    {
+      "id": "epp-1.0-xsd",
+      "level": "NORMATIVE",
+      "source": "https://www.iana.org/assignments/xml-registry/schema/epp-1.0.xsd",
+      "section": "fixtures/xsd/epp-1.0.xsd",
+      "reviewed": "2026-08-14",
+      "redactions": [],
+      "normalization": "Downloaded verbatim from the IANA XML Registry"
+    },
+    {
+      "id": "eppcom-1.0-xsd",
+      "level": "NORMATIVE",
+      "source": "https://www.iana.org/assignments/xml-registry/schema/eppcom-1.0.xsd",
+      "section": "fixtures/xsd/eppcom-1.0.xsd",
+      "reviewed": "2026-08-14",
+      "redactions": [],
+      "normalization": "Downloaded verbatim from the IANA XML Registry"
+    },
+    {
+      "id": "contact-1.0-xsd",
+      "level": "NORMATIVE",
+      "source": "https://www.iana.org/assignments/xml-registry/schema/contact-1.0.xsd",
+      "section": "fixtures/xsd/contact-1.0.xsd",
+      "reviewed": "2026-08-14",
+      "redactions": [],
+      "normalization": "Downloaded verbatim from the IANA XML Registry"
+    },
+    {
+      "id": "contact-ext-1.0-normalized",
+      "level": "NORMATIVE",
+      "source": "docs/references/kaznic/contact-ext-1.0.txt, section 6 (the distributed original is kept unchanged)",
+      "section": "fixtures/xsd/contact-ext-1.0-normalized.xsd",
+      "reviewed": "2026-08-14",
+      "redactions": [],
+      "normalization": "Corrections to make the embedded schema valid XSD: (1) the country attribute declaration was moved out of the <sequence> of residenceDetailsData, where XML Schema forbids attributes, to the complexType level; (2) country is marked use=required following the section 3 and 4 prose (residenceDetails MUST contain the country attribute); (3) the target namespace keeps the canonical urn:kaznic:params:xml:ns:contact-ext-1.0 from the greeting and formal specification, while the document examples inconsistently use urn:ietf:params:xml:ns:contact-ext-1.0; (4) the annotation text was replaced with a pointer to this manifest entry. No element names, types or facets were changed."
     }
   ]
 }

@@ -2,14 +2,9 @@ package kz.newt.eppclient.spec.v20260601;
 
 import kz.newt.eppclient.EppSpecification;
 import kz.newt.eppclient.EppXml;
+import kz.newt.eppclient.command.ContactResidenceDetails;
 
 import java.util.Set;
-
-import static kz.newt.eppclient.command.EppValidation.countryCode;
-import static kz.newt.eppclient.command.EppValidation.optional;
-import static kz.newt.eppclient.command.EppValidation.externalIdType;
-import static kz.newt.eppclient.command.EppValidation.externalIdValue;
-import static kz.newt.eppclient.command.EppValidation.validateKazakhstanExternalId;
 
 /**
  * Команда contact:create для версии KAZNIC_2026_06_01. Серверный профиль
@@ -17,9 +12,7 @@ import static kz.newt.eppclient.command.EppValidation.validateKazakhstanExternal
  * полный блок residenceDetails из Contact Extension 1.0.
  */
 public final class ContactCreate extends kz.newt.eppclient.command.ContactCreate {
-    private final String residenceCountry;
-    private final String residenceIdType;
-    private final String residenceIdValue;
+    private final ContactResidenceDetails residenceDetails;
 
     private ContactCreate(Builder builder) {
         super(builder);
@@ -33,13 +26,9 @@ public final class ContactCreate extends kz.newt.eppclient.command.ContactCreate
         }
         if (voice() == null) throw new IllegalArgumentException("Enter phone for specification 2026-06-01");
         if (fax() == null) throw new IllegalArgumentException("Enter fax for specification 2026-06-01");
-        String country = countryCode(builder.residenceCountry, "residence country");
-        String idType = externalIdType(builder.residenceIdType);
-        String idValue = externalIdValue(builder.residenceIdValue);
-        if ("KZ".equals(country)) validateKazakhstanExternalId(idType, idValue);
-        residenceCountry = country;
-        residenceIdType = idType;
-        residenceIdValue = idValue;
+        residenceDetails = builder.residenceDetails != null ? builder.residenceDetails
+                : new ContactResidenceDetails(builder.residenceCountry,
+                        builder.residenceIdType, builder.residenceIdValue);
     }
 
     @Override
@@ -47,20 +36,24 @@ public final class ContactCreate extends kz.newt.eppclient.command.ContactCreate
         return EppSpecification.KAZNIC_2026_06_01;
     }
 
+    public ContactResidenceDetails residenceDetails() {
+        return residenceDetails;
+    }
+
     public String residenceCountry() {
-        return residenceCountry;
+        return residenceDetails.country();
     }
 
     public String residenceIdType() {
-        return residenceIdType;
+        return residenceDetails.externalIdType();
     }
 
     public String residenceIdValue() {
-        return residenceIdValue;
+        return residenceDetails.externalIdValue();
     }
 
     public boolean hasResidenceDetails() {
-        return residenceCountry != null;
+        return residenceDetails != null;
     }
 
     @Override
@@ -70,6 +63,7 @@ public final class ContactCreate extends kz.newt.eppclient.command.ContactCreate
 
     /** Created by {@link KazNicCommandFactory}. */
     public static final class Builder extends kz.newt.eppclient.command.ContactCreate.Builder<Builder> {
+        private ContactResidenceDetails residenceDetails;
         private String residenceCountry;
         private String residenceIdType;
         private String residenceIdValue;
@@ -78,7 +72,17 @@ public final class ContactCreate extends kz.newt.eppclient.command.ContactCreate
         }
 
         /** Required contact-ext 1.0 residence details for the KazNIC 2026 server profile. */
+        public Builder residenceDetails(ContactResidenceDetails value) {
+            residenceDetails = value;
+            residenceCountry = null;
+            residenceIdType = null;
+            residenceIdValue = null;
+            return this;
+        }
+
+        /** String form kept for source compatibility; validation happens in build(). */
         public Builder residenceDetails(String country, String idType, String idValue) {
+            residenceDetails = null;
             residenceCountry = country;
             residenceIdType = idType;
             residenceIdValue = idValue;

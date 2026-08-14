@@ -83,9 +83,9 @@ public final class EppTemplateRenderer {
                                     transactionId(command, "CONTACT-UPDATE")));
             case ContactUpdate update -> render(path(command, "contact/update.jte"),
                     new EppTemplateModels.ContactUpdateCommand(update, transactionId(command, "CONTACT-UPDATE")));
-            case ContactDelete delete -> render(path(command, "contact/delete.jte"),
+            case ContactDelete delete -> render(CONTACT_1_0 + "delete.jte",
                     new EppTemplateModels.ContactDeleteCommand(delete, transactionId(command, "CONTACT-DELETE")));
-            case ContactInfo info -> render(path(command, "contact/info.jte"),
+            case ContactInfo info -> render(CONTACT_1_0 + "info.jte",
                     new EppTemplateModels.ContactInfoCommand(info, transactionId(command, "CONTACT-INFO")));
             case ContactCheck check -> render(CONTACT_1_0 + "check.jte",
                     new EppTemplateModels.ContactCheckCommand(check, transactionId(command, "CONTACT-CHECK")));
