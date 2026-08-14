@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "fixtures": [
+    {
+      "id": "account-info-normative",
+      "level": "NORMATIVE",
+      "source": "docs/references/kaznic/account_info.txt",
+      "section": "Account info response example, lines 89-114",
+      "reviewed": "2026-08-13",
+      "redactions": [],
+      "normalization": "Removed the document's S: line prefixes and the non-XML ellipsis before parsing"
+    },
+    {
+      "id": "rgp-restore-response-normative",
+      "level": "NORMATIVE",
+      "source": "docs/references/rfc/rfc3915.txt",
+      "section": "Restore request update response, RFC 3915 section 5.3 example",
+      "reviewed": "2026-08-13",
+      "redactions": [],
+      "normalization": "Removed RFC line prefixes only"
+    },
+    {
+      "id": "dnssec-info-normative",
+      "level": "NORMATIVE",
+      "source": "docs/references/rfc/rfc5910.txt",
+      "section": "DS Data Interface info response examples",
+      "reviewed": "2026-08-13",
+      "redactions": [],
+      "normalization": "Reduced to the relevant well-formed response subtree without changing values"
+    },
+    {
+      "id": "kaznic-greeting-2026-08-13",
+      "level": "SERVER_CAPTURED",
+      "source": "epp-client-core/src/test/resources/fixtures/kaznic-greeting-2026-08-13.xml; read-only TCP greeting from testepp.nic.kz:3121",
+      "section": "svcMenu object and extension URI lists",
+      "reviewed": "2026-08-13",
+      "redactions": [],
+      "normalization": "Exact UTF-8 EPP XML frame payload; no credentials or client commands were sent"
+    }
+  ]
+}

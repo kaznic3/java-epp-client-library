@@ -1,24 +1,21 @@
 # Политика безопасности
 
-## Сообщение об уязвимости
+Не публикуйте vulnerabilities, credentials, certificates или EPP payload в
+обычном issue. Создайте private draft security advisory через GitHub
+Security → Advisories.
 
-Не публикуйте уязвимости, credentials, сертификаты или EPP payload в обычном issue. Создайте закрытый draft security advisory через вкладку **Security → Advisories** репозитория и приложите минимальные воспроизводимые данные с удалёнными секретами.
-
-Укажите:
-
-- затронутую версию или commit;
-- ожидаемое и фактическое поведение;
-- условия эксплуатации;
-- влияние на loopback HTTP boundary, EPP transport, XML parser или secret handling;
-- безопасный сценарий воспроизведения без реальных регистрационных данных.
+Укажите затронутую версию, условия эксплуатации, влияние на TCP/TLS,
+framing, XML parser, namespace negotiation или secret handling и безопасный
+сценарий воспроизведения.
 
 ## Границы доверия
 
-- Browser UI доступен только через `127.0.0.1` и локальный session token.
-- EPP transport может работать через plain TCP только для явно настроенного тестового endpoint; production требует проверенный TLS/mTLS профиль.
-- Оригинальный XML доступен только core API. Browser API возвращает redacted XML.
-- Реальные secrets и stores находятся вне Git и не должны прикладываться к pull requests, issues или CI artifacts.
+- Consumer отвечает за хранение credentials и serialization session calls.
+- Plain TCP не защищает login/authInfo/personal data.
+- TLS включает hostname verification; mTLS stores передаёт consumer.
+- EppReply.xml() может содержать секреты; для вывода используйте
+  redactedXml().
+- Реальные secrets и stores не должны попадать в Git, issues или CI.
 
-## Исторические учетные данные
-
-Ранее удалённый runtime properties-файл остаётся в Git history приватного репозитория. Перед расширением доступа или изменением visibility необходимо заменить EPP password и связанные сертификаты, затем отдельно принять решение об очистке истории.
+Ранее удалённый secret file остаётся в истории приватного репозитория.
+Перед расширением доступа замените EPP password и связанные сертификаты.

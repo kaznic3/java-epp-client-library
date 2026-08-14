@@ -5,8 +5,8 @@ releases/
 logs/
 *.log
 .instance
-src/main/frontend/generated/
-src/main/frontend/index.html
+**/src/main/frontend/generated/
+**/src/main/frontend/index.html
 .vscode/
 .idea/
 *.iml
