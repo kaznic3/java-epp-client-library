@@ -11,6 +11,7 @@ logs/
 .idea/
 *.iml
 nbproject/private/
+nbactions.xml
 спецификация/
 epp-secret.properties
 config/live-kaznic.properties
