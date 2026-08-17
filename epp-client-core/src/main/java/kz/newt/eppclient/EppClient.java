@@ -11,6 +11,7 @@ import javax.net.ssl.SSLSocket;
 import javax.net.ssl.TrustManagerFactory;
 import java.io.DataInputStream;
 import java.io.DataOutputStream;
+import java.io.EOFException;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.InetSocketAddress;
@@ -134,14 +135,18 @@ public final class EppClient implements AutoCloseable {
         requireLogin();
         helloWhenIdle();
         String xml = commandXml(command);
+        String responseXml = null;
         try {
             writeFrame(socket, xml);
-            EppReply<R> reply = EppXml.reply(readFrame(socket), command, capabilities.namespaces(true));
+            responseXml = readFrame(socket);
+            EppReply<R> reply = EppXml.reply(responseXml, command, capabilities.namespaces(true));
             touchNetworkActivity();
             return reply;
         } catch (IllegalArgumentException exception) {
+            // Ответ сохраняется: без него причину отказа разбора не увидеть.
             throw new EppClientException(EppFailureCategory.PROTOCOL,
-                    "The server returned malformed or incomplete EPP XML", true, exception);
+                    "The server returned malformed or incomplete EPP XML", true, exception,
+                    responseXml == null ? null : EppXml.redactSecrets(responseXml));
         } catch (IOException exception) {
             if (exception instanceof EppClientException clientException) throw clientException;
             throw transport("EPP command transport failed", exception);
@@ -222,7 +227,17 @@ public final class EppClient implements AutoCloseable {
 
     private static EppClientException transport(String message, IOException cause) {
         return new EppClientException(EppFailureCategory.TRANSPORT,
-                message + ": " + cause.getMessage(), true, cause);
+                message + ": " + describe(cause), true, cause);
+    }
+
+    /** EOF не несёт сообщения, поэтому «null» заменяется описанием разрыва. */
+    private static String describe(IOException cause) {
+        if (cause instanceof EOFException) {
+            return "the server closed the connection without sending a response";
+        }
+        String message = cause.getMessage();
+        return message == null || message.isBlank()
+                ? cause.getClass().getSimpleName() : message;
     }
 
     private static Socket createSocket(EppSettings settings) throws IOException {
