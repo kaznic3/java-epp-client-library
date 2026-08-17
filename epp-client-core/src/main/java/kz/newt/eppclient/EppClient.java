@@ -28,6 +28,7 @@ public final class EppClient implements AutoCloseable {
     private static final long IDLE_HELLO_NANOS = TimeUnit.SECONDS.toNanos(45);
 
     private final EppSettings settings;
+    private final EppSpecification specification;
     private final Socket socket;
     private EppGreeting greeting;
     private EppCapabilities capabilities;
@@ -35,15 +36,27 @@ public final class EppClient implements AutoCloseable {
     private boolean loggedIn;
     private long lastNetworkActivityNanos;
 
-    private EppClient(EppSettings settings, Socket socket, String greetingXml) {
+    private EppClient(EppSettings settings, EppSpecification specification,
+                      Socket socket, String greetingXml) {
         this.settings = settings;
+        this.specification = specification;
         this.socket = socket;
         greeting = EppXml.greeting(greetingXml);
         capabilities = EppCapabilities.advertised(greeting);
         touchNetworkActivity();
     }
 
+    /** Открывает сессию с последней поддерживаемой спецификацией. */
     public static EppClient connect(EppSettings settings) throws IOException {
+        return connect(settings, EppSpecification.latest());
+    }
+
+    /**
+     * Открывает сессию заданной спецификации. Спецификация выбирает каталог
+     * шаблонов session-команд hello, login и logout.
+     */
+    public static EppClient connect(EppSettings settings, EppSpecification specification)
+            throws IOException {
         Socket socket = createSocket(settings);
         try {
             socket.connect(new InetSocketAddress(settings.host(), settings.port()), 15_000);
@@ -51,7 +64,7 @@ public final class EppClient implements AutoCloseable {
             if (socket instanceof SSLSocket tlsSocket) tlsSocket.startHandshake();
             String greeting = readFrame(socket);
             EppXml.greeting(greeting);
-            return new EppClient(settings, socket, greeting);
+            return new EppClient(settings, specification, socket, greeting);
         } catch (IOException | RuntimeException exception) {
             socket.close();
             if (exception instanceof EppClientException clientException) throw clientException;
@@ -67,13 +80,15 @@ public final class EppClient implements AutoCloseable {
     public EppGreeting greeting() { return greeting; }
     public String greetingXml() { return greeting.xml(); }
     public boolean isLoggedIn() { return loggedIn; }
+    /** Спецификация, чьи session-шаблоны использует эта сессия. */
+    public EppSpecification specification() { return specification; }
     public EppCapabilities capabilities() { return capabilities; }
     public Map<String, String> negotiatedExtensionUris() { return capabilities.negotiatedExtensionUris(); }
 
     /** Sends core EPP hello and replaces the cached greeting with the returned greeting. */
     public EppGreeting hello() throws IOException {
         try {
-            writeFrame(socket, templates.hello());
+            writeFrame(socket, templates.hello(specification));
             greeting = EppXml.greeting(readFrame(socket));
             capabilities = capabilities.refresh(greeting, loggedIn);
             touchNetworkActivity();
@@ -108,7 +123,7 @@ public final class EppClient implements AutoCloseable {
         EppSettings credentials = new EppSettings(settings.host(), settings.port(), settings.tls(),
                 login, password, settings.tlsSettings());
         EppReply<EppResponses.NoData> reply = sendSession(
-                templates.login(credentials, capabilities.selectedObjectUris(),
+                templates.login(specification, credentials, capabilities.selectedObjectUris(),
                         List.copyOf(capabilities.selectedExtensionUris().values())));
         loggedIn = reply.isSuccess();
         if (loggedIn) capabilities = capabilities.loginNegotiated();
@@ -158,7 +173,7 @@ public final class EppClient implements AutoCloseable {
 
     public EppReply<EppResponses.NoData> logout() throws IOException {
         requireLogin();
-        try { return sendSession(templates.logout()); }
+        try { return sendSession(templates.logout(specification)); }
         finally { loggedIn = false; close(); }
     }
 

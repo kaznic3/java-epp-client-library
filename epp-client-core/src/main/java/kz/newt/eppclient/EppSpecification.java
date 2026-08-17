@@ -14,4 +14,10 @@ public enum EppSpecification {
     public String id() {
         return id;
     }
+
+    /** Самая поздняя поддерживаемая спецификация; используется сессией по умолчанию. */
+    public static EppSpecification latest() {
+        EppSpecification[] values = values();
+        return values[values.length - 1];
+    }
 }

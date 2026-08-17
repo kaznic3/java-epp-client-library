@@ -7,6 +7,7 @@ import gg.jte.output.StringOutput;
 
 import kz.newt.eppclient.EppNamespaces;
 import kz.newt.eppclient.EppSettings;
+import kz.newt.eppclient.EppSpecification;
 import kz.newt.eppclient.EppTemplateModels;
 import kz.newt.eppclient.EppXml;
 
@@ -39,8 +40,10 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * Отображает XML-шаблоны JTE. Каждый класс команд сопоставляется с шаблоном
- * своей версии спецификации; версии различаются пакетом, поэтому в switch
+ * Отображает XML-шаблоны JTE. Каждая спецификация владеет полным набором
+ * шаблонов: session, poll, contact, domain, host и account лежат в одном
+ * каталоге {@code epp/spec/v<дата>}. Класс команды сопоставляется с шаблоном
+ * своей спецификации; версии различаются пакетом, поэтому в switch
  * используются полные имена. Если у команды нет ветки (например, добавлена
  * новая версия, а шаблон забыли), выбрасывается IllegalArgumentException.
  * Новое семейство команд компилятор по-прежнему потребует зарегистрировать
@@ -48,18 +51,15 @@ import java.util.UUID;
  */
 public final class EppTemplateRenderer {
     private static final TemplateEngine ENGINE = TemplateEngine.createPrecompiled(ContentType.Plain);
-    private static final String EPP_1_0 = "epp/protocol/v1_0/";
-    private static final String CONTACT_1_0 = "epp/object/contact/v1_0/";
-    private static final String ACCOUNT_1_0 = "epp/extension/account/v1_0/";
-    private static final String RGP_1_0 = "epp/extension/rgp/v1_0/";
 
-    public String login(EppSettings settings, List<String> objectUris, List<String> extensionUris) {
-        return render(EPP_1_0 + "session/login.jte",
+    public String login(EppSpecification specification, EppSettings settings,
+                        List<String> objectUris, List<String> extensionUris) {
+        return render(path(specification, "session/login.jte"),
                 new EppTemplateModels.Login(settings, objectUris, extensionUris, transactionId("LOGIN")));
     }
 
-    public String logout() {
-        return render(EPP_1_0 + "session/logout.jte",
+    public String logout(EppSpecification specification) {
+        return render(path(specification, "session/logout.jte"),
                 new EppTemplateModels.Logout(transactionId("LOGOUT")));
     }
 
@@ -83,22 +83,22 @@ public final class EppTemplateRenderer {
                                     transactionId(command, "CONTACT-UPDATE")));
             case ContactUpdate update -> render(path(command, "contact/update.jte"),
                     new EppTemplateModels.ContactUpdateCommand(update, transactionId(command, "CONTACT-UPDATE")));
-            case ContactDelete delete -> render(CONTACT_1_0 + "delete.jte",
+            case ContactDelete delete -> render(path(command, "contact/delete.jte"),
                     new EppTemplateModels.ContactDeleteCommand(delete, transactionId(command, "CONTACT-DELETE")));
-            case ContactInfo info -> render(CONTACT_1_0 + "info.jte",
+            case ContactInfo info -> render(path(command, "contact/info.jte"),
                     new EppTemplateModels.ContactInfoCommand(info, transactionId(command, "CONTACT-INFO")));
-            case ContactCheck check -> render(CONTACT_1_0 + "check.jte",
+            case ContactCheck check -> render(path(command, "contact/check.jte"),
                     new EppTemplateModels.ContactCheckCommand(check, transactionId(command, "CONTACT-CHECK")));
-            case ContactTransfer transfer -> render(CONTACT_1_0 + "transfer.jte",
+            case ContactTransfer transfer -> render(path(command, "contact/transfer.jte"),
                     new EppTemplateModels.ContactTransferCommand(transfer, transactionId(command, "CONTACT-TRANSFER")));
-            case AccountInfo info -> render(ACCOUNT_1_0 + "info.jte",
+            case AccountInfo info -> render(path(command, "account/info.jte"),
                     new EppTemplateModels.AccountInfoCommand(info,
                             namespaces.uri(EppXml.ACCOUNT_EXTENSION_URI), transactionId(command, "ACCOUNT-INFO")));
-            case PollRequest ignored -> render(EPP_1_0 + "poll/request.jte",
+            case PollRequest ignored -> render(path(command, "poll/request.jte"),
                     new EppTemplateModels.PollCommand(transactionId(command, "POLL-REQUEST")));
-            case PollAck ack -> render(EPP_1_0 + "poll/ack.jte",
+            case PollAck ack -> render(path(command, "poll/ack.jte"),
                     new EppTemplateModels.PollAckCommand(ack, transactionId(command, "POLL-ACK")));
-            case DomainRestore restore -> render(RGP_1_0 + "restore.jte",
+            case DomainRestore restore -> render(path(command, "domain/restore.jte"),
                     new EppTemplateModels.DomainRestoreCommand(restore, namespaces,
                             transactionId(command, "DOMAIN-RESTORE")));
             case DomainCheck check -> render(path(command, "domain/check.jte"),
@@ -136,12 +136,16 @@ public final class EppTemplateRenderer {
         };
     }
 
-    public String hello() {
-        return render(EPP_1_0 + "session/hello.jte", new EppTemplateModels.Hello());
+    public String hello(EppSpecification specification) {
+        return render(path(specification, "session/hello.jte"), new EppTemplateModels.Hello());
     }
 
     private static String path(EppCommand<?> command, String relativePath) {
-        return "epp/profile/kaznic/v" + command.specification().id().replace("-", "") + "/" + relativePath;
+        return path(command.specification(), relativePath);
+    }
+
+    private static String path(EppSpecification specification, String relativePath) {
+        return "epp/spec/v" + specification.id().replace("-", "") + "/" + relativePath;
     }
 
     private String render(String template, Object model) {
