@@ -46,6 +46,8 @@
                 <configuration>
                     <sourceDirectory>${project.basedir}/src/main/jte</sourceDirectory>
                     <contentType>Plain</contentType>
+                    <!-- Директивы @if/@for не оставляют пустых строк в EPP XML. -->
+                    <trimControlStructures>true</trimControlStructures>
                 </configuration>
                 <executions>
                     <execution>

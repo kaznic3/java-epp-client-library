@@ -37,9 +37,15 @@
         @endif
         @if(model.domain().hasChanges())
             <domain:chg>
-                @if(model.domain().registrant() != null)<domain:registrant>${EppXml.escape(model.domain().registrant())}</domain:registrant>@endif
-                @if(model.domain().newAuthInfo() != null)<domain:authInfo><domain:pw>${EppXml.escape(model.domain().newAuthInfo())}</domain:pw></domain:authInfo>@endif
-                @if(model.domain().clearAuthInfo())<domain:authInfo><domain:null/></domain:authInfo>@endif
+                @if(model.domain().registrant() != null)
+                    <domain:registrant>${EppXml.escape(model.domain().registrant())}</domain:registrant>
+                @endif
+                @if(model.domain().newAuthInfo() != null)
+                    <domain:authInfo><domain:pw>${EppXml.escape(model.domain().newAuthInfo())}</domain:pw></domain:authInfo>
+                @endif
+                @if(model.domain().clearAuthInfo())
+                    <domain:authInfo><domain:null/></domain:authInfo>
+                @endif
             </domain:chg>
         @endif
     </domain:update>
@@ -60,16 +66,32 @@
         @endif
         @if(model.domain().dnsSec() != null)
             <secDNS:update xmlns:secDNS="${model.namespaces().uri(EppXml.DNSSEC_EXTENSION_URI)}" urgent="${model.domain().dnsSec().urgent()}">
-                @if(model.domain().dnsSec().hasRemovals())<secDNS:rem>
-                    @if(model.domain().dnsSec().removeAll())<secDNS:all>true</secDNS:all>@endif
-                    @for(DnsSecDsData ds : model.domain().dnsSec().removedDsData())<secDNS:dsData><secDNS:keyTag>${ds.keyTag()}</secDNS:keyTag><secDNS:alg>${ds.algorithm()}</secDNS:alg><secDNS:digestType>${ds.digestType()}</secDNS:digestType><secDNS:digest>${ds.digest()}</secDNS:digest></secDNS:dsData>@endfor
-                    @for(DnsSecKeyData key : model.domain().dnsSec().removedKeyData())<secDNS:keyData><secDNS:flags>${key.flags()}</secDNS:flags><secDNS:protocol>${key.protocol()}</secDNS:protocol><secDNS:alg>${key.algorithm()}</secDNS:alg><secDNS:pubKey>${key.publicKey()}</secDNS:pubKey></secDNS:keyData>@endfor
-                </secDNS:rem>@endif
-                @if(model.domain().dnsSec().hasAdditions())<secDNS:add>
-                    @for(DnsSecDsData ds : model.domain().dnsSec().addedDsData())<secDNS:dsData><secDNS:keyTag>${ds.keyTag()}</secDNS:keyTag><secDNS:alg>${ds.algorithm()}</secDNS:alg><secDNS:digestType>${ds.digestType()}</secDNS:digestType><secDNS:digest>${ds.digest()}</secDNS:digest>@if(ds.keyData() != null)<secDNS:keyData><secDNS:flags>${ds.keyData().flags()}</secDNS:flags><secDNS:protocol>${ds.keyData().protocol()}</secDNS:protocol><secDNS:alg>${ds.keyData().algorithm()}</secDNS:alg><secDNS:pubKey>${ds.keyData().publicKey()}</secDNS:pubKey></secDNS:keyData>@endif</secDNS:dsData>@endfor
-                    @for(DnsSecKeyData key : model.domain().dnsSec().addedKeyData())<secDNS:keyData><secDNS:flags>${key.flags()}</secDNS:flags><secDNS:protocol>${key.protocol()}</secDNS:protocol><secDNS:alg>${key.algorithm()}</secDNS:alg><secDNS:pubKey>${key.publicKey()}</secDNS:pubKey></secDNS:keyData>@endfor
-                </secDNS:add>@endif
-                @if(model.domain().dnsSec().maxSignatureLifetime() != null)<secDNS:chg><secDNS:maxSigLife>${model.domain().dnsSec().maxSignatureLifetime()}</secDNS:maxSigLife></secDNS:chg>@endif
+                @if(model.domain().dnsSec().hasRemovals())
+                    <secDNS:rem>
+                    @if(model.domain().dnsSec().removeAll())
+                        <secDNS:all>true</secDNS:all>
+                    @endif
+                    @for(DnsSecDsData ds : model.domain().dnsSec().removedDsData())
+                        <secDNS:dsData><secDNS:keyTag>${ds.keyTag()}</secDNS:keyTag><secDNS:alg>${ds.algorithm()}</secDNS:alg><secDNS:digestType>${ds.digestType()}</secDNS:digestType><secDNS:digest>${ds.digest()}</secDNS:digest></secDNS:dsData>
+                    @endfor
+                    @for(DnsSecKeyData key : model.domain().dnsSec().removedKeyData())
+                        <secDNS:keyData><secDNS:flags>${key.flags()}</secDNS:flags><secDNS:protocol>${key.protocol()}</secDNS:protocol><secDNS:alg>${key.algorithm()}</secDNS:alg><secDNS:pubKey>${key.publicKey()}</secDNS:pubKey></secDNS:keyData>
+                    @endfor
+                    </secDNS:rem>
+                @endif
+                @if(model.domain().dnsSec().hasAdditions())
+                    <secDNS:add>
+                    @for(DnsSecDsData ds : model.domain().dnsSec().addedDsData())
+                        <secDNS:dsData><secDNS:keyTag>${ds.keyTag()}</secDNS:keyTag><secDNS:alg>${ds.algorithm()}</secDNS:alg><secDNS:digestType>${ds.digestType()}</secDNS:digestType><secDNS:digest>${ds.digest()}</secDNS:digest>@if(ds.keyData() != null)<secDNS:keyData><secDNS:flags>${ds.keyData().flags()}</secDNS:flags><secDNS:protocol>${ds.keyData().protocol()}</secDNS:protocol><secDNS:alg>${ds.keyData().algorithm()}</secDNS:alg><secDNS:pubKey>${ds.keyData().publicKey()}</secDNS:pubKey></secDNS:keyData>@endif</secDNS:dsData>
+                    @endfor
+                    @for(DnsSecKeyData key : model.domain().dnsSec().addedKeyData())
+                        <secDNS:keyData><secDNS:flags>${key.flags()}</secDNS:flags><secDNS:protocol>${key.protocol()}</secDNS:protocol><secDNS:alg>${key.algorithm()}</secDNS:alg><secDNS:pubKey>${key.publicKey()}</secDNS:pubKey></secDNS:keyData>
+                    @endfor
+                    </secDNS:add>
+                @endif
+                @if(model.domain().dnsSec().maxSignatureLifetime() != null)
+                    <secDNS:chg><secDNS:maxSigLife>${model.domain().dnsSec().maxSignatureLifetime()}</secDNS:maxSigLife></secDNS:chg>
+                @endif
             </secDNS:update>
         @endif
     </extension>

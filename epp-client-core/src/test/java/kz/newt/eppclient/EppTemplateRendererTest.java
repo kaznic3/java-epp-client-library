@@ -65,6 +65,38 @@ class EppTemplateRendererTest {
     }
 
     @Test
+    void controlStructuresLeaveNoBlankLinesInTheWireXml() {
+        for (EppSpecification specification : EppSpecification.values()) {
+            EppCommandFactory factory = EppCommandFactories.forSpecification(specification);
+            List<EppCommand<?>> commands = List.of(
+                    contactCreate(factory, postal("Test Person", "Example LLC")),
+                    factory.contactUpdate().id("CONTACT-1").email("new@example.kz").build(),
+                    factory.contactUpdate().id("CONTACT-1").clearVoice().clearFax()
+                            .disclosure(ContactDisclosure.restrict(java.util.Set.of(
+                                    ContactDisclosureField.VOICE, ContactDisclosureField.EMAIL)))
+                            .build(),
+                    factory.contactCheck().addId("CONTACT-1").build(),
+                    factory.domainCreate().name("example.kz").registrant("CONTACT-1")
+                            .addNameServer("ns1.example.kz").authInfo("secret").build(),
+                    factory.domainUpdate().name("example.kz")
+                            .dnsSec(new DnsSecUpdate.Builder().removeAll().build()).build(),
+                    factory.domainUpdate().name("example.kz")
+                            .dnsSec(new DnsSecUpdate.Builder()
+                                    .addDsData(new DnsSecDsData(12345, 12, 3, "AABB", null)).build())
+                            .build(),
+                    factory.hostCreate().name("ns1.example.kz")
+                            .addAddress(IpVersion.V4, "192.0.2.1").build(),
+                    factory.accountInfo().build(),
+                    factory.pollRequest());
+            for (EppCommand<?> command : commands) {
+                String xml = renderer.command(command);
+                assertTrue(xml.lines().noneMatch(String::isBlank),
+                        () -> "@if/@for оставили пустые строки в " + command.operation() + ":\n" + xml);
+            }
+        }
+    }
+
+    @Test
     void oneCommandKeepsItsTransactionIdAcrossCanonicalAndNegotiatedPreviews() {
         var factory = EppCommandFactories.forSpecification(EppSpecification.KAZNIC_2026_06_01);
         EppCommand<?> command = factory.domainInfo().name("example.kz").build();

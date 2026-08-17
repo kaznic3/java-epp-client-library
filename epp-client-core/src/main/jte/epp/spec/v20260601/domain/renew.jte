@@ -6,6 +6,8 @@
     <domain:renew xmlns:domain="${EppXml.DOMAIN_URI}">
         <domain:name>${EppXml.escape(model.domain().name())}</domain:name>
         <domain:curExpDate>${model.domain().currentExpirationDate().toString()}</domain:curExpDate>
-        @if(model.domain().period() != null)<domain:period unit="${model.domain().period().unit().value()}">${model.domain().period().value()}</domain:period>@endif
+        @if(model.domain().period() != null)
+            <domain:period unit="${model.domain().period().unit().value()}">${model.domain().period().value()}</domain:period>
+        @endif
     </domain:renew>
 </renew><clTRID>${EppXml.escape(model.transactionId())}</clTRID></command></epp>

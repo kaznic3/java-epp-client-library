@@ -41,13 +41,19 @@
         @endif
         @if(model.domain().dnsSec() != null)
             <secDNS:create xmlns:secDNS="${model.namespaces().uri(EppXml.DNSSEC_EXTENSION_URI)}">
-                @if(model.domain().dnsSec().maxSignatureLifetime() != null)<secDNS:maxSigLife>${model.domain().dnsSec().maxSignatureLifetime()}</secDNS:maxSigLife>@endif
+                @if(model.domain().dnsSec().maxSignatureLifetime() != null)
+                    <secDNS:maxSigLife>${model.domain().dnsSec().maxSignatureLifetime()}</secDNS:maxSigLife>
+                @endif
                 @for(DnsSecDsData ds : model.domain().dnsSec().dsData())
                     <secDNS:dsData><secDNS:keyTag>${ds.keyTag()}</secDNS:keyTag><secDNS:alg>${ds.algorithm()}</secDNS:alg><secDNS:digestType>${ds.digestType()}</secDNS:digestType><secDNS:digest>${ds.digest()}</secDNS:digest>
-                        @if(ds.keyData() != null)<secDNS:keyData><secDNS:flags>${ds.keyData().flags()}</secDNS:flags><secDNS:protocol>${ds.keyData().protocol()}</secDNS:protocol><secDNS:alg>${ds.keyData().algorithm()}</secDNS:alg><secDNS:pubKey>${ds.keyData().publicKey()}</secDNS:pubKey></secDNS:keyData>@endif
+                        @if(ds.keyData() != null)
+                            <secDNS:keyData><secDNS:flags>${ds.keyData().flags()}</secDNS:flags><secDNS:protocol>${ds.keyData().protocol()}</secDNS:protocol><secDNS:alg>${ds.keyData().algorithm()}</secDNS:alg><secDNS:pubKey>${ds.keyData().publicKey()}</secDNS:pubKey></secDNS:keyData>
+                        @endif
                     </secDNS:dsData>
                 @endfor
-                @for(DnsSecKeyData key : model.domain().dnsSec().keyData())<secDNS:keyData><secDNS:flags>${key.flags()}</secDNS:flags><secDNS:protocol>${key.protocol()}</secDNS:protocol><secDNS:alg>${key.algorithm()}</secDNS:alg><secDNS:pubKey>${key.publicKey()}</secDNS:pubKey></secDNS:keyData>@endfor
+                @for(DnsSecKeyData key : model.domain().dnsSec().keyData())
+                    <secDNS:keyData><secDNS:flags>${key.flags()}</secDNS:flags><secDNS:protocol>${key.protocol()}</secDNS:protocol><secDNS:alg>${key.algorithm()}</secDNS:alg><secDNS:pubKey>${key.publicKey()}</secDNS:pubKey></secDNS:keyData>
+                @endfor
             </secDNS:create>
         @endif
     </extension>

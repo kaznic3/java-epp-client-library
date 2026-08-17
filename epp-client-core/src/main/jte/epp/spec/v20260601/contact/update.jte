@@ -66,7 +66,9 @@
                             <contact:voice x="${EppXml.escape(model.contact().voicePhone().extension())}">${EppXml.escape(model.contact().voicePhone().number())}</contact:voice>
                         @endif
                     @endif
-                    @if(model.contact().clearVoice())<contact:voice/>@endif
+                    @if(model.contact().clearVoice())
+                        <contact:voice/>
+                    @endif
                     @if(model.contact().faxPhone() != null)
                         @if(model.contact().faxPhone().extension() == null)
                             <contact:fax>${EppXml.escape(model.contact().faxPhone().number())}</contact:fax>
@@ -74,7 +76,9 @@
                             <contact:fax x="${EppXml.escape(model.contact().faxPhone().extension())}">${EppXml.escape(model.contact().faxPhone().number())}</contact:fax>
                         @endif
                     @endif
-                    @if(model.contact().clearFax())<contact:fax/>@endif
+                    @if(model.contact().clearFax())
+                        <contact:fax/>
+                    @endif
                     @if(model.contact().email() != null)
                         <contact:email>${EppXml.escape(model.contact().email())}</contact:email>
                     @endif
@@ -87,18 +91,38 @@
                             @endif
                         </contact:authInfo>
                     @endif
-                    @if(model.contact().clearAuthInfo())<contact:authInfo><contact:pw/></contact:authInfo>@endif
+                    @if(model.contact().clearAuthInfo())
+                        <contact:authInfo><contact:pw/></contact:authInfo>
+                    @endif
                     @if(model.contact().disclosure() != null)
                         <contact:disclose flag="${model.contact().disclosure().allow() ? "1" : "0"}">
-                            @if(model.contact().disclosure().fields().contains(ContactDisclosureField.NAME_INTERNATIONAL))<contact:name type="int"/>@endif
-                            @if(model.contact().disclosure().fields().contains(ContactDisclosureField.NAME_LOCALIZED))<contact:name type="loc"/>@endif
-                            @if(model.contact().disclosure().fields().contains(ContactDisclosureField.ORGANIZATION_INTERNATIONAL))<contact:org type="int"/>@endif
-                            @if(model.contact().disclosure().fields().contains(ContactDisclosureField.ORGANIZATION_LOCALIZED))<contact:org type="loc"/>@endif
-                            @if(model.contact().disclosure().fields().contains(ContactDisclosureField.ADDRESS_INTERNATIONAL))<contact:addr type="int"/>@endif
-                            @if(model.contact().disclosure().fields().contains(ContactDisclosureField.ADDRESS_LOCALIZED))<contact:addr type="loc"/>@endif
-                            @if(model.contact().disclosure().fields().contains(ContactDisclosureField.VOICE))<contact:voice/>@endif
-                            @if(model.contact().disclosure().fields().contains(ContactDisclosureField.FAX))<contact:fax/>@endif
-                            @if(model.contact().disclosure().fields().contains(ContactDisclosureField.EMAIL))<contact:email/>@endif
+                            @if(model.contact().disclosure().fields().contains(ContactDisclosureField.NAME_INTERNATIONAL))
+                                <contact:name type="int"/>
+                            @endif
+                            @if(model.contact().disclosure().fields().contains(ContactDisclosureField.NAME_LOCALIZED))
+                                <contact:name type="loc"/>
+                            @endif
+                            @if(model.contact().disclosure().fields().contains(ContactDisclosureField.ORGANIZATION_INTERNATIONAL))
+                                <contact:org type="int"/>
+                            @endif
+                            @if(model.contact().disclosure().fields().contains(ContactDisclosureField.ORGANIZATION_LOCALIZED))
+                                <contact:org type="loc"/>
+                            @endif
+                            @if(model.contact().disclosure().fields().contains(ContactDisclosureField.ADDRESS_INTERNATIONAL))
+                                <contact:addr type="int"/>
+                            @endif
+                            @if(model.contact().disclosure().fields().contains(ContactDisclosureField.ADDRESS_LOCALIZED))
+                                <contact:addr type="loc"/>
+                            @endif
+                            @if(model.contact().disclosure().fields().contains(ContactDisclosureField.VOICE))
+                                <contact:voice/>
+                            @endif
+                            @if(model.contact().disclosure().fields().contains(ContactDisclosureField.FAX))
+                                <contact:fax/>
+                            @endif
+                            @if(model.contact().disclosure().fields().contains(ContactDisclosureField.EMAIL))
+                                <contact:email/>
+                            @endif
                         </contact:disclose>
                     @endif
                 </contact:chg>

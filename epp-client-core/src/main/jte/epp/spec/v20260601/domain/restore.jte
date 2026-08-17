@@ -18,7 +18,9 @@
                     <rgp:resReason>${EppXml.escape(model.domain().report().restoreReason())}</rgp:resReason>
                     <rgp:statement>${EppXml.escape(model.domain().report().firstStatement())}</rgp:statement>
                     <rgp:statement>${EppXml.escape(model.domain().report().secondStatement())}</rgp:statement>
-                    @if(model.domain().report().other() != null)<rgp:other>${EppXml.escape(model.domain().report().other())}</rgp:other>@endif
+                    @if(model.domain().report().other() != null)
+                        <rgp:other>${EppXml.escape(model.domain().report().other())}</rgp:other>
+                    @endif
                 </rgp:report>
             @endif
         </rgp:restore>
