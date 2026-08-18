@@ -1,24 +1,22 @@
 package kz.newt.eppclient.command;
 
-import kz.newt.eppclient.response.EppResponses;
+import static kz.newt.eppclient.command.EppValidation.contactId;
+import static kz.newt.eppclient.command.EppValidation.optional;
 
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Objects;
-
-import static kz.newt.eppclient.command.EppValidation.optional;
-import static kz.newt.eppclient.command.EppValidation.contactId;
+import kz.newt.eppclient.response.EppResponses;
 
 /**
  * Базовые данные {@code contact:create}, общие для профилей KazNIC.
  *
- * <p>Модель покрывает контактное отображение RFC 5733: один или два уникальных
- * почтовых блока {@code int}/{@code loc}, телефонные extension-атрибуты и
- * настройки раскрытия данных. Профиль спецификации добавляет серверные
- * ограничения и расширения KazNIC.</p>
+ * <p>Модель покрывает контактное отображение RFC 5733: один или два уникальных почтовых блока
+ * {@code int}/{@code loc}, телефонные extension-атрибуты и настройки раскрытия данных. Профиль
+ * спецификации добавляет серверные ограничения и расширения KazNIC.
  */
-public non-sealed abstract class ContactCreate implements EppCommand<EppResponses.ContactCreate> {
+public abstract non-sealed class ContactCreate implements EppCommand<EppResponses.ContactCreate> {
     private final String id;
     private final List<PostalInfo> postalInfos;
     private final String email;
@@ -99,7 +97,8 @@ public non-sealed abstract class ContactCreate implements EppCommand<EppResponse
         for (PostalInfo value : values) {
             Objects.requireNonNull(value, "postal info");
             if (!types.add(value.type())) {
-                throw new IllegalArgumentException("Duplicate contact postal type: " + value.type().value());
+                throw new IllegalArgumentException(
+                        "Duplicate contact postal type: " + value.type().value());
             }
         }
         return List.copyOf(values);
@@ -114,8 +113,7 @@ public non-sealed abstract class ContactCreate implements EppCommand<EppResponse
         private ContactAuthInfo authInfo;
         private ContactDisclosure disclosure;
 
-        protected Builder() {
-        }
+        protected Builder() {}
 
         public final B id(String value) {
             id = value;

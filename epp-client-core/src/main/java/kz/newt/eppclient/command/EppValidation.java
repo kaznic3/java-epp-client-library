@@ -4,8 +4,7 @@ import java.util.Locale;
 
 /** Проверка общих полей, во время выполнения функции build(). */
 public final class EppValidation {
-    private EppValidation() {
-    }
+    private EppValidation() {}
 
     /** Возвращает усеченное значение или null, если значение пустое. */
     public static String optional(String value) {
@@ -44,7 +43,8 @@ public final class EppValidation {
     public static String contactId(String value) {
         String result = required(value, "contact ID");
         if (result.length() < 3 || result.length() > 16) {
-            throw new IllegalArgumentException("Contact ID must contain between 3 and 16 characters");
+            throw new IllegalArgumentException(
+                    "Contact ID must contain between 3 and 16 characters");
         }
         return result;
     }
@@ -52,7 +52,8 @@ public final class EppValidation {
     public static String externalIdType(String value) {
         String result = required(value, "residence ID type").toUpperCase(Locale.ROOT);
         if (!result.matches("[A-Z]{1,20}")) {
-            throw new IllegalArgumentException("Residence ID type must contain 1 to 20 Latin letters");
+            throw new IllegalArgumentException(
+                    "Residence ID type must contain 1 to 20 Latin letters");
         }
         return result;
     }
@@ -68,8 +69,8 @@ public final class EppValidation {
     /** RFC 5733 E.164 form: +country-code.subscriber-number. */
     public static String e164(String value, String name, boolean mandatory) {
         String result = mandatory ? required(value, name) : optional(value);
-        if (result != null && (result.length() > 17
-                || !result.matches("\\+[0-9]{1,3}\\.[0-9]{1,14}"))) {
+        if (result != null
+                && (result.length() > 17 || !result.matches("\\+[0-9]{1,3}\\.[0-9]{1,14}"))) {
             throw new IllegalArgumentException(name + " must use E.164 form such as +7.7172000000");
         }
         return result;
@@ -91,7 +92,8 @@ public final class EppValidation {
     public static String maxLength(String value, String name, int maximum, boolean mandatory) {
         String result = mandatory ? required(value, name) : optional(value);
         if (result != null && result.length() > maximum) {
-            throw new IllegalArgumentException(name + " must not exceed " + maximum + " characters");
+            throw new IllegalArgumentException(
+                    name + " must not exceed " + maximum + " characters");
         }
         return result;
     }

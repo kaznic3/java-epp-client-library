@@ -1,12 +1,12 @@
 package kz.newt.eppclient.command;
 
+import static kz.newt.eppclient.command.EppValidation.contactId;
+import static kz.newt.eppclient.command.EppValidation.optional;
+
 import kz.newt.eppclient.response.EppResponses;
 
-import static kz.newt.eppclient.command.EppValidation.optional;
-import static kz.newt.eppclient.command.EppValidation.contactId;
-
 /** RFC 5733 {@code contact:info}; authInfo remains optional. */
-public non-sealed abstract class ContactInfo implements EppCommand<EppResponses.ContactInfo> {
+public abstract non-sealed class ContactInfo implements EppCommand<EppResponses.ContactInfo> {
     private final String id;
     private final ContactAuthInfo authInfo;
 
@@ -36,8 +36,7 @@ public non-sealed abstract class ContactInfo implements EppCommand<EppResponses.
         private String id;
         private ContactAuthInfo authInfo;
 
-        protected Builder() {
-        }
+        protected Builder() {}
 
         public final B id(String value) {
             id = value;

@@ -1,25 +1,31 @@
 package kz.newt.eppclient.command;
 
+import static kz.newt.eppclient.command.EppValidation.ascii;
+import static kz.newt.eppclient.command.EppValidation.countryCode;
+import static kz.newt.eppclient.command.EppValidation.maxLength;
+
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 
-import static kz.newt.eppclient.command.EppValidation.ascii;
-import static kz.newt.eppclient.command.EppValidation.countryCode;
-import static kz.newt.eppclient.command.EppValidation.maxLength;
-
 /**
  * Полный почтовый блок контакта.
  *
- * <p>RFC 5733 допускает типы {@code int}/{@code loc} и от нуля до трёх строк
- * улицы. Профили KazNIC требуют передавать адрес как полный блок, поэтому
- * библиотека требует хотя бы одну строку улицы, город, регион, индекс и страну.
- * Старый семипараметрический конструктор сохранён и создаёт блок
- * {@code type="int"} с одной строкой улицы.</p>
+ * <p>RFC 5733 допускает типы {@code int}/{@code loc} и от нуля до трёх строк улицы. Профили KazNIC
+ * требуют передавать адрес как полный блок, поэтому библиотека требует хотя бы одну строку улицы,
+ * город, регион, индекс и страну. Старый семипараметрический конструктор сохранён и создаёт блок
+ * {@code type="int"} с одной строкой улицы.
  */
-public record PostalInfo(ContactPostalType type, String name, String organization, List<String> streets,
-                         String city, String province, String postalCode, String country) {
+public record PostalInfo(
+        ContactPostalType type,
+        String name,
+        String organization,
+        List<String> streets,
+        String city,
+        String province,
+        String postalCode,
+        String country) {
     public PostalInfo {
         type = Objects.requireNonNull(type, "postal type");
         name = maxLength(name, "contact name", 255, false);
@@ -29,7 +35,8 @@ public record PostalInfo(ContactPostalType type, String name, String organizatio
         }
         Objects.requireNonNull(streets, "streets");
         if (streets.isEmpty() || streets.size() > 3) {
-            throw new IllegalArgumentException("Contact address must contain between one and three street lines");
+            throw new IllegalArgumentException(
+                    "Contact address must contain between one and three street lines");
         }
         List<String> checkedStreets = new ArrayList<>(streets.size());
         for (String street : streets) {
@@ -50,10 +57,23 @@ public record PostalInfo(ContactPostalType type, String name, String organizatio
         }
     }
 
-    public PostalInfo(String name, String organization, String street, String city,
-                      String province, String postalCode, String country) {
-        this(ContactPostalType.INTERNATIONAL, name, organization, Collections.singletonList(street),
-                city, province, postalCode, country);
+    public PostalInfo(
+            String name,
+            String organization,
+            String street,
+            String city,
+            String province,
+            String postalCode,
+            String country) {
+        this(
+                ContactPostalType.INTERNATIONAL,
+                name,
+                organization,
+                Collections.singletonList(street),
+                city,
+                province,
+                postalCode,
+                country);
     }
 
     /** Первая строка улицы для обратной совместимости старого API. */
@@ -125,7 +145,8 @@ public record PostalInfo(ContactPostalType type, String name, String organizatio
         }
 
         public PostalInfo build() {
-            return new PostalInfo(type, name, organization, streets, city, province, postalCode, country);
+            return new PostalInfo(
+                    type, name, organization, streets, city, province, postalCode, country);
         }
     }
 }

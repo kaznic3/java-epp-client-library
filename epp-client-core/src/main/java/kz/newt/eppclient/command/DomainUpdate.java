@@ -1,19 +1,18 @@
 package kz.newt.eppclient.command;
 
-import kz.newt.eppclient.EppSpecification;
-import kz.newt.eppclient.EppXml;
-import kz.newt.eppclient.response.EppResponses;
+import static kz.newt.eppclient.command.EppValidation.optional;
+import static kz.newt.eppclient.command.EppValidation.required;
 
 import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.Objects;
 import java.util.Set;
-
-import static kz.newt.eppclient.command.EppValidation.optional;
-import static kz.newt.eppclient.command.EppValidation.required;
+import kz.newt.eppclient.EppSpecification;
+import kz.newt.eppclient.EppXml;
+import kz.newt.eppclient.response.EppResponses;
 
 /** Базовые изменения домена из RFC 5731 и общие расширения KazNIC. */
-public non-sealed abstract class DomainUpdate implements EppCommand<EppResponses.DomainUpdate> {
+public abstract non-sealed class DomainUpdate implements EppCommand<EppResponses.DomainUpdate> {
     private final String name;
     private final Set<String> addedNameServers;
     private final Set<String> removedNameServers;
@@ -47,7 +46,9 @@ public non-sealed abstract class DomainUpdate implements EppCommand<EppResponses
         registrant = optional(builder.registrant);
         newAuthInfo = optional(builder.newAuthInfo);
         clearAuthInfo = builder.clearAuthInfo;
-        if (newAuthInfo != null && clearAuthInfo) throw new IllegalArgumentException("Domain authInfo cannot be set and cleared at the same time");
+        if (newAuthInfo != null && clearAuthInfo)
+            throw new IllegalArgumentException(
+                    "Domain authInfo cannot be set and cleared at the same time");
         serverLocation = builder.serverLocation;
         registrationPurpose = DomainCreate.purpose(builder.registrationPurpose);
         dnsSec = builder.dnsSec;
@@ -57,7 +58,11 @@ public non-sealed abstract class DomainUpdate implements EppCommand<EppResponses
         }
     }
 
-    @Override public final String operation() { return "domain:update"; }
+    @Override
+    public final String operation() {
+        return "domain:update";
+    }
+
     @Override
     public final Set<String> requiredExtensionUris() {
         Set<String> result = new LinkedHashSet<>();
@@ -65,30 +70,88 @@ public non-sealed abstract class DomainUpdate implements EppCommand<EppResponses
             result.add(EppXml.SERVER_LOCATION_EXTENSION_URI);
         }
         if (registrationPurpose != null || additionalKzLawChanges) {
-            result.add(specification() == EppSpecification.KAZNIC_2025_01_01
-                    ? EppXml.KZ_LAW_EXTENSION_1_URI : EppXml.KZ_LAW_EXTENSION_2_URI);
+            result.add(
+                    specification() == EppSpecification.KAZNIC_2025_01_01
+                            ? EppXml.KZ_LAW_EXTENSION_1_URI
+                            : EppXml.KZ_LAW_EXTENSION_2_URI);
         }
         if (dnsSec != null) result.add(EppXml.DNSSEC_EXTENSION_URI);
         return Set.copyOf(result);
     }
-    public final String name() { return name; }
-    public final Set<String> addedNameServers() { return addedNameServers; }
-    public final Set<String> removedNameServers() { return removedNameServers; }
-    public final Set<DomainContact> addedContacts() { return addedContacts; }
-    public final Set<DomainContact> removedContacts() { return removedContacts; }
-    public final Set<DomainStatus> addedStatuses() { return addedStatuses; }
-    public final Set<DomainStatus> removedStatuses() { return removedStatuses; }
-    public final String registrant() { return registrant; }
-    public final String newAuthInfo() { return newAuthInfo; }
-    public final ServerLocation serverLocation() { return serverLocation; }
-    public final String registrationPurpose() { return registrationPurpose; }
-    public final DnsSecUpdate dnsSec() { return dnsSec; }
-    public final boolean clearAuthInfo() { return clearAuthInfo; }
-    public final boolean hasAdditions() { return !addedNameServers.isEmpty() || !addedContacts.isEmpty() || !addedStatuses.isEmpty(); }
-    public final boolean hasRemovals() { return !removedNameServers.isEmpty() || !removedContacts.isEmpty() || !removedStatuses.isEmpty(); }
-    public final boolean hasChanges() { return registrant != null || newAuthInfo != null || clearAuthInfo; }
-    public final boolean hasCoreChanges() { return hasAdditions() || hasRemovals() || hasChanges(); }
-    public final boolean hasExtensions() { return serverLocation != null || registrationPurpose != null || dnsSec != null; }
+
+    public final String name() {
+        return name;
+    }
+
+    public final Set<String> addedNameServers() {
+        return addedNameServers;
+    }
+
+    public final Set<String> removedNameServers() {
+        return removedNameServers;
+    }
+
+    public final Set<DomainContact> addedContacts() {
+        return addedContacts;
+    }
+
+    public final Set<DomainContact> removedContacts() {
+        return removedContacts;
+    }
+
+    public final Set<DomainStatus> addedStatuses() {
+        return addedStatuses;
+    }
+
+    public final Set<DomainStatus> removedStatuses() {
+        return removedStatuses;
+    }
+
+    public final String registrant() {
+        return registrant;
+    }
+
+    public final String newAuthInfo() {
+        return newAuthInfo;
+    }
+
+    public final ServerLocation serverLocation() {
+        return serverLocation;
+    }
+
+    public final String registrationPurpose() {
+        return registrationPurpose;
+    }
+
+    public final DnsSecUpdate dnsSec() {
+        return dnsSec;
+    }
+
+    public final boolean clearAuthInfo() {
+        return clearAuthInfo;
+    }
+
+    public final boolean hasAdditions() {
+        return !addedNameServers.isEmpty() || !addedContacts.isEmpty() || !addedStatuses.isEmpty();
+    }
+
+    public final boolean hasRemovals() {
+        return !removedNameServers.isEmpty()
+                || !removedContacts.isEmpty()
+                || !removedStatuses.isEmpty();
+    }
+
+    public final boolean hasChanges() {
+        return registrant != null || newAuthInfo != null || clearAuthInfo;
+    }
+
+    public final boolean hasCoreChanges() {
+        return hasAdditions() || hasRemovals() || hasChanges();
+    }
+
+    public final boolean hasExtensions() {
+        return serverLocation != null || registrationPurpose != null || dnsSec != null;
+    }
 
     private static <T> Set<T> immutable(Set<T> values) {
         return Collections.unmodifiableSet(new LinkedHashSet<>(values));
@@ -98,7 +161,8 @@ public non-sealed abstract class DomainUpdate implements EppCommand<EppResponses
         Set<T> both = new LinkedHashSet<>(added);
         both.retainAll(removed);
         if (!both.isEmpty()) {
-            throw new IllegalArgumentException(label + " cannot be added and removed at the same time: " + both);
+            throw new IllegalArgumentException(
+                    label + " cannot be added and removed at the same time: " + both);
         }
     }
 
@@ -117,21 +181,75 @@ public non-sealed abstract class DomainUpdate implements EppCommand<EppResponses
         private DnsSecUpdate dnsSec;
         private boolean clearAuthInfo;
 
-        protected Builder() { }
-        public final B name(String value) { name = value; return self(); }
-        public final B addNameServer(String value) { addedNameServers.add(required(value, "name server")); return self(); }
-        public final B removeNameServer(String value) { removedNameServers.add(required(value, "name server")); return self(); }
-        public final B addContact(DomainContactType type, String id) { addedContacts.add(new DomainContact(type, id)); return self(); }
-        public final B removeContact(DomainContactType type, String id) { removedContacts.add(new DomainContact(type, id)); return self(); }
-        public final B addStatus(DomainStatus value) { addedStatuses.add(Objects.requireNonNull(value, "domain status")); return self(); }
-        public final B removeStatus(DomainStatus value) { removedStatuses.add(Objects.requireNonNull(value, "domain status")); return self(); }
-        public final B registrant(String value) { registrant = value; return self(); }
-        public final B newAuthInfo(String value) { newAuthInfo = value; return self(); }
-        public final B clearAuthInfo() { clearAuthInfo = true; return self(); }
-        public final B serverLocation(ServerLocation value) { serverLocation = value; return self(); }
-        public final B registrationPurpose(String value) { registrationPurpose = value; return self(); }
-        public final B dnsSec(DnsSecUpdate value) { dnsSec = value; return self(); }
+        protected Builder() {}
+
+        public final B name(String value) {
+            name = value;
+            return self();
+        }
+
+        public final B addNameServer(String value) {
+            addedNameServers.add(required(value, "name server"));
+            return self();
+        }
+
+        public final B removeNameServer(String value) {
+            removedNameServers.add(required(value, "name server"));
+            return self();
+        }
+
+        public final B addContact(DomainContactType type, String id) {
+            addedContacts.add(new DomainContact(type, id));
+            return self();
+        }
+
+        public final B removeContact(DomainContactType type, String id) {
+            removedContacts.add(new DomainContact(type, id));
+            return self();
+        }
+
+        public final B addStatus(DomainStatus value) {
+            addedStatuses.add(Objects.requireNonNull(value, "domain status"));
+            return self();
+        }
+
+        public final B removeStatus(DomainStatus value) {
+            removedStatuses.add(Objects.requireNonNull(value, "domain status"));
+            return self();
+        }
+
+        public final B registrant(String value) {
+            registrant = value;
+            return self();
+        }
+
+        public final B newAuthInfo(String value) {
+            newAuthInfo = value;
+            return self();
+        }
+
+        public final B clearAuthInfo() {
+            clearAuthInfo = true;
+            return self();
+        }
+
+        public final B serverLocation(ServerLocation value) {
+            serverLocation = value;
+            return self();
+        }
+
+        public final B registrationPurpose(String value) {
+            registrationPurpose = value;
+            return self();
+        }
+
+        public final B dnsSec(DnsSecUpdate value) {
+            dnsSec = value;
+            return self();
+        }
+
         protected abstract B self();
+
         public abstract DomainUpdate build();
     }
 }

@@ -7,7 +7,8 @@ import java.util.Set;
 public record ContactDisclosure(boolean allow, Set<ContactDisclosureField> fields) {
     public ContactDisclosure {
         if (fields == null || fields.isEmpty()) {
-            throw new IllegalArgumentException("Contact disclosure must contain at least one field");
+            throw new IllegalArgumentException(
+                    "Contact disclosure must contain at least one field");
         }
         fields = Set.copyOf(EnumSet.copyOf(fields));
     }

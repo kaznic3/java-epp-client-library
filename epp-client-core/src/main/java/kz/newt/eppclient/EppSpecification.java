@@ -1,6 +1,6 @@
 package kz.newt.eppclient;
 
-/**спецификации*/
+/** спецификации */
 public enum EppSpecification {
     KAZNIC_2025_01_01("2025-01-01"),
     KAZNIC_2026_06_01("2026-06-01");

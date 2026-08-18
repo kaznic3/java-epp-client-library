@@ -1,14 +1,13 @@
 package kz.newt.eppclient.command;
 
-import kz.newt.eppclient.response.EppResponses;
+import static kz.newt.eppclient.command.EppValidation.required;
 
 import java.util.ArrayList;
 import java.util.List;
-
-import static kz.newt.eppclient.command.EppValidation.required;
+import kz.newt.eppclient.response.EppResponses;
 
 /** Проверка доступности одного или нескольких доменных имён. */
-public non-sealed abstract class DomainCheck implements EppCommand<EppResponses.DomainCheck> {
+public abstract non-sealed class DomainCheck implements EppCommand<EppResponses.DomainCheck> {
     private final List<String> names;
 
     protected DomainCheck(Builder<?> builder) {
@@ -30,8 +29,7 @@ public non-sealed abstract class DomainCheck implements EppCommand<EppResponses.
     public abstract static class Builder<B extends Builder<B>> {
         private final List<String> names = new ArrayList<>();
 
-        protected Builder() {
-        }
+        protected Builder() {}
 
         public final B addName(String value) {
             names.add(required(value, "domain name"));

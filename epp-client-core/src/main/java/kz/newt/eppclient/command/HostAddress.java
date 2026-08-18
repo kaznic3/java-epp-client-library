@@ -1,11 +1,11 @@
 package kz.newt.eppclient.command;
 
+import static kz.newt.eppclient.command.EppValidation.required;
+
 import java.net.Inet6Address;
 import java.net.InetAddress;
 import java.net.UnknownHostException;
 import java.util.Objects;
-
-import static kz.newt.eppclient.command.EppValidation.required;
 
 /** IPv4- или IPv6-адрес хост-объекта. */
 public record HostAddress(IpVersion version, String value) {

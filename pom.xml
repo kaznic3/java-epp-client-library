@@ -34,6 +34,8 @@
         <maven.jar.version>3.4.2</maven.jar.version>
         <maven.source.version>3.3.1</maven.source.version>
         <maven.dependency.version>3.8.1</maven.dependency.version>
+        <spotless.version>2.44.5</spotless.version>
+        <google.java.format.version>1.28.0</google.java.format.version>
     </properties>
 
     <dependencyManagement>
@@ -92,6 +94,33 @@
             </plugins>
         </pluginManagement>
         <plugins>
+            <!-- Единый стиль поддерживается инструментом, а не договорённостью:
+                 форматирование не обсуждается на ревью и не расходится между файлами.
+                 google-java-format в варианте AOSP — 4 пробела, как в .editorconfig. -->
+            <plugin>
+                <groupId>com.diffplug.spotless</groupId>
+                <artifactId>spotless-maven-plugin</artifactId>
+                <version>${spotless.version}</version>
+                <configuration>
+                    <java>
+                        <googleJavaFormat>
+                            <version>${google.java.format.version}</version>
+                            <style>AOSP</style>
+                        </googleJavaFormat>
+                        <removeUnusedImports/>
+                        <formatAnnotations/>
+                    </java>
+                </configuration>
+                <executions>
+                    <execution>
+                        <id>check-format</id>
+                        <phase>verify</phase>
+                        <goals>
+                            <goal>check</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-enforcer-plugin</artifactId>

@@ -1,8 +1,8 @@
 package kz.newt.eppclient.command;
 
-import java.util.Objects;
-
 import static kz.newt.eppclient.command.EppValidation.required;
+
+import java.util.Objects;
 
 /** Ссылка домена на административный, технический или платёжный контакт. */
 public record DomainContact(DomainContactType type, String id) {

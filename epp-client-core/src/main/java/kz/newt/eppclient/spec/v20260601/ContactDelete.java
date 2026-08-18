@@ -14,9 +14,9 @@ public final class ContactDelete extends kz.newt.eppclient.command.ContactDelete
     }
 
     /** Создаётся фабрикой {@link KazNicCommandFactory}. */
-    public static final class Builder extends kz.newt.eppclient.command.ContactDelete.Builder<Builder> {
-        Builder() {
-        }
+    public static final class Builder
+            extends kz.newt.eppclient.command.ContactDelete.Builder<Builder> {
+        Builder() {}
 
         @Override
         protected Builder self() {

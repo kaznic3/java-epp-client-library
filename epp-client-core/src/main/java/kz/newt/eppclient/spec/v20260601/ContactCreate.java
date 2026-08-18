@@ -1,15 +1,14 @@
 package kz.newt.eppclient.spec.v20260601;
 
+import java.util.Set;
 import kz.newt.eppclient.EppSpecification;
 import kz.newt.eppclient.EppXml;
 import kz.newt.eppclient.command.ContactResidenceDetails;
 
-import java.util.Set;
-
 /**
- * Команда contact:create для версии KAZNIC_2026_06_01. Серверный профиль
- * требует имя, организацию, полный адрес, voice, fax, e-mail, authInfo и
- * полный блок residenceDetails из Contact Extension 1.0.
+ * Команда contact:create для версии KAZNIC_2026_06_01. Серверный профиль требует имя, организацию,
+ * полный адрес, voice, fax, e-mail, authInfo и полный блок residenceDetails из Contact Extension
+ * 1.0.
  */
 public final class ContactCreate extends kz.newt.eppclient.command.ContactCreate {
     private final ContactResidenceDetails residenceDetails;
@@ -24,11 +23,17 @@ public final class ContactCreate extends kz.newt.eppclient.command.ContactCreate
             throw new IllegalArgumentException(
                     "Each contact postal block requires an organization for specification 2026-06-01");
         }
-        if (voice() == null) throw new IllegalArgumentException("Enter phone for specification 2026-06-01");
-        if (fax() == null) throw new IllegalArgumentException("Enter fax for specification 2026-06-01");
-        residenceDetails = builder.residenceDetails != null ? builder.residenceDetails
-                : new ContactResidenceDetails(builder.residenceCountry,
-                        builder.residenceIdType, builder.residenceIdValue);
+        if (voice() == null)
+            throw new IllegalArgumentException("Enter phone for specification 2026-06-01");
+        if (fax() == null)
+            throw new IllegalArgumentException("Enter fax for specification 2026-06-01");
+        residenceDetails =
+                builder.residenceDetails != null
+                        ? builder.residenceDetails
+                        : new ContactResidenceDetails(
+                                builder.residenceCountry,
+                                builder.residenceIdType,
+                                builder.residenceIdValue);
     }
 
     @Override
@@ -62,14 +67,14 @@ public final class ContactCreate extends kz.newt.eppclient.command.ContactCreate
     }
 
     /** Created by {@link KazNicCommandFactory}. */
-    public static final class Builder extends kz.newt.eppclient.command.ContactCreate.Builder<Builder> {
+    public static final class Builder
+            extends kz.newt.eppclient.command.ContactCreate.Builder<Builder> {
         private ContactResidenceDetails residenceDetails;
         private String residenceCountry;
         private String residenceIdType;
         private String residenceIdValue;
 
-        Builder() {
-        }
+        Builder() {}
 
         /** Required contact-ext 1.0 residence details for the KazNIC 2026 server profile. */
         public Builder residenceDetails(ContactResidenceDetails value) {

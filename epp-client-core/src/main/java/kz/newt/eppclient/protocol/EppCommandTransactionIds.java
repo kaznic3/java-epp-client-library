@@ -1,24 +1,22 @@
 package kz.newt.eppclient.protocol;
 
-import kz.newt.eppclient.command.EppCommand;
-
 import java.lang.ref.ReferenceQueue;
 import java.lang.ref.WeakReference;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
+import kz.newt.eppclient.command.EppCommand;
 
 /**
- * Keeps a client transaction ID stable for the lifetime of one command object.
- * Identity-based weak keys avoid both value-based record equality and retaining
- * commands after previews/execution are complete.
+ * Keeps a client transaction ID stable for the lifetime of one command object. Identity-based weak
+ * keys avoid both value-based record equality and retaining commands after previews/execution are
+ * complete.
  */
 final class EppCommandTransactionIds {
     private static final ReferenceQueue<EppCommand<?>> STALE_COMMANDS = new ReferenceQueue<>();
     private static final Map<IdentityWeakReference, String> IDS = new HashMap<>();
 
-    private EppCommandTransactionIds() {
-    }
+    private EppCommandTransactionIds() {}
 
     static synchronized String id(EppCommand<?> command, String prefix) {
         expungeStaleEntries();

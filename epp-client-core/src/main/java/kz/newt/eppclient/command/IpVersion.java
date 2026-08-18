@@ -7,6 +7,11 @@ public enum IpVersion {
 
     private final String value;
 
-    IpVersion(String value) { this.value = value; }
-    public String value() { return value; }
+    IpVersion(String value) {
+        this.value = value;
+    }
+
+    public String value() {
+        return value;
+    }
 }

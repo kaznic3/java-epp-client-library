@@ -1,9 +1,8 @@
 package kz.newt.eppclient.command;
 
 /**
- * Статусы контакта, которыми управляет регистратор (клиент) по RFC 5733.
- * Остальные статусы (server*, ok, linked, pending*) выставляет только реестр,
- * поэтому в перечислении их нет.
+ * Статусы контакта, которыми управляет регистратор (клиент) по RFC 5733. Остальные статусы
+ * (server*, ok, linked, pending*) выставляет только реестр, поэтому в перечислении их нет.
  */
 public enum ContactStatus {
     CLIENT_DELETE_PROHIBITED("clientDeleteProhibited"),

@@ -1,14 +1,14 @@
 package kz.newt.eppclient.command;
 
-import kz.newt.eppclient.response.EppResponses;
-
 import static kz.newt.eppclient.command.EppValidation.contactId;
 
+import kz.newt.eppclient.response.EppResponses;
+
 /**
- * Базовые данные contact:delete, общие для всех версий спецификации.
- * По RFC 5733 команда содержит только идентификатор контакта.
+ * Базовые данные contact:delete, общие для всех версий спецификации. По RFC 5733 команда содержит
+ * только идентификатор контакта.
  */
-public non-sealed abstract class ContactDelete implements EppCommand<EppResponses.ContactDelete> {
+public abstract non-sealed class ContactDelete implements EppCommand<EppResponses.ContactDelete> {
     private final String id;
 
     protected ContactDelete(Builder<?> builder) {
@@ -25,14 +25,13 @@ public non-sealed abstract class ContactDelete implements EppCommand<EppResponse
     }
 
     /**
-     * Базовый класс строителя (Builder); см. {@link ContactCreate.Builder}.
-     * Экземпляры строителей создаются через {@link kz.newt.eppclient.EppCommandFactory}.
+     * Базовый класс строителя (Builder); см. {@link ContactCreate.Builder}. Экземпляры строителей
+     * создаются через {@link kz.newt.eppclient.EppCommandFactory}.
      */
     public abstract static class Builder<B extends Builder<B>> {
         private String id;
 
-        protected Builder() {
-        }
+        protected Builder() {}
 
         public final B id(String value) {
             id = value;

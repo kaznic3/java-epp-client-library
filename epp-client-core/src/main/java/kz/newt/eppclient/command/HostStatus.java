@@ -7,6 +7,11 @@ public enum HostStatus {
 
     private final String value;
 
-    HostStatus(String value) { this.value = value; }
-    public String value() { return value; }
+    HostStatus(String value) {
+        this.value = value;
+    }
+
+    public String value() {
+        return value;
+    }
 }

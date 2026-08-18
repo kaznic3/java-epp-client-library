@@ -1,20 +1,19 @@
 package kz.newt.eppclient.command;
 
-import kz.newt.eppclient.response.EppResponses;
+import static kz.newt.eppclient.command.EppValidation.contactId;
+import static kz.newt.eppclient.command.EppValidation.optional;
 
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.EnumSet;
 import java.util.EnumMap;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
-
-import static kz.newt.eppclient.command.EppValidation.optional;
-import static kz.newt.eppclient.command.EppValidation.contactId;
+import kz.newt.eppclient.response.EppResponses;
 
 /** Базовая RFC 5733 модель {@code contact:update} для профилей KazNIC. */
-public non-sealed abstract class ContactUpdate implements EppCommand<EppResponses.ContactUpdate> {
+public abstract non-sealed class ContactUpdate implements EppCommand<EppResponses.ContactUpdate> {
     private final String id;
     private final List<PostalInfo> postalInfos;
     private final ContactPhone voice;
@@ -52,7 +51,8 @@ public non-sealed abstract class ContactUpdate implements EppCommand<EppResponse
         both.addAll(builder.addStatusChanges.keySet());
         both.retainAll(builder.removeStatusChanges.keySet());
         if (!both.isEmpty()) {
-            throw new IllegalArgumentException("Status cannot be added and removed at the same time: " + both);
+            throw new IllegalArgumentException(
+                    "Status cannot be added and removed at the same time: " + both);
         }
         EnumSet<ContactStatus> added = EnumSet.noneOf(ContactStatus.class);
         added.addAll(builder.addStatusChanges.keySet());
@@ -62,7 +62,10 @@ public non-sealed abstract class ContactUpdate implements EppCommand<EppResponse
         removedStatuses = Collections.unmodifiableSet(removed);
         addedStatusChanges = List.copyOf(builder.addStatusChanges.values());
         removedStatusChanges = List.copyOf(builder.removeStatusChanges.values());
-        if (!hasChgChanges() && addedStatuses.isEmpty() && removedStatuses.isEmpty() && !extensionChanges) {
+        if (!hasChgChanges()
+                && addedStatuses.isEmpty()
+                && removedStatuses.isEmpty()
+                && !extensionChanges) {
             throw new IllegalArgumentException("Enter at least one value to update");
         }
     }
@@ -90,8 +93,15 @@ public non-sealed abstract class ContactUpdate implements EppCommand<EppResponse
     }
 
     public final boolean hasChgChanges() {
-        return hasPostalChanges() || voice != null || fax != null || email != null || newAuthInfo != null
-                || disclosure != null || clearVoice || clearFax || clearAuthInfo;
+        return hasPostalChanges()
+                || voice != null
+                || fax != null
+                || email != null
+                || newAuthInfo != null
+                || disclosure != null
+                || clearVoice
+                || clearFax
+                || clearAuthInfo;
     }
 
     public final Set<ContactStatus> addedStatuses() {
@@ -162,7 +172,8 @@ public non-sealed abstract class ContactUpdate implements EppCommand<EppResponse
         for (PostalInfo value : values) {
             Objects.requireNonNull(value, "postal info");
             if (!types.add(value.type())) {
-                throw new IllegalArgumentException("Duplicate contact postal type: " + value.type().value());
+                throw new IllegalArgumentException(
+                        "Duplicate contact postal type: " + value.type().value());
             }
         }
         return List.copyOf(values);
@@ -170,7 +181,8 @@ public non-sealed abstract class ContactUpdate implements EppCommand<EppResponse
 
     private static void rejectSetAndClear(Object value, boolean clear, String name) {
         if (value != null && clear) {
-            throw new IllegalArgumentException(name + " cannot be set and cleared at the same time");
+            throw new IllegalArgumentException(
+                    name + " cannot be set and cleared at the same time");
         }
     }
 
@@ -190,8 +202,7 @@ public non-sealed abstract class ContactUpdate implements EppCommand<EppResponse
         private boolean clearFax;
         private boolean clearAuthInfo;
 
-        protected Builder() {
-        }
+        protected Builder() {}
 
         public final B id(String value) {
             id = value;

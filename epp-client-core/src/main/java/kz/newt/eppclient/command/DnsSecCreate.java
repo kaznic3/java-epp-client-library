@@ -12,7 +12,8 @@ public final class DnsSecCreate {
     private DnsSecCreate(Builder builder) {
         maxSignatureLifetime = positive(builder.maxSignatureLifetime);
         if (!builder.dsData.isEmpty() && !builder.keyData.isEmpty()) {
-            throw new IllegalArgumentException("DNSSEC DS Data and Key Data interfaces cannot be mixed");
+            throw new IllegalArgumentException(
+                    "DNSSEC DS Data and Key Data interfaces cannot be mixed");
         }
         dsData = Set.copyOf(builder.dsData);
         keyData = Set.copyOf(builder.keyData);
@@ -21,12 +22,21 @@ public final class DnsSecCreate {
         }
     }
 
-    public Integer maxSignatureLifetime() { return maxSignatureLifetime; }
-    public Set<DnsSecDsData> dsData() { return dsData; }
-    public Set<DnsSecKeyData> keyData() { return keyData; }
+    public Integer maxSignatureLifetime() {
+        return maxSignatureLifetime;
+    }
+
+    public Set<DnsSecDsData> dsData() {
+        return dsData;
+    }
+
+    public Set<DnsSecKeyData> keyData() {
+        return keyData;
+    }
 
     static Integer positive(Integer value) {
-        if (value != null && value < 1) throw new IllegalArgumentException("DNSSEC maxSigLife must be at least 1");
+        if (value != null && value < 1)
+            throw new IllegalArgumentException("DNSSEC maxSigLife must be at least 1");
         return value;
     }
 
@@ -34,9 +44,24 @@ public final class DnsSecCreate {
         private Integer maxSignatureLifetime;
         private final Set<DnsSecDsData> dsData = new LinkedHashSet<>();
         private final Set<DnsSecKeyData> keyData = new LinkedHashSet<>();
-        public Builder maxSignatureLifetime(int value) { maxSignatureLifetime = value; return this; }
-        public Builder addDsData(DnsSecDsData value) { dsData.add(value); return this; }
-        public Builder addKeyData(DnsSecKeyData value) { keyData.add(value); return this; }
-        public DnsSecCreate build() { return new DnsSecCreate(this); }
+
+        public Builder maxSignatureLifetime(int value) {
+            maxSignatureLifetime = value;
+            return this;
+        }
+
+        public Builder addDsData(DnsSecDsData value) {
+            dsData.add(value);
+            return this;
+        }
+
+        public Builder addKeyData(DnsSecKeyData value) {
+            keyData.add(value);
+            return this;
+        }
+
+        public DnsSecCreate build() {
+            return new DnsSecCreate(this);
+        }
     }
 }

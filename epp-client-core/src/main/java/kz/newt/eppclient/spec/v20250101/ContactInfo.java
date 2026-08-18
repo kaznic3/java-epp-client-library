@@ -14,9 +14,9 @@ public final class ContactInfo extends kz.newt.eppclient.command.ContactInfo {
     }
 
     /** Создаётся фабрикой {@link KazNicCommandFactory}. */
-    public static final class Builder extends kz.newt.eppclient.command.ContactInfo.Builder<Builder> {
-        Builder() {
-        }
+    public static final class Builder
+            extends kz.newt.eppclient.command.ContactInfo.Builder<Builder> {
+        Builder() {}
 
         @Override
         protected Builder self() {

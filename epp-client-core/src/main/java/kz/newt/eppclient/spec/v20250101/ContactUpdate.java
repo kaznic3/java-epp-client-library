@@ -2,9 +2,7 @@ package kz.newt.eppclient.spec.v20250101;
 
 import kz.newt.eppclient.EppSpecification;
 
-/**
- * Команда contact:update для версии KAZNIC_2025_01_01: содержит базовый набор полей.
- */
+/** Команда contact:update для версии KAZNIC_2025_01_01: содержит базовый набор полей. */
 public final class ContactUpdate extends kz.newt.eppclient.command.ContactUpdate {
     private ContactUpdate(Builder builder) {
         super(builder);
@@ -20,9 +18,9 @@ public final class ContactUpdate extends kz.newt.eppclient.command.ContactUpdate
     }
 
     /** тут реализовано {@link KazNicCommandFactory}. */
-    public static final class Builder extends kz.newt.eppclient.command.ContactUpdate.Builder<Builder> {
-        Builder() {
-        }
+    public static final class Builder
+            extends kz.newt.eppclient.command.ContactUpdate.Builder<Builder> {
+        Builder() {}
 
         @Override
         protected Builder self() {

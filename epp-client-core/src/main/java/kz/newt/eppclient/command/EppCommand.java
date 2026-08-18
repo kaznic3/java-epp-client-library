@@ -1,15 +1,34 @@
 package kz.newt.eppclient.command;
 
+import java.util.Set;
 import kz.newt.eppclient.EppSpecification;
 import kz.newt.eppclient.response.EppResponseData;
 
-import java.util.Set;
-
 /** Типизированная команда EPP, привязанная к одной версии спецификации KazNIC. */
-public sealed interface EppCommand<R extends EppResponseData> permits ContactCreate, ContactUpdate, ContactDelete, ContactInfo,
-        ContactCheck, ContactTransfer, AccountInfo, PollRequest, PollAck, DomainRestore,
-        DomainCheck, DomainInfo, DomainCreate, DomainUpdate, DomainDelete, DomainRenew, DomainTransfer,
-        HostCheck, HostInfo, HostCreate, HostUpdate, HostDelete, RawEppCommand {
+public sealed interface EppCommand<R extends EppResponseData>
+        permits ContactCreate,
+                ContactUpdate,
+                ContactDelete,
+                ContactInfo,
+                ContactCheck,
+                ContactTransfer,
+                AccountInfo,
+                PollRequest,
+                PollAck,
+                DomainRestore,
+                DomainCheck,
+                DomainInfo,
+                DomainCreate,
+                DomainUpdate,
+                DomainDelete,
+                DomainRenew,
+                DomainTransfer,
+                HostCheck,
+                HostInfo,
+                HostCreate,
+                HostUpdate,
+                HostDelete,
+                RawEppCommand {
     EppSpecification specification();
 
     String operation();

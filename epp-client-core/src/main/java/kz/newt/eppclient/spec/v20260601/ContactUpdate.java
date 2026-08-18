@@ -1,34 +1,36 @@
 package kz.newt.eppclient.spec.v20260601;
 
+import static kz.newt.eppclient.command.EppValidation.optional;
+
+import java.util.Set;
 import kz.newt.eppclient.EppSpecification;
 import kz.newt.eppclient.EppXml;
 import kz.newt.eppclient.command.ContactResidenceDetails;
 
-import java.util.Set;
-
-import static kz.newt.eppclient.command.EppValidation.optional;
-
 /**
  * contact:update для KAZNIC_2026_06_01 с необязательным contact-ext:residenceDetails.
  *
- * <p>Расширение описывает только замену полного блока residenceDetails:
- * очистить уже сохранённые residence-данные командой update нельзя.</p>
+ * <p>Расширение описывает только замену полного блока residenceDetails: очистить уже сохранённые
+ * residence-данные командой update нельзя.
  */
 public final class ContactUpdate extends kz.newt.eppclient.command.ContactUpdate {
     private final ContactResidenceDetails residenceDetails;
 
     private ContactUpdate(Builder builder) {
         super(builder, builder.hasResidenceInput());
-        if (postalInfos().stream().anyMatch(
-                postal -> postal.name() == null || postal.organization() == null)) {
+        if (postalInfos().stream()
+                .anyMatch(postal -> postal.name() == null || postal.organization() == null)) {
             throw new IllegalArgumentException(
                     "Each contact postal update for specification 2026-06-01 requires both name and organization");
         }
         if (builder.residenceDetails != null) {
             residenceDetails = builder.residenceDetails;
         } else if (builder.hasResidenceInput()) {
-            residenceDetails = new ContactResidenceDetails(builder.residenceCountry,
-                    builder.residenceIdType, builder.residenceIdValue);
+            residenceDetails =
+                    new ContactResidenceDetails(
+                            builder.residenceCountry,
+                            builder.residenceIdType,
+                            builder.residenceIdValue);
         } else {
             residenceDetails = null;
         }
@@ -66,14 +68,14 @@ public final class ContactUpdate extends kz.newt.eppclient.command.ContactUpdate
     }
 
     /** Created by {@link KazNicCommandFactory}. */
-    public static final class Builder extends kz.newt.eppclient.command.ContactUpdate.Builder<Builder> {
+    public static final class Builder
+            extends kz.newt.eppclient.command.ContactUpdate.Builder<Builder> {
         private ContactResidenceDetails residenceDetails;
         private String residenceCountry;
         private String residenceIdType;
         private String residenceIdValue;
 
-        Builder() {
-        }
+        Builder() {}
 
         /** Заменяет сохранённый блок residenceDetails целиком; очистка не предусмотрена. */
         public Builder replaceResidenceDetails(ContactResidenceDetails value) {
@@ -94,8 +96,10 @@ public final class ContactUpdate extends kz.newt.eppclient.command.ContactUpdate
         }
 
         private boolean hasResidenceInput() {
-            return residenceDetails != null || optional(residenceCountry) != null
-                    || optional(residenceIdType) != null || optional(residenceIdValue) != null;
+            return residenceDetails != null
+                    || optional(residenceCountry) != null
+                    || optional(residenceIdType) != null
+                    || optional(residenceIdValue) != null;
         }
 
         @Override
