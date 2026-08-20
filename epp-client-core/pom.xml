@@ -18,9 +18,15 @@
     <description>Framework-neutral Java library for EPP and KazNIC extensions.</description>
 
     <dependencies>
+        <!-- compile, а не runtime: консоль копирует зависимости в target/lib по runtime-scope,
+             а JAXBContext должен быть доступен и во время компиляции слоя привязки. -->
         <dependency>
-            <groupId>gg.jte</groupId>
-            <artifactId>jte</artifactId>
+            <groupId>jakarta.xml.bind</groupId>
+            <artifactId>jakarta.xml.bind-api</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.glassfish.jaxb</groupId>
+            <artifactId>jaxb-runtime</artifactId>
         </dependency>
     </dependencies>
 
@@ -30,22 +36,62 @@
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-compiler-plugin</artifactId>
             </plugin>
+            <!-- Классы привязки для схем RFC генерируются из src/main/xsd.
+                 Расширения KazNIC написаны руками: их XSD в документации невалидны. -->
             <plugin>
-                <groupId>gg.jte</groupId>
-                <artifactId>jte-maven-plugin</artifactId>
-                <version>${jte.version}</version>
-                <configuration>
-                    <sourceDirectory>${project.basedir}/src/main/jte</sourceDirectory>
-                    <contentType>Plain</contentType>
-                    <!-- Директивы @if/@for не оставляют пустых строк в EPP XML. -->
-                    <trimControlStructures>true</trimControlStructures>
-                </configuration>
+                <groupId>org.jvnet.jaxb</groupId>
+                <artifactId>jaxb-maven-plugin</artifactId>
+                <version>${jaxb.plugin.version}</version>
                 <executions>
                     <execution>
-                        <phase>generate-sources</phase>
+                        <id>generate-epp-schemas</id>
                         <goals>
                             <goal>generate</goal>
                         </goals>
+                    </execution>
+                </executions>
+                <configuration>
+                    <schemaDirectory>${project.basedir}/src/main/xsd</schemaDirectory>
+                    <schemaIncludes>
+                        <include>*.xsd</include>
+                    </schemaIncludes>
+                    <bindingDirectory>${project.basedir}/src/main/xjb</bindingDirectory>
+                    <bindingIncludes>
+                        <include>*.xjb</include>
+                    </bindingIncludes>
+                    <generateDirectory>${project.build.directory}/generated-sources/xjc</generateDirectory>
+                    <extension>true</extension>
+                    <strict>false</strict>
+                    <cleanPackageDirectories>true</cleanPackageDirectories>
+                    <addCompileSourceRoot>true</addCompileSourceRoot>
+                </configuration>
+                <dependencies>
+                    <dependency>
+                        <groupId>com.sun.xml.bind</groupId>
+                        <artifactId>jaxb-xjc</artifactId>
+                        <version>${jaxb.version}</version>
+                    </dependency>
+                </dependencies>
+            </plugin>
+            <!-- Тот же каталог, что уже добавляет xjc. Нужен для IDE: build-helper понимают
+                 и NetBeans, и VS Code, а connector'а для jaxb-maven-plugin у них нет, из-за чего
+                 сгенерированные классы подсвечиваются как ненайденные. Maven дубль игнорирует. -->
+            <plugin>
+                <groupId>org.codehaus.mojo</groupId>
+                <artifactId>build-helper-maven-plugin</artifactId>
+                <version>${build.helper.version}</version>
+                <executions>
+                    <execution>
+                        <id>generated-sources-for-ide</id>
+                        <phase>generate-sources</phase>
+                        <goals>
+                            <goal>add-source</goal>
+                        </goals>
+                        <configuration>
+                            <sources>
+                                <source>${project.build.directory}/generated-sources/xjc</source>
+                            </sources>
+                        </configuration>
                     </execution>
                 </executions>
             </plugin>

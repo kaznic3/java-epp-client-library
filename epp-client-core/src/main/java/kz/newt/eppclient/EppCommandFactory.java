@@ -24,9 +24,12 @@ import kz.newt.eppclient.command.PollAck;
 import kz.newt.eppclient.command.PollRequest;
 
 /**
- * Создаёт builders, привязанные к конкретной версии спецификации EPP. Классы-реализации сужают
- * возвращаемые типы до своих builders, поэтому поля, специфичные для конкретной версии, доступны
- * только через соответствующую фабрику.
+ * Создаёт builders, привязанные к конкретной версии спецификации EPP. Версия попадает в команду
+ * через builder — единственная константа спецификации живёт в {@link #specification()}.
+ *
+ * <p>Абстрактными остаются только те команды, у которых профиль добавляет собственные поля:
+ * реализация сужает возвращаемый тип до своего builder-а, и профильные методы становятся доступны
+ * без приведения типов. Все остальные команды одинаковы для любого профиля и собраны в default.
  */
 public interface EppCommandFactory {
     EppSpecification specification();
@@ -35,9 +38,15 @@ public interface EppCommandFactory {
 
     ContactUpdate.Builder<?> contactUpdate();
 
-    ContactDelete.Builder<?> contactDelete();
+    DomainUpdate.Builder<?> domainUpdate();
 
-    ContactInfo.Builder<?> contactInfo();
+    default ContactDelete.Builder contactDelete() {
+        return new ContactDelete.Builder(specification());
+    }
+
+    default ContactInfo.Builder contactInfo() {
+        return new ContactInfo.Builder(specification());
+    }
 
     default ContactCheck.Builder contactCheck() {
         return new ContactCheck.Builder(specification());
@@ -67,27 +76,47 @@ public interface EppCommandFactory {
         return new DomainRestore.Builder(specification(), DomainRestore.Operation.REPORT);
     }
 
-    DomainCheck.Builder<?> domainCheck();
+    default DomainCheck.Builder domainCheck() {
+        return new DomainCheck.Builder(specification());
+    }
 
-    DomainCreate.Builder<?> domainCreate();
+    default DomainCreate.Builder domainCreate() {
+        return new DomainCreate.Builder(specification());
+    }
 
-    DomainUpdate.Builder<?> domainUpdate();
+    default DomainDelete.Builder domainDelete() {
+        return new DomainDelete.Builder(specification());
+    }
 
-    DomainDelete.Builder<?> domainDelete();
+    default DomainInfo.Builder domainInfo() {
+        return new DomainInfo.Builder(specification());
+    }
 
-    DomainInfo.Builder<?> domainInfo();
+    default DomainRenew.Builder domainRenew() {
+        return new DomainRenew.Builder(specification());
+    }
 
-    DomainRenew.Builder<?> domainRenew();
+    default DomainTransfer.Builder domainTransfer() {
+        return new DomainTransfer.Builder(specification());
+    }
 
-    DomainTransfer.Builder<?> domainTransfer();
+    default HostCheck.Builder hostCheck() {
+        return new HostCheck.Builder(specification());
+    }
 
-    HostCheck.Builder<?> hostCheck();
+    default HostCreate.Builder hostCreate() {
+        return new HostCreate.Builder(specification());
+    }
 
-    HostCreate.Builder<?> hostCreate();
+    default HostUpdate.Builder hostUpdate() {
+        return new HostUpdate.Builder(specification());
+    }
 
-    HostUpdate.Builder<?> hostUpdate();
+    default HostDelete.Builder hostDelete() {
+        return new HostDelete.Builder(specification());
+    }
 
-    HostDelete.Builder<?> hostDelete();
-
-    HostInfo.Builder<?> hostInfo();
+    default HostInfo.Builder hostInfo() {
+        return new HostInfo.Builder(specification());
+    }
 }

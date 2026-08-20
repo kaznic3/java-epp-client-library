@@ -18,7 +18,8 @@ import javax.net.ssl.SSLContext;
 import javax.net.ssl.SSLSocket;
 import javax.net.ssl.TrustManagerFactory;
 import kz.newt.eppclient.command.EppCommand;
-import kz.newt.eppclient.protocol.EppTemplateRenderer;
+import kz.newt.eppclient.protocol.EppCodecs;
+import kz.newt.eppclient.protocol.EppMessageCodec;
 import kz.newt.eppclient.response.EppResponseData;
 import kz.newt.eppclient.response.EppResponses;
 
@@ -32,7 +33,7 @@ public final class EppClient implements AutoCloseable {
     private final Socket socket;
     private EppGreeting greeting;
     private EppCapabilities capabilities;
-    private final EppTemplateRenderer templates = new EppTemplateRenderer();
+    private final EppMessageCodec codec;
     private boolean loggedIn;
     private long lastNetworkActivityNanos;
 
@@ -40,11 +41,12 @@ public final class EppClient implements AutoCloseable {
             EppSettings settings,
             EppSpecification specification,
             Socket socket,
-            String greetingXml) {
+            EppGreeting greeting) {
         this.settings = settings;
         this.specification = specification;
         this.socket = socket;
-        greeting = EppXml.greeting(greetingXml);
+        this.greeting = greeting;
+        codec = EppCodecs.forSpecification(specification);
         capabilities = EppCapabilities.advertised(greeting);
         touchNetworkActivity();
     }
@@ -55,8 +57,8 @@ public final class EppClient implements AutoCloseable {
     }
 
     /**
-     * Открывает сессию заданной спецификации. Спецификация выбирает каталог шаблонов session-команд
-     * hello, login и logout.
+     * Открывает сессию заданной спецификации. Спецификация выбирает кодек, который формирует кадры
+     * сессии hello, login и logout.
      */
     public static EppClient connect(EppSettings settings, EppSpecification specification)
             throws IOException {
@@ -65,8 +67,8 @@ public final class EppClient implements AutoCloseable {
             socket.connect(new InetSocketAddress(settings.host(), settings.port()), 15_000);
             socket.setSoTimeout(60_000);
             if (socket instanceof SSLSocket tlsSocket) tlsSocket.startHandshake();
-            String greeting = readFrame(socket);
-            EppXml.greeting(greeting);
+            String greetingXml = readFrame(socket);
+            EppGreeting greeting = EppCodecs.forSpecification(specification).greeting(greetingXml);
             return new EppClient(settings, specification, socket, greeting);
         } catch (IOException | RuntimeException exception) {
             socket.close();
@@ -98,7 +100,7 @@ public final class EppClient implements AutoCloseable {
         return loggedIn;
     }
 
-    /** Спецификация, чьи session-шаблоны использует эта сессия. */
+    /** Спецификация, чей кодек использует эта сессия. */
     public EppSpecification specification() {
         return specification;
     }
@@ -114,8 +116,8 @@ public final class EppClient implements AutoCloseable {
     /** Sends core EPP hello and replaces the cached greeting with the returned greeting. */
     public EppGreeting hello() throws IOException {
         try {
-            writeFrame(socket, templates.hello(specification));
-            greeting = EppXml.greeting(readFrame(socket));
+            writeFrame(socket, codec.hello());
+            greeting = codec.greeting(readFrame(socket));
             capabilities = capabilities.refresh(greeting, loggedIn);
             touchNetworkActivity();
             return greeting;
@@ -162,8 +164,7 @@ public final class EppClient implements AutoCloseable {
                         settings.tlsSettings());
         EppReply<EppResponses.NoData> reply =
                 sendSession(
-                        templates.login(
-                                specification,
+                        codec.login(
                                 credentials,
                                 capabilities.selectedObjectUris(),
                                 List.copyOf(capabilities.selectedExtensionUris().values())));
@@ -181,7 +182,8 @@ public final class EppClient implements AutoCloseable {
         try {
             writeFrame(socket, xml);
             responseXml = readFrame(socket);
-            EppReply<R> reply = EppXml.reply(responseXml, command, capabilities.namespaces(true));
+            EppReply<R> reply =
+                    codec.unmarshal(responseXml, command, capabilities.namespaces(true));
             touchNetworkActivity();
             return reply;
         } catch (IllegalArgumentException exception) {
@@ -205,12 +207,13 @@ public final class EppClient implements AutoCloseable {
         if (!decision.available()) {
             throw new EppClientException(decision.category(), decision.message(), false);
         }
-        return EppXml.redactSecrets(templates.command(command, capabilities.namespaces(false)));
+        return EppXml.redactSecrets(codec.marshal(command, capabilities.namespaces(false)));
     }
 
     /** Returns canonical redacted XML when no server session exists yet. */
     public static String previewCanonical(EppCommand<?> command) {
-        return EppXml.redactSecrets(new EppTemplateRenderer().command(command));
+        return EppXml.redactSecrets(
+                EppCodecs.forCommand(command).marshal(command, EppNamespaces.canonical()));
     }
 
     private String commandXml(EppCommand<?> command) throws IOException {
@@ -218,13 +221,13 @@ public final class EppClient implements AutoCloseable {
         if (!decision.available()) {
             throw new EppClientException(decision.category(), decision.message(), false);
         }
-        return templates.command(command, capabilities.namespaces(true));
+        return codec.marshal(command, capabilities.namespaces(true));
     }
 
     public EppReply<EppResponses.NoData> logout() throws IOException {
         requireLogin();
         try {
-            return sendSession(templates.logout(specification));
+            return sendSession(codec.logout());
         } finally {
             loggedIn = false;
             close();
@@ -239,7 +242,8 @@ public final class EppClient implements AutoCloseable {
     private EppReply<EppResponses.NoData> sendSession(String xml) throws IOException {
         try {
             writeFrame(socket, xml);
-            EppReply<EppResponses.NoData> reply = EppXml.reply(readFrame(socket));
+            EppReply<EppResponses.NoData> reply =
+                    codec.unmarshal(readFrame(socket), null, capabilities.namespaces(false));
             touchNetworkActivity();
             return reply;
         } catch (IllegalArgumentException exception) {

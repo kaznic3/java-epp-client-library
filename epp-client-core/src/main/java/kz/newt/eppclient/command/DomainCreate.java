@@ -11,7 +11,8 @@ import kz.newt.eppclient.EppXml;
 import kz.newt.eppclient.response.EppResponses;
 
 /** Базовые данные domain:create плюс общие расширения KazNIC. */
-public abstract non-sealed class DomainCreate implements EppCommand<EppResponses.DomainCreate> {
+public final class DomainCreate implements EppCommand<EppResponses.DomainCreate> {
+    private final EppSpecification specification;
     private final String name;
     private final DomainPeriod period;
     private final Set<String> nameServers;
@@ -22,7 +23,8 @@ public abstract non-sealed class DomainCreate implements EppCommand<EppResponses
     private final String registrationPurpose;
     private final DnsSecCreate dnsSec;
 
-    protected DomainCreate(Builder<?> builder) {
+    private DomainCreate(Builder builder) {
+        specification = builder.specification();
         name = required(builder.name, "domain name");
         period = builder.period;
         nameServers = immutable(builder.nameServers);
@@ -35,63 +37,60 @@ public abstract non-sealed class DomainCreate implements EppCommand<EppResponses
     }
 
     @Override
-    public final String operation() {
+    public String operation() {
         return "domain:create";
     }
 
     @Override
-    public final Set<String> requiredExtensionUris() {
+    public Set<String> requiredExtensionUris() {
         Set<String> result = new LinkedHashSet<>();
         if (serverLocation != null) {
             result.add(EppXml.SERVER_LOCATION_EXTENSION_URI);
         }
         if (registrationPurpose != null) {
-            result.add(
-                    specification() == EppSpecification.KAZNIC_2025_01_01
-                            ? EppXml.KZ_LAW_EXTENSION_1_URI
-                            : EppXml.KZ_LAW_EXTENSION_2_URI);
+            result.add(EppXml.KZ_LAW_EXTENSION_2_URI);
         }
         if (dnsSec != null) result.add(EppXml.DNSSEC_EXTENSION_URI);
         return Set.copyOf(result);
     }
 
-    public final String name() {
+    public String name() {
         return name;
     }
 
-    public final DomainPeriod period() {
+    public DomainPeriod period() {
         return period;
     }
 
-    public final Set<String> nameServers() {
+    public Set<String> nameServers() {
         return nameServers;
     }
 
-    public final String registrant() {
+    public String registrant() {
         return registrant;
     }
 
-    public final Set<DomainContact> contacts() {
+    public Set<DomainContact> contacts() {
         return contacts;
     }
 
-    public final String authInfo() {
+    public String authInfo() {
         return authInfo;
     }
 
-    public final ServerLocation serverLocation() {
+    public ServerLocation serverLocation() {
         return serverLocation;
     }
 
-    public final String registrationPurpose() {
+    public String registrationPurpose() {
         return registrationPurpose;
     }
 
-    public final DnsSecCreate dnsSec() {
+    public DnsSecCreate dnsSec() {
         return dnsSec;
     }
 
-    public final boolean hasExtensions() {
+    public boolean hasExtensions() {
         return serverLocation != null || registrationPurpose != null || dnsSec != null;
     }
 
@@ -108,7 +107,12 @@ public abstract non-sealed class DomainCreate implements EppCommand<EppResponses
         return Collections.unmodifiableSet(new LinkedHashSet<>(values));
     }
 
-    public abstract static class Builder<B extends Builder<B>> {
+    @Override
+    public EppSpecification specification() {
+        return specification;
+    }
+
+    public static final class Builder extends EppCommandBuilder<Builder> {
         private String name;
         private DomainPeriod period;
         private final Set<String> nameServers = new LinkedHashSet<>();
@@ -119,55 +123,57 @@ public abstract non-sealed class DomainCreate implements EppCommand<EppResponses
         private String registrationPurpose;
         private DnsSecCreate dnsSec;
 
-        protected Builder() {}
+        public Builder(EppSpecification specification) {
+            super(specification);
+        }
 
-        public final B name(String value) {
+        public Builder name(String value) {
             name = value;
-            return self();
+            return this;
         }
 
-        public final B period(DomainPeriod value) {
+        public Builder period(DomainPeriod value) {
             period = value;
-            return self();
+            return this;
         }
 
-        public final B addNameServer(String value) {
+        public Builder addNameServer(String value) {
             nameServers.add(required(value, "name server"));
-            return self();
+            return this;
         }
 
-        public final B registrant(String value) {
+        public Builder registrant(String value) {
             registrant = value;
-            return self();
+            return this;
         }
 
-        public final B addContact(DomainContactType type, String id) {
+        public Builder addContact(DomainContactType type, String id) {
             contacts.add(new DomainContact(type, id));
-            return self();
+            return this;
         }
 
-        public final B authInfo(String value) {
+        public Builder authInfo(String value) {
             authInfo = value;
-            return self();
+            return this;
         }
 
-        public final B serverLocation(ServerLocation value) {
+        public Builder serverLocation(ServerLocation value) {
             serverLocation = value;
-            return self();
+            return this;
         }
 
-        public final B registrationPurpose(String value) {
+        public Builder registrationPurpose(String value) {
             registrationPurpose = value;
-            return self();
+            return this;
         }
 
-        public final B dnsSec(DnsSecCreate value) {
+        public Builder dnsSec(DnsSecCreate value) {
             dnsSec = value;
-            return self();
+            return this;
         }
 
-        protected abstract B self();
-
-        public abstract DomainCreate build();
+        public DomainCreate build() {
+            return new DomainCreate(this);
+        }
     }
 }

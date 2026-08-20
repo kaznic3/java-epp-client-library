@@ -5,49 +5,59 @@ import static kz.newt.eppclient.command.EppValidation.required;
 import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.Set;
+import kz.newt.eppclient.EppSpecification;
 import kz.newt.eppclient.response.EppResponses;
 
 /** Создание хост-объекта. */
-public abstract non-sealed class HostCreate implements EppCommand<EppResponses.HostCreate> {
+public final class HostCreate implements EppCommand<EppResponses.HostCreate> {
+    private final EppSpecification specification;
     private final String name;
     private final Set<HostAddress> addresses;
 
-    protected HostCreate(Builder<?> builder) {
+    private HostCreate(Builder builder) {
+        specification = builder.specification();
         name = required(builder.name, "host name");
         addresses = Collections.unmodifiableSet(new LinkedHashSet<>(builder.addresses));
     }
 
     @Override
-    public final String operation() {
+    public String operation() {
         return "host:create";
     }
 
-    public final String name() {
+    public String name() {
         return name;
     }
 
-    public final Set<HostAddress> addresses() {
+    public Set<HostAddress> addresses() {
         return addresses;
     }
 
-    public abstract static class Builder<B extends Builder<B>> {
+    @Override
+    public EppSpecification specification() {
+        return specification;
+    }
+
+    public static final class Builder extends EppCommandBuilder<Builder> {
         private String name;
         private final Set<HostAddress> addresses = new LinkedHashSet<>();
 
-        protected Builder() {}
+        public Builder(EppSpecification specification) {
+            super(specification);
+        }
 
-        public final B name(String value) {
+        public Builder name(String value) {
             name = value;
-            return self();
+            return this;
         }
 
-        public final B addAddress(IpVersion version, String value) {
+        public Builder addAddress(IpVersion version, String value) {
             addresses.add(new HostAddress(version, value));
-            return self();
+            return this;
         }
 
-        protected abstract B self();
-
-        public abstract HostCreate build();
+        public HostCreate build() {
+            return new HostCreate(this);
+        }
     }
 }

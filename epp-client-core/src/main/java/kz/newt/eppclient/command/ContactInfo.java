@@ -3,63 +3,73 @@ package kz.newt.eppclient.command;
 import static kz.newt.eppclient.command.EppValidation.contactId;
 import static kz.newt.eppclient.command.EppValidation.optional;
 
+import kz.newt.eppclient.EppSpecification;
 import kz.newt.eppclient.response.EppResponses;
 
 /** RFC 5733 {@code contact:info}; authInfo remains optional. */
-public abstract non-sealed class ContactInfo implements EppCommand<EppResponses.ContactInfo> {
+public final class ContactInfo implements EppCommand<EppResponses.ContactInfo> {
+    private final EppSpecification specification;
     private final String id;
     private final ContactAuthInfo authInfo;
 
-    protected ContactInfo(Builder<?> builder) {
+    private ContactInfo(Builder builder) {
+        specification = builder.specification();
         id = contactId(builder.id);
         authInfo = builder.authInfo;
     }
 
     @Override
-    public final String operation() {
+    public String operation() {
         return "contact:info";
     }
 
-    public final String id() {
+    public String id() {
         return id;
     }
 
-    public final String authInfo() {
+    public String authInfo() {
         return authInfo == null ? null : authInfo.password();
     }
 
-    public final ContactAuthInfo authInfoData() {
+    public ContactAuthInfo authInfoData() {
         return authInfo;
     }
 
-    public abstract static class Builder<B extends Builder<B>> {
+    @Override
+    public EppSpecification specification() {
+        return specification;
+    }
+
+    public static final class Builder extends EppCommandBuilder<Builder> {
         private String id;
         private ContactAuthInfo authInfo;
 
-        protected Builder() {}
+        public Builder(EppSpecification specification) {
+            super(specification);
+        }
 
-        public final B id(String value) {
+        public Builder id(String value) {
             id = value;
-            return self();
+            return this;
         }
 
-        public final B authInfo(String value) {
+        public Builder authInfo(String value) {
             authInfo = optional(value) == null ? null : new ContactAuthInfo(value);
-            return self();
+            return this;
         }
 
-        public final B authInfo(String password, String roid) {
+        public Builder authInfo(String password, String roid) {
             authInfo = new ContactAuthInfo(password, roid);
-            return self();
+            return this;
         }
 
-        public final B authInfo(ContactAuthInfo value) {
+        public Builder authInfo(ContactAuthInfo value) {
             authInfo = value;
-            return self();
+            return this;
         }
 
-        protected abstract B self();
-
-        public abstract ContactInfo build();
+        public ContactInfo build() {
+            return new ContactInfo(this);
+        }
     }
 }

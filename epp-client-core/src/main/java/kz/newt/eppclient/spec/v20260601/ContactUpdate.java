@@ -36,11 +36,6 @@ public final class ContactUpdate extends kz.newt.eppclient.command.ContactUpdate
         }
     }
 
-    @Override
-    public EppSpecification specification() {
-        return EppSpecification.KAZNIC_2026_06_01;
-    }
-
     /** Полный новый блок residenceDetails или {@code null}, если замена не запрошена. */
     public ContactResidenceDetails residenceDetails() {
         return residenceDetails;
@@ -75,7 +70,9 @@ public final class ContactUpdate extends kz.newt.eppclient.command.ContactUpdate
         private String residenceIdType;
         private String residenceIdValue;
 
-        Builder() {}
+        Builder(EppSpecification specification) {
+            super(specification);
+        }
 
         /** Заменяет сохранённый блок residenceDetails целиком; очистка не предусмотрена. */
         public Builder replaceResidenceDetails(ContactResidenceDetails value) {
@@ -100,11 +97,6 @@ public final class ContactUpdate extends kz.newt.eppclient.command.ContactUpdate
                     || optional(residenceCountry) != null
                     || optional(residenceIdType) != null
                     || optional(residenceIdValue) != null;
-        }
-
-        @Override
-        protected Builder self() {
-            return this;
         }
 
         @Override

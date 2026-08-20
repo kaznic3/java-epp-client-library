@@ -13,6 +13,7 @@ import kz.newt.eppclient.response.EppResponses;
 
 /** Базовые изменения домена из RFC 5731 и общие расширения KazNIC. */
 public abstract non-sealed class DomainUpdate implements EppCommand<EppResponses.DomainUpdate> {
+    private final EppSpecification specification;
     private final String name;
     private final Set<String> addedNameServers;
     private final Set<String> removedNameServers;
@@ -28,11 +29,8 @@ public abstract non-sealed class DomainUpdate implements EppCommand<EppResponses
     private final DnsSecUpdate dnsSec;
     private final boolean clearAuthInfo;
 
-    protected DomainUpdate(Builder<?> builder) {
-        this(builder, false);
-    }
-
     protected DomainUpdate(Builder<?> builder, boolean additionalExtensionChanges) {
+        specification = builder.specification();
         name = required(builder.name, "domain name");
         rejectOverlap(builder.addedNameServers, builder.removedNameServers, "Name server");
         rejectOverlap(builder.addedContacts, builder.removedContacts, "Domain contact");
@@ -70,10 +68,7 @@ public abstract non-sealed class DomainUpdate implements EppCommand<EppResponses
             result.add(EppXml.SERVER_LOCATION_EXTENSION_URI);
         }
         if (registrationPurpose != null || additionalKzLawChanges) {
-            result.add(
-                    specification() == EppSpecification.KAZNIC_2025_01_01
-                            ? EppXml.KZ_LAW_EXTENSION_1_URI
-                            : EppXml.KZ_LAW_EXTENSION_2_URI);
+            result.add(EppXml.KZ_LAW_EXTENSION_2_URI);
         }
         if (dnsSec != null) result.add(EppXml.DNSSEC_EXTENSION_URI);
         return Set.copyOf(result);
@@ -166,7 +161,12 @@ public abstract non-sealed class DomainUpdate implements EppCommand<EppResponses
         }
     }
 
-    public abstract static class Builder<B extends Builder<B>> {
+    @Override
+    public final EppSpecification specification() {
+        return specification;
+    }
+
+    public abstract static class Builder<B extends Builder<B>> extends EppCommandBuilder<B> {
         private String name;
         private final Set<String> addedNameServers = new LinkedHashSet<>();
         private final Set<String> removedNameServers = new LinkedHashSet<>();
@@ -181,7 +181,9 @@ public abstract non-sealed class DomainUpdate implements EppCommand<EppResponses
         private DnsSecUpdate dnsSec;
         private boolean clearAuthInfo;
 
-        protected Builder() {}
+        protected Builder(EppSpecification specification) {
+            super(specification);
+        }
 
         public final B name(String value) {
             name = value;
@@ -247,8 +249,6 @@ public abstract non-sealed class DomainUpdate implements EppCommand<EppResponses
             dnsSec = value;
             return self();
         }
-
-        protected abstract B self();
 
         public abstract DomainUpdate build();
     }

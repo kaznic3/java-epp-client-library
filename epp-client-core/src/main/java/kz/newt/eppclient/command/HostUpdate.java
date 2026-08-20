@@ -7,10 +7,12 @@ import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.Objects;
 import java.util.Set;
+import kz.newt.eppclient.EppSpecification;
 import kz.newt.eppclient.response.EppResponses;
 
 /** Изменение адресов, статусов или имени хост-объекта. */
-public abstract non-sealed class HostUpdate implements EppCommand<EppResponses.HostUpdate> {
+public final class HostUpdate implements EppCommand<EppResponses.HostUpdate> {
+    private final EppSpecification specification;
     private final String name;
     private final Set<HostAddress> addedAddresses;
     private final Set<HostAddress> removedAddresses;
@@ -18,7 +20,8 @@ public abstract non-sealed class HostUpdate implements EppCommand<EppResponses.H
     private final Set<HostStatus> removedStatuses;
     private final String newName;
 
-    protected HostUpdate(Builder<?> builder) {
+    private HostUpdate(Builder builder) {
+        specification = builder.specification();
         name = required(builder.name, "host name");
         rejectOverlap(builder.addedAddresses, builder.removedAddresses, "Host address");
         rejectOverlap(builder.addedStatuses, builder.removedStatuses, "Host status");
@@ -33,39 +36,39 @@ public abstract non-sealed class HostUpdate implements EppCommand<EppResponses.H
     }
 
     @Override
-    public final String operation() {
+    public String operation() {
         return "host:update";
     }
 
-    public final String name() {
+    public String name() {
         return name;
     }
 
-    public final Set<HostAddress> addedAddresses() {
+    public Set<HostAddress> addedAddresses() {
         return addedAddresses;
     }
 
-    public final Set<HostAddress> removedAddresses() {
+    public Set<HostAddress> removedAddresses() {
         return removedAddresses;
     }
 
-    public final Set<HostStatus> addedStatuses() {
+    public Set<HostStatus> addedStatuses() {
         return addedStatuses;
     }
 
-    public final Set<HostStatus> removedStatuses() {
+    public Set<HostStatus> removedStatuses() {
         return removedStatuses;
     }
 
-    public final String newName() {
+    public String newName() {
         return newName;
     }
 
-    public final boolean hasAdditions() {
+    public boolean hasAdditions() {
         return !addedAddresses.isEmpty() || !addedStatuses.isEmpty();
     }
 
-    public final boolean hasRemovals() {
+    public boolean hasRemovals() {
         return !removedAddresses.isEmpty() || !removedStatuses.isEmpty();
     }
 
@@ -82,7 +85,12 @@ public abstract non-sealed class HostUpdate implements EppCommand<EppResponses.H
         }
     }
 
-    public abstract static class Builder<B extends Builder<B>> {
+    @Override
+    public EppSpecification specification() {
+        return specification;
+    }
+
+    public static final class Builder extends EppCommandBuilder<Builder> {
         private String name;
         private final Set<HostAddress> addedAddresses = new LinkedHashSet<>();
         private final Set<HostAddress> removedAddresses = new LinkedHashSet<>();
@@ -90,40 +98,42 @@ public abstract non-sealed class HostUpdate implements EppCommand<EppResponses.H
         private final Set<HostStatus> removedStatuses = new LinkedHashSet<>();
         private String newName;
 
-        protected Builder() {}
+        public Builder(EppSpecification specification) {
+            super(specification);
+        }
 
-        public final B name(String value) {
+        public Builder name(String value) {
             name = value;
-            return self();
+            return this;
         }
 
-        public final B addAddress(IpVersion version, String value) {
+        public Builder addAddress(IpVersion version, String value) {
             addedAddresses.add(new HostAddress(version, value));
-            return self();
+            return this;
         }
 
-        public final B removeAddress(IpVersion version, String value) {
+        public Builder removeAddress(IpVersion version, String value) {
             removedAddresses.add(new HostAddress(version, value));
-            return self();
+            return this;
         }
 
-        public final B addStatus(HostStatus value) {
+        public Builder addStatus(HostStatus value) {
             addedStatuses.add(Objects.requireNonNull(value, "host status"));
-            return self();
+            return this;
         }
 
-        public final B removeStatus(HostStatus value) {
+        public Builder removeStatus(HostStatus value) {
             removedStatuses.add(Objects.requireNonNull(value, "host status"));
-            return self();
+            return this;
         }
 
-        public final B newName(String value) {
+        public Builder newName(String value) {
             newName = value;
-            return self();
+            return this;
         }
 
-        protected abstract B self();
-
-        public abstract HostUpdate build();
+        public HostUpdate build() {
+            return new HostUpdate(this);
+        }
     }
 }

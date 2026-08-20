@@ -4,15 +4,18 @@ import static kz.newt.eppclient.command.EppValidation.required;
 
 import java.time.LocalDate;
 import java.util.Objects;
+import kz.newt.eppclient.EppSpecification;
 import kz.newt.eppclient.response.EppResponses;
 
 /** Продление срока регистрации домена. */
-public abstract non-sealed class DomainRenew implements EppCommand<EppResponses.DomainRenew> {
+public final class DomainRenew implements EppCommand<EppResponses.DomainRenew> {
+    private final EppSpecification specification;
     private final String name;
     private final LocalDate currentExpirationDate;
     private final DomainPeriod period;
 
-    protected DomainRenew(Builder<?> builder) {
+    private DomainRenew(Builder builder) {
+        specification = builder.specification();
         name = required(builder.name, "domain name");
         currentExpirationDate =
                 Objects.requireNonNull(builder.currentExpirationDate, "current expiration date");
@@ -20,46 +23,53 @@ public abstract non-sealed class DomainRenew implements EppCommand<EppResponses.
     }
 
     @Override
-    public final String operation() {
+    public String operation() {
         return "domain:renew";
     }
 
-    public final String name() {
+    public String name() {
         return name;
     }
 
-    public final LocalDate currentExpirationDate() {
+    public LocalDate currentExpirationDate() {
         return currentExpirationDate;
     }
 
-    public final DomainPeriod period() {
+    public DomainPeriod period() {
         return period;
     }
 
-    public abstract static class Builder<B extends Builder<B>> {
+    @Override
+    public EppSpecification specification() {
+        return specification;
+    }
+
+    public static final class Builder extends EppCommandBuilder<Builder> {
         private String name;
         private LocalDate currentExpirationDate;
         private DomainPeriod period;
 
-        protected Builder() {}
+        public Builder(EppSpecification specification) {
+            super(specification);
+        }
 
-        public final B name(String value) {
+        public Builder name(String value) {
             name = value;
-            return self();
+            return this;
         }
 
-        public final B currentExpirationDate(LocalDate value) {
+        public Builder currentExpirationDate(LocalDate value) {
             currentExpirationDate = value;
-            return self();
+            return this;
         }
 
-        public final B period(DomainPeriod value) {
+        public Builder period(DomainPeriod value) {
             period = value;
-            return self();
+            return this;
         }
 
-        protected abstract B self();
-
-        public abstract DomainRenew build();
+        public DomainRenew build() {
+            return new DomainRenew(this);
+        }
     }
 }
