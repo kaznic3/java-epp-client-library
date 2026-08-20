@@ -12,8 +12,8 @@ import kz.newt.eppclient.EppSettings;
 import kz.newt.eppclient.EppSpecification;
 import kz.newt.eppclient.command.EppCommand;
 import kz.newt.eppclient.protocol.EppCommandTransactionIds;
-import kz.newt.eppclient.protocol.EppDomSupport;
 import kz.newt.eppclient.protocol.EppMessageCodec;
+import kz.newt.eppclient.protocol.EppRawXml;
 import kz.newt.eppclient.protocol.EppXmlBinding;
 import kz.newt.eppclient.response.EppResponseData;
 import kz.newt.eppclient.response.EppResponses;
@@ -118,7 +118,7 @@ public class Kaznic20260601Codec implements EppMessageCodec {
                     "The server response does not contain an EPP result");
         }
 
-        List<EppResult> results = results(response);
+        List<EppResult> results = results(response, xml);
         boolean successful =
                 results.stream()
                         .allMatch(result -> result.code() >= 1_000 && result.code() < 2_000);
@@ -143,35 +143,36 @@ public class Kaznic20260601Codec implements EppMessageCodec {
                 xml);
     }
 
-    private List<EppResult> results(ResponseType response) {
+    /**
+     * Коды и сообщения берутся из разобранного дерева, а {@code extValue} — из исходного XML.
+     *
+     * <p>KazNIC кладёт объясняющий элемент прямо в {@code extValue}, без обёртки {@code <value>},
+     * которую требует RFC 5730, и часто оставляет {@code reason} пустым. JAXB такой элемент
+     * отбрасывает, поэтому разбор идёт по DOM — иначе теряется самое конкретное, что реестр
+     * сообщает об отказе. Документ читается второй раз только когда extValue действительно есть.
+     */
+    private List<EppResult> results(ResponseType response, String xml) {
+        List<List<EppExtendedError>> extended =
+                hasExtValues(response) ? EppRawXml.extendedErrors(xml) : List.of();
         List<EppResult> results = new ArrayList<>();
-        for (ResultType result : response.getResults()) {
-            List<EppExtendedError> errors = new ArrayList<>();
-            // Схема EPP допускает вперемешку <value> и <extValue>; в модели нужны только вторые.
-            for (Object value : result.getValuesAndExtValues()) {
-                if (value instanceof ExtErrValueType extValue) {
-                    errors.add(
-                            new EppExtendedError(
-                                    extendedValue(extValue), text(extValue.getReason())));
-                }
-            }
-            results.add(new EppResult(result.getCode(), text(result.getMsg()), errors));
+        for (int index = 0; index < response.getResults().size(); index++) {
+            ResultType result = response.getResults().get(index);
+            results.add(
+                    new EppResult(
+                            result.getCode(),
+                            text(result.getMsg()),
+                            index < extended.size() ? extended.get(index) : List.of()));
         }
         return results;
     }
 
-    /** Содержимое {@code <value>} отдаётся как XML: сервер кладёт туда произвольный элемент. */
-    private String extendedValue(ExtErrValueType extValue) {
-        if (extValue.getValue() == null) return "";
-        StringBuilder result = new StringBuilder();
-        for (Object node : extValue.getValue().getContent()) {
-            if (node instanceof org.w3c.dom.Element element) {
-                result.append(EppDomSupport.outerXml(element));
-            } else if (node != null) {
-                result.append(node);
+    private boolean hasExtValues(ResponseType response) {
+        for (ResultType result : response.getResults()) {
+            for (Object value : result.getValuesAndExtValues()) {
+                if (value instanceof ExtErrValueType) return true;
             }
         }
-        return result.toString();
+        return false;
     }
 
     private EppPollQueue pollQueue(MsgQType queue) {
