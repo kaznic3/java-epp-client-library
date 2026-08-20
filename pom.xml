@@ -24,9 +24,9 @@
         <maven.compiler.release>25</maven.compiler.release>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
-        <jte.version>3.2.4</jte.version>
+        <jaxb.version>4.0.8</jaxb.version>
+        <jaxb.plugin.version>4.0.12</jaxb.plugin.version>
         <junit.version>6.0.3</junit.version>
-        <jackson.version>3.1.5</jackson.version>
         <maven.compiler.version>3.15.0</maven.compiler.version>
         <maven.surefire.version>3.5.6</maven.surefire.version>
         <maven.failsafe.version>3.5.6</maven.failsafe.version>
@@ -34,26 +34,26 @@
         <maven.jar.version>3.4.2</maven.jar.version>
         <maven.source.version>3.3.1</maven.source.version>
         <maven.dependency.version>3.8.1</maven.dependency.version>
+        <build.helper.version>3.6.1</build.helper.version>
         <spotless.version>2.44.5</spotless.version>
         <google.java.format.version>1.28.0</google.java.format.version>
     </properties>
 
     <dependencyManagement>
         <dependencies>
+            <!-- BOM сводит всё дерево JAXB к одной версии каждого артефакта:
+                 без него enforcer падает на dependencyConvergence. -->
             <dependency>
-                <groupId>gg.jte</groupId>
-                <artifactId>jte</artifactId>
-                <version>${jte.version}</version>
+                <groupId>org.glassfish.jaxb</groupId>
+                <artifactId>jaxb-bom</artifactId>
+                <version>${jaxb.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
             </dependency>
             <dependency>
                 <groupId>org.junit.jupiter</groupId>
                 <artifactId>junit-jupiter</artifactId>
                 <version>${junit.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>tools.jackson.core</groupId>
-                <artifactId>jackson-databind</artifactId>
-                <version>${jackson.version}</version>
             </dependency>
         </dependencies>
     </dependencyManagement>
@@ -112,6 +112,18 @@
                     </java>
                 </configuration>
                 <executions>
+                    <!-- Формат исправляется самой сборкой: расхождение по отступам не должно
+                         ронять build и требовать отдельного прогона apply. -->
+                    <execution>
+                        <id>apply-format</id>
+                        <phase>process-sources</phase>
+                        <goals>
+                            <goal>apply</goal>
+                        </goals>
+                    </execution>
+                    <!-- Проверка остаётся страховкой. В CI её имеет смысл запускать с
+                         -Dspotless.apply.skip=true, иначе apply уже всё исправит и check
+                         никогда не сработает на неотформатированном коммите. -->
                     <execution>
                         <id>check-format</id>
                         <phase>verify</phase>

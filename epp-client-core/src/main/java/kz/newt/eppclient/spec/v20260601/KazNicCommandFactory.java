@@ -4,8 +4,12 @@ import kz.newt.eppclient.EppCommandFactory;
 import kz.newt.eppclient.EppSpecification;
 
 /**
- * Фабрика команд для спецификации KazNIC, датированной 2026-06-01. Ее builder для contact:create
- * дополнительно принимает данные о месте жительства из расширения contact-ext 1.0.
+ * Фабрика команд для спецификации KazNIC, датированной 2026-06-01. Единственное место, где эта
+ * константа записана: остальные команды получают её через builder.
+ *
+ * <p>Переопределены только те команды, у которых профиль добавляет свои поля: contact:create и
+ * contact:update принимают residenceDetails из contact-ext 1.0, domain:update — CMS-подписи из
+ * kz-law-ext 2.0.
  */
 public final class KazNicCommandFactory implements EppCommandFactory {
     @Override
@@ -15,81 +19,16 @@ public final class KazNicCommandFactory implements EppCommandFactory {
 
     @Override
     public ContactCreate.Builder contactCreate() {
-        return new ContactCreate.Builder();
+        return new ContactCreate.Builder(specification());
     }
 
     @Override
     public ContactUpdate.Builder contactUpdate() {
-        return new ContactUpdate.Builder();
-    }
-
-    @Override
-    public ContactDelete.Builder contactDelete() {
-        return new ContactDelete.Builder();
-    }
-
-    @Override
-    public ContactInfo.Builder contactInfo() {
-        return new ContactInfo.Builder();
-    }
-
-    @Override
-    public DomainCheck.Builder domainCheck() {
-        return new DomainCheck.Builder();
-    }
-
-    @Override
-    public DomainCreate.Builder domainCreate() {
-        return new DomainCreate.Builder();
+        return new ContactUpdate.Builder(specification());
     }
 
     @Override
     public DomainUpdate.Builder domainUpdate() {
-        return new DomainUpdate.Builder();
-    }
-
-    @Override
-    public DomainDelete.Builder domainDelete() {
-        return new DomainDelete.Builder();
-    }
-
-    @Override
-    public DomainInfo.Builder domainInfo() {
-        return new DomainInfo.Builder();
-    }
-
-    @Override
-    public DomainRenew.Builder domainRenew() {
-        return new DomainRenew.Builder();
-    }
-
-    @Override
-    public DomainTransfer.Builder domainTransfer() {
-        return new DomainTransfer.Builder();
-    }
-
-    @Override
-    public HostCheck.Builder hostCheck() {
-        return new HostCheck.Builder();
-    }
-
-    @Override
-    public HostCreate.Builder hostCreate() {
-        return new HostCreate.Builder();
-    }
-
-    @Override
-    public HostUpdate.Builder hostUpdate() {
-        return new HostUpdate.Builder();
-    }
-
-    @Override
-    public HostDelete.Builder hostDelete() {
-        return new HostDelete.Builder();
-    }
-
-    @Override
-    public HostInfo.Builder hostInfo() {
-        return new HostInfo.Builder();
+        return new DomainUpdate.Builder(specification());
     }
 }

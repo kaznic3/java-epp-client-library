@@ -14,7 +14,7 @@ public final class ContactTransfer implements EppCommand<EppResponses.ContactTra
     private final ContactAuthInfo authInfo;
 
     private ContactTransfer(Builder builder) {
-        specification = Objects.requireNonNull(builder.specification, "specification");
+        specification = builder.specification();
         transferOperation = Objects.requireNonNull(builder.operation, "contact transfer operation");
         id = contactId(builder.id);
         if (builder.authInfo == null) throw new IllegalArgumentException("Enter contact authInfo");
@@ -47,14 +47,13 @@ public final class ContactTransfer implements EppCommand<EppResponses.ContactTra
         return authInfo;
     }
 
-    public static final class Builder {
-        private final EppSpecification specification;
+    public static final class Builder extends EppCommandBuilder<Builder> {
         private ContactTransferOperation operation;
         private String id;
         private ContactAuthInfo authInfo;
 
         public Builder(EppSpecification specification) {
-            this.specification = specification;
+            super(specification);
         }
 
         public Builder operation(ContactTransferOperation value) {

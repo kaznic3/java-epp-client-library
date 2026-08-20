@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Привязки xjc для схем EPP из src/main/xsd.
+
+  generateElementProperty=false убирает обёртки JAXBElement у ссылок на глобальные элементы,
+  xjc:simple даёт читаемые имена коллекций, а javaType переводит даты в java.time
+  через kz.newt.eppclient.protocol.EppXmlTypes.
+-->
+<jaxb:bindings xmlns:jaxb="https://jakarta.ee/xml/ns/jaxb"
+               xmlns:xs="http://www.w3.org/2001/XMLSchema"
+               xmlns:xjc="http://java.sun.com/xml/ns/jaxb/xjc"
+               jaxb:extensionBindingPrefixes="xjc"
+               version="3.0">
+
+    <jaxb:globalBindings generateElementProperty="false">
+        <xjc:simple/>
+        <jaxb:javaType name="java.time.Instant" xmlType="xs:dateTime"
+                       parseMethod="kz.newt.eppclient.protocol.EppXmlTypes.toInstant"
+                       printMethod="kz.newt.eppclient.protocol.EppXmlTypes.fromInstant"/>
+        <jaxb:javaType name="java.time.LocalDate" xmlType="xs:date"
+                       parseMethod="kz.newt.eppclient.protocol.EppXmlTypes.toLocalDate"
+                       printMethod="kz.newt.eppclient.protocol.EppXmlTypes.fromLocalDate"/>
+        <!-- DNSSEC digest и pubKey хранятся в модели как текст: так они уходят и приходят
+             байт в байт, без промежуточного декодирования в byte[]. -->
+        <jaxb:javaType name="java.lang.String" xmlType="xs:hexBinary"
+                       parseMethod="kz.newt.eppclient.protocol.EppXmlTypes.toText"
+                       printMethod="kz.newt.eppclient.protocol.EppXmlTypes.fromText"/>
+        <jaxb:javaType name="java.lang.String" xmlType="xs:base64Binary"
+                       parseMethod="kz.newt.eppclient.protocol.EppXmlTypes.toText"
+                       printMethod="kz.newt.eppclient.protocol.EppXmlTypes.fromText"/>
+        <!-- Прочие xs:boolean остаются стандартными true/false.
+             Исключение — contact:disclose/@flag, см. привязку ниже. -->
+    </jaxb:globalBindings>
+
+    <jaxb:bindings schemaLocation="../xsd/epp-1.0.xsd" node="/xs:schema">
+        <jaxb:schemaBindings>
+            <jaxb:package name="kz.newt.eppclient.xml.epp"/>
+        </jaxb:schemaBindings>
+    </jaxb:bindings>
+
+    <jaxb:bindings schemaLocation="../xsd/eppcom-1.0.xsd" node="/xs:schema">
+        <jaxb:schemaBindings>
+            <jaxb:package name="kz.newt.eppclient.xml.eppcom"/>
+        </jaxb:schemaBindings>
+    </jaxb:bindings>
+
+    <jaxb:bindings schemaLocation="../xsd/contact-1.0.xsd" node="/xs:schema">
+        <jaxb:schemaBindings>
+            <jaxb:package name="kz.newt.eppclient.xml.contact"/>
+        </jaxb:schemaBindings>
+        <!-- Единственный флаг, который реестр видел в форме 1/0: contact:disclose. Остальные
+             булевы значения (secDNS urgent, secDNS all) уходят как true/false. -->
+        <jaxb:bindings node="//xs:complexType[@name='discloseType']/xs:attribute[@name='flag']">
+            <jaxb:property>
+                <jaxb:baseType>
+                    <jaxb:javaType name="java.lang.Boolean"
+                                   parseMethod="kz.newt.eppclient.protocol.EppXmlTypes.toDiscloseFlag"
+                                   printMethod="kz.newt.eppclient.protocol.EppXmlTypes.fromDiscloseFlag"/>
+                </jaxb:baseType>
+            </jaxb:property>
+        </jaxb:bindings>
+    </jaxb:bindings>
+
+    <jaxb:bindings schemaLocation="../xsd/domain-1.0.xsd" node="/xs:schema">
+        <jaxb:schemaBindings>
+            <jaxb:package name="kz.newt.eppclient.xml.domain"/>
+        </jaxb:schemaBindings>
+    </jaxb:bindings>
+
+    <jaxb:bindings schemaLocation="../xsd/host-1.0.xsd" node="/xs:schema">
+        <jaxb:schemaBindings>
+            <jaxb:package name="kz.newt.eppclient.xml.host"/>
+        </jaxb:schemaBindings>
+    </jaxb:bindings>
+
+    <jaxb:bindings schemaLocation="../xsd/secDNS-1.1.xsd" node="/xs:schema">
+        <jaxb:schemaBindings>
+            <jaxb:package name="kz.newt.eppclient.xml.secdns"/>
+        </jaxb:schemaBindings>
+    </jaxb:bindings>
+
+    <jaxb:bindings schemaLocation="../xsd/rgp-1.0.xsd" node="/xs:schema">
+        <jaxb:schemaBindings>
+            <jaxb:package name="kz.newt.eppclient.xml.rgp"/>
+        </jaxb:schemaBindings>
+    </jaxb:bindings>
+</jaxb:bindings>

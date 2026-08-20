@@ -36,11 +36,6 @@ public final class ContactCreate extends kz.newt.eppclient.command.ContactCreate
                                 builder.residenceIdValue);
     }
 
-    @Override
-    public EppSpecification specification() {
-        return EppSpecification.KAZNIC_2026_06_01;
-    }
-
     public ContactResidenceDetails residenceDetails() {
         return residenceDetails;
     }
@@ -74,7 +69,9 @@ public final class ContactCreate extends kz.newt.eppclient.command.ContactCreate
         private String residenceIdType;
         private String residenceIdValue;
 
-        Builder() {}
+        Builder(EppSpecification specification) {
+            super(specification);
+        }
 
         /** Required contact-ext 1.0 residence details for the KazNIC 2026 server profile. */
         public Builder residenceDetails(ContactResidenceDetails value) {
@@ -91,11 +88,6 @@ public final class ContactCreate extends kz.newt.eppclient.command.ContactCreate
             residenceCountry = country;
             residenceIdType = idType;
             residenceIdValue = idValue;
-            return this;
-        }
-
-        @Override
-        protected Builder self() {
             return this;
         }
 

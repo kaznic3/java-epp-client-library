@@ -7,6 +7,7 @@ import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Objects;
+import kz.newt.eppclient.EppSpecification;
 import kz.newt.eppclient.response.EppResponses;
 
 /**
@@ -17,6 +18,7 @@ import kz.newt.eppclient.response.EppResponses;
  * спецификации добавляет серверные ограничения и расширения KazNIC.
  */
 public abstract non-sealed class ContactCreate implements EppCommand<EppResponses.ContactCreate> {
+    private final EppSpecification specification;
     private final String id;
     private final List<PostalInfo> postalInfos;
     private final String email;
@@ -26,6 +28,7 @@ public abstract non-sealed class ContactCreate implements EppCommand<EppResponse
     private final ContactDisclosure disclosure;
 
     protected ContactCreate(Builder<?> builder) {
+        specification = builder.specification();
         id = contactId(builder.id);
         postalInfos = validatedPostalInfos(builder.postalInfos);
         email = EppValidation.email(builder.email);
@@ -104,7 +107,12 @@ public abstract non-sealed class ContactCreate implements EppCommand<EppResponse
         return List.copyOf(values);
     }
 
-    public abstract static class Builder<B extends Builder<B>> {
+    @Override
+    public final EppSpecification specification() {
+        return specification;
+    }
+
+    public abstract static class Builder<B extends Builder<B>> extends EppCommandBuilder<B> {
         private String id;
         private final List<PostalInfo> postalInfos = new ArrayList<>();
         private String email;
@@ -113,7 +121,9 @@ public abstract non-sealed class ContactCreate implements EppCommand<EppResponse
         private ContactAuthInfo authInfo;
         private ContactDisclosure disclosure;
 
-        protected Builder() {}
+        protected Builder(EppSpecification specification) {
+            super(specification);
+        }
 
         public final B id(String value) {
             id = value;
@@ -186,8 +196,6 @@ public abstract non-sealed class ContactCreate implements EppCommand<EppResponse
             disclosure = value;
             return self();
         }
-
-        protected abstract B self();
 
         public abstract ContactCreate build();
     }

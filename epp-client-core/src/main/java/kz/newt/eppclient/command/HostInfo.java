@@ -2,37 +2,47 @@ package kz.newt.eppclient.command;
 
 import static kz.newt.eppclient.command.EppValidation.required;
 
+import kz.newt.eppclient.EppSpecification;
 import kz.newt.eppclient.response.EppResponses;
 
 /** Запрос информации о хост-объекте. */
-public abstract non-sealed class HostInfo implements EppCommand<EppResponses.HostInfo> {
+public final class HostInfo implements EppCommand<EppResponses.HostInfo> {
+    private final EppSpecification specification;
     private final String name;
 
-    protected HostInfo(Builder<?> builder) {
+    private HostInfo(Builder builder) {
+        specification = builder.specification();
         name = required(builder.name, "host name");
     }
 
     @Override
-    public final String operation() {
+    public String operation() {
         return "host:info";
     }
 
-    public final String name() {
+    public String name() {
         return name;
     }
 
-    public abstract static class Builder<B extends Builder<B>> {
+    @Override
+    public EppSpecification specification() {
+        return specification;
+    }
+
+    public static final class Builder extends EppCommandBuilder<Builder> {
         private String name;
 
-        protected Builder() {}
-
-        public final B name(String value) {
-            name = value;
-            return self();
+        public Builder(EppSpecification specification) {
+            super(specification);
         }
 
-        protected abstract B self();
+        public Builder name(String value) {
+            name = value;
+            return this;
+        }
 
-        public abstract HostInfo build();
+        public HostInfo build() {
+            return new HostInfo(this);
+        }
     }
 }

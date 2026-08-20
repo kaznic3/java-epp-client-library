@@ -3,16 +3,19 @@ package kz.newt.eppclient.command;
 import static kz.newt.eppclient.command.EppValidation.required;
 
 import java.util.Objects;
+import kz.newt.eppclient.EppSpecification;
 import kz.newt.eppclient.response.EppResponses;
 
 /** Запрос статуса или изменение заявки на трансфер домена. */
-public abstract non-sealed class DomainTransfer implements EppCommand<EppResponses.DomainTransfer> {
+public final class DomainTransfer implements EppCommand<EppResponses.DomainTransfer> {
+    private final EppSpecification specification;
     private final DomainTransferOperation transferOperation;
     private final String name;
     private final DomainPeriod period;
     private final String authInfo;
 
-    protected DomainTransfer(Builder<?> builder) {
+    private DomainTransfer(Builder builder) {
+        specification = builder.specification();
         transferOperation =
                 Objects.requireNonNull(builder.transferOperation, "domain transfer operation");
         name = required(builder.name, "domain name");
@@ -25,56 +28,63 @@ public abstract non-sealed class DomainTransfer implements EppCommand<EppRespons
     }
 
     @Override
-    public final String operation() {
+    public String operation() {
         return "domain:transfer:" + transferOperation.value();
     }
 
-    public final DomainTransferOperation transferOperation() {
+    public DomainTransferOperation transferOperation() {
         return transferOperation;
     }
 
-    public final String name() {
+    public String name() {
         return name;
     }
 
-    public final DomainPeriod period() {
+    public DomainPeriod period() {
         return period;
     }
 
-    public final String authInfo() {
+    public String authInfo() {
         return authInfo;
     }
 
-    public abstract static class Builder<B extends Builder<B>> {
+    @Override
+    public EppSpecification specification() {
+        return specification;
+    }
+
+    public static final class Builder extends EppCommandBuilder<Builder> {
         private DomainTransferOperation transferOperation;
         private String name;
         private DomainPeriod period;
         private String authInfo;
 
-        protected Builder() {}
+        public Builder(EppSpecification specification) {
+            super(specification);
+        }
 
-        public final B operation(DomainTransferOperation value) {
+        public Builder operation(DomainTransferOperation value) {
             transferOperation = value;
-            return self();
+            return this;
         }
 
-        public final B name(String value) {
+        public Builder name(String value) {
             name = value;
-            return self();
+            return this;
         }
 
-        public final B period(DomainPeriod value) {
+        public Builder period(DomainPeriod value) {
             period = value;
-            return self();
+            return this;
         }
 
-        public final B authInfo(String value) {
+        public Builder authInfo(String value) {
             authInfo = value;
-            return self();
+            return this;
         }
 
-        protected abstract B self();
-
-        public abstract DomainTransfer build();
+        public DomainTransfer build() {
+            return new DomainTransfer(this);
+        }
     }
 }

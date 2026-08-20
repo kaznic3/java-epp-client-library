@@ -10,14 +10,9 @@ import kz.newt.eppclient.command.DomainSignerRole;
 public final class DomainUpdate extends kz.newt.eppclient.command.DomainUpdate {
     private final List<DomainDigitalSignature> digitalSignatures;
 
-    private DomainUpdate(Builder b) {
-        super(b, !b.digitalSignatures.isEmpty());
-        digitalSignatures = List.copyOf(b.digitalSignatures);
-    }
-
-    @Override
-    public EppSpecification specification() {
-        return EppSpecification.KAZNIC_2026_06_01;
+    private DomainUpdate(Builder builder) {
+        super(builder, !builder.digitalSignatures.isEmpty());
+        digitalSignatures = List.copyOf(builder.digitalSignatures);
     }
 
     public List<DomainDigitalSignature> digitalSignatures() {
@@ -32,15 +27,12 @@ public final class DomainUpdate extends kz.newt.eppclient.command.DomainUpdate {
             extends kz.newt.eppclient.command.DomainUpdate.Builder<Builder> {
         private final List<DomainDigitalSignature> digitalSignatures = new ArrayList<>();
 
-        Builder() {}
+        Builder(EppSpecification specification) {
+            super(specification);
+        }
 
         public Builder addDigitalSignature(DomainSignerRole signerRole, String base64Cms) {
             digitalSignatures.add(new DomainDigitalSignature(signerRole, base64Cms));
-            return this;
-        }
-
-        @Override
-        protected Builder self() {
             return this;
         }
 

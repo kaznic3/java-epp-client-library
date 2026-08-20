@@ -4,13 +4,16 @@ import static kz.newt.eppclient.command.EppValidation.required;
 
 import java.util.ArrayList;
 import java.util.List;
+import kz.newt.eppclient.EppSpecification;
 import kz.newt.eppclient.response.EppResponses;
 
 /** Проверка доступности одного или нескольких доменных имён. */
-public abstract non-sealed class DomainCheck implements EppCommand<EppResponses.DomainCheck> {
+public final class DomainCheck implements EppCommand<EppResponses.DomainCheck> {
+    private final EppSpecification specification;
     private final List<String> names;
 
-    protected DomainCheck(Builder<?> builder) {
+    private DomainCheck(Builder builder) {
+        specification = builder.specification();
         if (builder.names.isEmpty()) {
             throw new IllegalArgumentException("Enter at least one domain name");
         }
@@ -18,26 +21,33 @@ public abstract non-sealed class DomainCheck implements EppCommand<EppResponses.
     }
 
     @Override
-    public final String operation() {
+    public String operation() {
         return "domain:check";
     }
 
-    public final List<String> names() {
+    public List<String> names() {
         return names;
     }
 
-    public abstract static class Builder<B extends Builder<B>> {
+    @Override
+    public EppSpecification specification() {
+        return specification;
+    }
+
+    public static final class Builder extends EppCommandBuilder<Builder> {
         private final List<String> names = new ArrayList<>();
 
-        protected Builder() {}
-
-        public final B addName(String value) {
-            names.add(required(value, "domain name"));
-            return self();
+        public Builder(EppSpecification specification) {
+            super(specification);
         }
 
-        protected abstract B self();
+        public Builder addName(String value) {
+            names.add(required(value, "domain name"));
+            return this;
+        }
 
-        public abstract DomainCheck build();
+        public DomainCheck build() {
+            return new DomainCheck(this);
+        }
     }
 }
