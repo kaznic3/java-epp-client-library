@@ -3,6 +3,7 @@ package kz.newt.eppclient.protocol;
 import java.lang.ref.ReferenceQueue;
 import java.lang.ref.WeakReference;
 import java.util.HashMap;
+import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 import kz.newt.eppclient.command.EppCommand;
@@ -12,21 +13,27 @@ import kz.newt.eppclient.command.EppCommand;
  * keys avoid both value-based record equality and retaining commands after previews/execution are
  * complete.
  */
-final class EppCommandTransactionIds {
+public final class EppCommandTransactionIds {
     private static final ReferenceQueue<EppCommand<?>> STALE_COMMANDS = new ReferenceQueue<>();
     private static final Map<IdentityWeakReference, String> IDS = new HashMap<>();
 
     private EppCommandTransactionIds() {}
 
-    static synchronized String id(EppCommand<?> command, String prefix) {
+    /** Префикс clTRID виден оператору в журнале реестра, поэтому он повторяет имя операции. */
+    public static synchronized String id(EppCommand<?> command) {
         expungeStaleEntries();
         IdentityWeakReference lookup = new IdentityWeakReference(command, null);
         String existing = IDS.get(lookup);
         if (existing != null) return existing;
 
-        String created = prefix + "-" + UUID.randomUUID();
+        String created = next(command.operation().replace(':', '-').toUpperCase(Locale.ROOT));
         IDS.put(new IdentityWeakReference(command, STALE_COMMANDS), created);
         return created;
+    }
+
+    /** Идентификатор для кадров сессии: у них нет объекта команды, за который можно зацепиться. */
+    public static String next(String prefix) {
+        return prefix + "-" + UUID.randomUUID();
     }
 
     private static void expungeStaleEntries() {

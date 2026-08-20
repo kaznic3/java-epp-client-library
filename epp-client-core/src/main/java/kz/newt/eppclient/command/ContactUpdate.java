@@ -10,10 +10,12 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
+import kz.newt.eppclient.EppSpecification;
 import kz.newt.eppclient.response.EppResponses;
 
 /** Базовая RFC 5733 модель {@code contact:update} для профилей KazNIC. */
 public abstract non-sealed class ContactUpdate implements EppCommand<EppResponses.ContactUpdate> {
+    private final EppSpecification specification;
     private final String id;
     private final List<PostalInfo> postalInfos;
     private final ContactPhone voice;
@@ -29,11 +31,8 @@ public abstract non-sealed class ContactUpdate implements EppCommand<EppResponse
     private final boolean clearFax;
     private final boolean clearAuthInfo;
 
-    protected ContactUpdate(Builder<?> builder) {
-        this(builder, false);
-    }
-
     protected ContactUpdate(Builder<?> builder, boolean extensionChanges) {
+        specification = builder.specification();
         id = contactId(builder.id);
         postalInfos = validatedPostalInfos(builder.postalInfos);
         voice = builder.voice;
@@ -186,7 +185,12 @@ public abstract non-sealed class ContactUpdate implements EppCommand<EppResponse
         }
     }
 
-    public abstract static class Builder<B extends Builder<B>> {
+    @Override
+    public final EppSpecification specification() {
+        return specification;
+    }
+
+    public abstract static class Builder<B extends Builder<B>> extends EppCommandBuilder<B> {
         private String id;
         private final List<PostalInfo> postalInfos = new ArrayList<>();
         private ContactPhone voice;
@@ -202,7 +206,9 @@ public abstract non-sealed class ContactUpdate implements EppCommand<EppResponse
         private boolean clearFax;
         private boolean clearAuthInfo;
 
-        protected Builder() {}
+        protected Builder(EppSpecification specification) {
+            super(specification);
+        }
 
         public final B id(String value) {
             id = value;
@@ -318,8 +324,6 @@ public abstract non-sealed class ContactUpdate implements EppCommand<EppResponse
             removeStatusChanges.put(change.status(), change);
             return self();
         }
-
-        protected abstract B self();
 
         public abstract ContactUpdate build();
     }

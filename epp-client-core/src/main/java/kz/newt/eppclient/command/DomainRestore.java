@@ -30,7 +30,7 @@ public final class DomainRestore implements EppCommand<EppResponses.RgpRestore> 
     private final RgpRestoreReport report;
 
     private DomainRestore(Builder builder) {
-        specification = Objects.requireNonNull(builder.specification, "specification");
+        specification = builder.specification();
         restoreOperation = Objects.requireNonNull(builder.operation, "RGP restore operation");
         name = required(builder.name, "domain name");
         report = builder.report;
@@ -67,14 +67,13 @@ public final class DomainRestore implements EppCommand<EppResponses.RgpRestore> 
         return report;
     }
 
-    public static final class Builder {
-        private final EppSpecification specification;
+    public static final class Builder extends EppCommandBuilder<Builder> {
         private final Operation operation;
         private String name;
         private RgpRestoreReport report;
 
         public Builder(EppSpecification specification, Operation operation) {
-            this.specification = specification;
+            super(specification);
             this.operation = operation;
         }
 

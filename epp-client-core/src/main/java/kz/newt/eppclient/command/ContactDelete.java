@@ -2,25 +2,28 @@ package kz.newt.eppclient.command;
 
 import static kz.newt.eppclient.command.EppValidation.contactId;
 
+import kz.newt.eppclient.EppSpecification;
 import kz.newt.eppclient.response.EppResponses;
 
 /**
  * Базовые данные contact:delete, общие для всех версий спецификации. По RFC 5733 команда содержит
  * только идентификатор контакта.
  */
-public abstract non-sealed class ContactDelete implements EppCommand<EppResponses.ContactDelete> {
+public final class ContactDelete implements EppCommand<EppResponses.ContactDelete> {
+    private final EppSpecification specification;
     private final String id;
 
-    protected ContactDelete(Builder<?> builder) {
+    private ContactDelete(Builder builder) {
+        specification = builder.specification();
         id = contactId(builder.id);
     }
 
     @Override
-    public final String operation() {
+    public String operation() {
         return "contact:delete";
     }
 
-    public final String id() {
+    public String id() {
         return id;
     }
 
@@ -28,18 +31,25 @@ public abstract non-sealed class ContactDelete implements EppCommand<EppResponse
      * Базовый класс строителя (Builder); см. {@link ContactCreate.Builder}. Экземпляры строителей
      * создаются через {@link kz.newt.eppclient.EppCommandFactory}.
      */
-    public abstract static class Builder<B extends Builder<B>> {
+    @Override
+    public EppSpecification specification() {
+        return specification;
+    }
+
+    public static final class Builder extends EppCommandBuilder<Builder> {
         private String id;
 
-        protected Builder() {}
-
-        public final B id(String value) {
-            id = value;
-            return self();
+        public Builder(EppSpecification specification) {
+            super(specification);
         }
 
-        protected abstract B self();
+        public Builder id(String value) {
+            id = value;
+            return this;
+        }
 
-        public abstract ContactDelete build();
+        public ContactDelete build() {
+            return new ContactDelete(this);
+        }
     }
 }

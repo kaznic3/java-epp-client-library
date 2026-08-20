@@ -205,9 +205,6 @@ public final class EppCapabilities {
                         "http://www.nic.kz/srvloc-1.0",
                         "http://nic.kz/srvloc-1.0"));
         aliases.put(
-                EppXml.KZ_LAW_EXTENSION_1_URI,
-                unique(EppXml.KZ_LAW_EXTENSION_1_URI, "http://www.nic.kz/kz-law-ext-1.0"));
-        aliases.put(
                 EppXml.KZ_LAW_EXTENSION_2_URI,
                 unique(EppXml.KZ_LAW_EXTENSION_2_URI, "http://www.nic.kz/kz-law-ext-2.0"));
         aliases.put(

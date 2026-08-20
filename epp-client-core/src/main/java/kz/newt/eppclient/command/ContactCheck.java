@@ -4,7 +4,6 @@ import static kz.newt.eppclient.command.EppValidation.contactId;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
 import kz.newt.eppclient.EppSpecification;
 import kz.newt.eppclient.response.EppResponses;
 
@@ -14,7 +13,7 @@ public final class ContactCheck implements EppCommand<EppResponses.ContactCheck>
     private final List<String> ids;
 
     private ContactCheck(Builder builder) {
-        specification = Objects.requireNonNull(builder.specification, "specification");
+        specification = builder.specification();
         if (builder.ids.isEmpty())
             throw new IllegalArgumentException("Enter at least one contact ID");
         ids = List.copyOf(builder.ids);
@@ -34,12 +33,11 @@ public final class ContactCheck implements EppCommand<EppResponses.ContactCheck>
         return ids;
     }
 
-    public static final class Builder {
-        private final EppSpecification specification;
+    public static final class Builder extends EppCommandBuilder<Builder> {
         private final List<String> ids = new ArrayList<>();
 
         public Builder(EppSpecification specification) {
-            this.specification = specification;
+            super(specification);
         }
 
         public Builder addId(String value) {

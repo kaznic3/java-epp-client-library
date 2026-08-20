@@ -13,7 +13,7 @@ public final class AccountInfo implements EppCommand<EppResponses.AccountInfo> {
     private final Set<AccountField> fields;
 
     private AccountInfo(Builder builder) {
-        specification = Objects.requireNonNull(builder.specification, "specification");
+        specification = builder.specification();
         fields = Set.copyOf(builder.fields);
     }
 
@@ -36,8 +36,7 @@ public final class AccountInfo implements EppCommand<EppResponses.AccountInfo> {
         return fields;
     }
 
-    public static final class Builder {
-        private final EppSpecification specification;
+    public static final class Builder extends EppCommandBuilder<Builder> {
         private final EnumSet<AccountField> fields =
                 EnumSet.of(
                         AccountField.BALANCE,
@@ -45,7 +44,7 @@ public final class AccountInfo implements EppCommand<EppResponses.AccountInfo> {
                         AccountField.LOCKED_AMOUNT);
 
         public Builder(EppSpecification specification) {
-            this.specification = specification;
+            super(specification);
         }
 
         public Builder addField(AccountField value) {
