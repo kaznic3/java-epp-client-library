@@ -18,6 +18,15 @@ public final class SessionXml {
 
     public static String login(
             String clientId, String password, List<String> objectUris, List<String> extensionUris) {
+        return login(clientId, password, objectUris, extensionUris, "en");
+    }
+
+    public static String login(
+            String clientId,
+            String password,
+            List<String> objectUris,
+            List<String> extensionUris,
+            String language) {
         Document document = envelope();
         Element command = child(document, document.getDocumentElement(), "command");
         Element login = child(document, command, "login");
@@ -25,7 +34,7 @@ public final class SessionXml {
         text(document, login, "pw", password);
         Element options = child(document, login, "options");
         text(document, options, "version", "1.0");
-        text(document, options, "lang", "en");
+        text(document, options, "lang", language);
         Element services = child(document, login, "svcs");
         for (String uri : objectUris) text(document, services, "objURI", uri);
         if (!extensionUris.isEmpty()) {

@@ -14,6 +14,7 @@ nbproject/private/
 nbactions.xml
 спецификация/
 epp-secret.properties
+epp-client.properties
 config/live-kaznic.properties
 ssl/
 *.jks
@@ -27,3 +28,4 @@ ssl/
 *.exe
 *.dll
 AGENTS.md
+/README.md

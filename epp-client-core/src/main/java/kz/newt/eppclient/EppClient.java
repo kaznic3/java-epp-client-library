@@ -1,6 +1,8 @@
 package kz.newt.eppclient;
 
 import java.io.IOException;
+import java.util.function.Consumer;
+import kz.newt.eppclient.command.ContactCreate;
 import kz.newt.eppclient.command.EppCommand;
 import kz.newt.eppclient.command.EppCommandFactory;
 import kz.newt.eppclient.internal.EppTransport;
@@ -70,32 +72,47 @@ public final class EppClient implements AutoCloseable {
                         config.login(),
                         config.password(),
                         profile.loginObjectUris(greeting),
-                        profile.loginExtensionUris(greeting));
-        EppReply<Void> reply = profile.codec().unmarshalSession(exchange(request));
-        if (reply.isSuccess()) state = State.AUTHENTICATED;
+                        profile.loginExtensionUris(greeting),
+                        greeting.languages().contains("en")
+                                ? "en"
+                                : greeting.languages().stream().sorted().findFirst().orElseThrow());
+        EppReply<Void> reply = accept(exchange(request, profile.codec()::unmarshalSession));
+        if (reply.result().code() == 1000) state = State.AUTHENTICATED;
         return reply;
     }
 
     public EppGreeting hello() throws IOException {
         requireOpen();
-        return GreetingParser.parse(exchange(SessionXml.hello()));
+        return exchange(SessionXml.hello(), GreetingParser::parse);
     }
 
     public <R> EppReply<R> execute(EppCommand<R> command) throws IOException {
-        requireState(State.AUTHENTICATED);
-        if (!profile.id().equals(command.profileId())) {
-            throw new IllegalArgumentException(
-                    "Command profile "
-                            + command.profileId()
-                            + " does not match session "
-                            + profile.id());
-        }
-        String request = profile.codec().marshal(command, greeting);
-        return profile.codec().unmarshal(exchange(request), command, greeting);
+        return execute(command, ignored -> {});
     }
 
+    /**
+     * Reports the redacted XML of the actual request before sending it. The observer is called once
+     * after validation and marshalling; if it throws, the request is not sent.
+     */
+    public <R> EppReply<R> execute(EppCommand<R> command, Consumer<String> redactedRequestObserver)
+            throws IOException {
+        requireState(State.AUTHENTICATED);
+        java.util.Objects.requireNonNull(redactedRequestObserver, "redactedRequestObserver");
+        validate(command);
+        String request = profile.codec().marshal(command, greeting);
+        redactedRequestObserver.accept(XmlRedactor.redact(request));
+        return accept(exchange(request, xml -> profile.codec().unmarshal(xml, command, greeting)));
+    }
+
+    /** Offline rendering sample; execute generates its own transaction ID for each exchange. */
     public String preview(EppCommand<?> command) throws EppClientException {
         requireOpen();
+        validate(command);
+        return XmlRedactor.redact(profile.codec().marshal(command, greeting));
+    }
+
+    private void validate(EppCommand<?> command) {
+        java.util.Objects.requireNonNull(command, "command");
         if (!profile.id().equals(command.profileId())) {
             throw new IllegalArgumentException(
                     "Command profile "
@@ -103,30 +120,50 @@ public final class EppClient implements AutoCloseable {
                             + " does not match session "
                             + profile.id());
         }
-        return XmlRedactor.redact(profile.codec().marshal(command, greeting));
+        if (command instanceof ContactCreate create) {
+            commands().contactRules().validate(create.residenceDetails());
+        }
     }
 
     public EppReply<Void> logout() throws IOException {
         requireState(State.AUTHENTICATED);
         try {
-            return profile.codec().unmarshalSession(exchange(SessionXml.logout()));
+            return accept(exchange(SessionXml.logout(), profile.codec()::unmarshalSession));
         } finally {
             close();
         }
     }
 
-    private String exchange(String request) throws IOException {
+    private <T> T exchange(String request, ResponseReader<T> reader) throws IOException {
         try {
-            return transport.exchange(request);
+            return reader.read(transport.exchange(request));
         } catch (IOException exception) {
-            state = State.CLOSED;
-            try {
-                transport.close();
-            } catch (IOException ignored) {
-                // Preserve the exchange failure.
-            }
+            closeAfterFailure(exception);
             throw exception;
+        } catch (RuntimeException exception) {
+            EppClientException failure =
+                    new EppClientException("Cannot decode EPP response", exception);
+            closeAfterFailure(failure);
+            throw failure;
         }
+    }
+
+    private <T> EppReply<T> accept(EppReply<T> reply) throws IOException {
+        if (reply.result().endsSession()) close();
+        return reply;
+    }
+
+    private void closeAfterFailure(IOException failure) {
+        try {
+            close();
+        } catch (IOException closeFailure) {
+            failure.addSuppressed(closeFailure);
+        }
+    }
+
+    @FunctionalInterface
+    private interface ResponseReader<T> {
+        T read(String xml) throws IOException;
     }
 
     private void requireOpen() {

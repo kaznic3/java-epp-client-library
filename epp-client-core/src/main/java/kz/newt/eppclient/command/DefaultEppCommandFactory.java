@@ -18,6 +18,11 @@ public final class DefaultEppCommandFactory implements EppCommandFactory {
     }
 
     @Override
+    public ContactRules contactRules() {
+        return rules;
+    }
+
+    @Override
     public ContactCreate.Builder contactCreate() {
         return new ContactCreate.Builder(profileId, rules);
     }

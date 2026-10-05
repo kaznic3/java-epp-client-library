@@ -73,8 +73,9 @@ public final class EppClientConfig {
 
     private static Duration positive(Duration value, String name) {
         Objects.requireNonNull(value, name);
-        if (value.isZero() || value.isNegative())
-            throw new IllegalArgumentException(name + " must be positive");
+        if (value.compareTo(Duration.ofMillis(1)) < 0
+                || value.compareTo(Duration.ofMillis(Integer.MAX_VALUE)) > 0)
+            throw new IllegalArgumentException(name + " must be between 1 and 2147483647 ms");
         return value;
     }
 
@@ -162,6 +163,21 @@ public final class EppClientConfig {
 
         public static TlsConfig systemDefault() {
             return new TlsConfig(null, "", "PKCS12", null, "", "PKCS12", true);
+        }
+
+        @Override
+        public String toString() {
+            return "TlsConfig[keyStore="
+                    + keyStore
+                    + ", keyStorePassword=***, keyStoreType="
+                    + keyStoreType
+                    + ", trustStore="
+                    + trustStore
+                    + ", trustStorePassword=***, trustStoreType="
+                    + trustStoreType
+                    + ", verifyHostname="
+                    + verifyHostname
+                    + "]";
         }
     }
 }

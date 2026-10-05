@@ -28,7 +28,11 @@ public final class EppSessionFactory {
             return new EppClient(
                     config, opened.transport(), greeting, selection.profile(), selection.report());
         } catch (IOException | RuntimeException exception) {
-            opened.transport().close();
+            try {
+                opened.transport().close();
+            } catch (IOException closeFailure) {
+                exception.addSuppressed(closeFailure);
+            }
             throw exception;
         }
     }

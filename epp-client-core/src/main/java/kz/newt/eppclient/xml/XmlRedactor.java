@@ -21,7 +21,12 @@ public final class XmlRedactor {
     }
 
     private static void redactNode(Node node) {
-        if (SECRET_ELEMENTS.contains(node.getLocalName())) node.setTextContent("***");
+        // Text, comment and CDATA nodes have no local name; Set.of rejects null outright.
+        String localName = node.getLocalName();
+        if (localName != null && SECRET_ELEMENTS.contains(localName)) {
+            node.setTextContent("***");
+            return;
+        }
         for (Node child = node.getFirstChild(); child != null; child = child.getNextSibling()) {
             redactNode(child);
         }

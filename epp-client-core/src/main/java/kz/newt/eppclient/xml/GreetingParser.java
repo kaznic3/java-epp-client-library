@@ -5,7 +5,8 @@ import java.util.Set;
 import kz.newt.eppclient.EppClientException;
 import kz.newt.eppclient.profile.EppGreeting;
 import org.w3c.dom.Document;
-import org.w3c.dom.NodeList;
+import org.w3c.dom.Element;
+import org.w3c.dom.Node;
 
 public final class GreetingParser {
     private GreetingParser() {}
@@ -13,15 +14,28 @@ public final class GreetingParser {
     public static EppGreeting parse(String xml) throws EppClientException {
         try {
             Document document = SecureXml.parse(xml);
-            if (document.getElementsByTagNameNS(ContactWire.EPP, "greeting").getLength() == 0) {
+            Element root = document.getDocumentElement();
+            if (!ContactWire.EPP.equals(root.getNamespaceURI())
+                    || !"epp".equals(root.getLocalName())) {
+                throw new EppClientException("Server did not send an EPP envelope");
+            }
+            Element greeting = child(root, "greeting");
+            Element menu = child(greeting, "svcMenu");
+            if (greeting == null || menu == null) {
                 throw new EppClientException("Server did not send an EPP greeting");
             }
+            Set<String> versions = values(menu, "version");
+            Set<String> languages = values(menu, "lang");
+            if (versions.isEmpty() || languages.isEmpty()) {
+                throw new EppClientException("Greeting has no EPP versions or languages");
+            }
+            Element serverId = child(greeting, "svID");
             return new EppGreeting(
-                    first(document, "svID"),
-                    values(document, "version"),
-                    values(document, "lang"),
-                    values(document, "objURI"),
-                    values(document, "extURI"));
+                    serverId == null ? "" : serverId.getTextContent().trim(),
+                    versions,
+                    languages,
+                    values(menu, "objURI"),
+                    values(child(menu, "svcExtension"), "extURI"));
         } catch (EppClientException exception) {
             throw exception;
         } catch (RuntimeException exception) {
@@ -29,18 +43,28 @@ public final class GreetingParser {
         }
     }
 
-    private static String first(Document document, String localName) {
-        NodeList nodes = document.getElementsByTagNameNS("*", localName);
-        return nodes.getLength() == 0 ? "" : nodes.item(0).getTextContent().trim();
+    private static Element child(Element parent, String localName) {
+        if (parent == null) return null;
+        for (Node node = parent.getFirstChild(); node != null; node = node.getNextSibling()) {
+            if (node instanceof Element element && matches(element, localName)) return element;
+        }
+        return null;
     }
 
-    private static Set<String> values(Document document, String localName) {
-        NodeList nodes = document.getElementsByTagNameNS("*", localName);
+    private static Set<String> values(Element parent, String localName) {
         Set<String> values = new LinkedHashSet<>();
-        for (int index = 0; index < nodes.getLength(); index++) {
-            String value = nodes.item(index).getTextContent().trim();
-            if (!value.isEmpty()) values.add(value);
+        if (parent == null) return Set.of();
+        for (Node node = parent.getFirstChild(); node != null; node = node.getNextSibling()) {
+            if (node instanceof Element element && matches(element, localName)) {
+                String value = element.getTextContent().trim();
+                if (!value.isEmpty()) values.add(value);
+            }
         }
         return Set.copyOf(values);
+    }
+
+    private static boolean matches(Element element, String localName) {
+        return ContactWire.EPP.equals(element.getNamespaceURI())
+                && localName.equals(element.getLocalName());
     }
 }
