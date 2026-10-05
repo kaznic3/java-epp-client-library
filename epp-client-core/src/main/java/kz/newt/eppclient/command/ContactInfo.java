@@ -1,51 +1,24 @@
 package kz.newt.eppclient.command;
 
-import static kz.newt.eppclient.command.EppValidation.contactId;
-import static kz.newt.eppclient.command.EppValidation.optional;
+import kz.newt.eppclient.profile.ProfileId;
+import kz.newt.eppclient.response.ContactInfoResult;
 
-import kz.newt.eppclient.EppSpecification;
-import kz.newt.eppclient.response.EppResponses;
-
-/** RFC 5733 {@code contact:info}; authInfo remains optional. */
-public final class ContactInfo implements EppCommand<EppResponses.ContactInfo> {
-    private final EppSpecification specification;
-    private final String id;
-    private final ContactAuthInfo authInfo;
-
-    private ContactInfo(Builder builder) {
-        specification = builder.specification();
-        id = contactId(builder.id);
-        authInfo = builder.authInfo;
+@EppOperation("contact:info")
+public record ContactInfo(ProfileId profileId, String id, String authInfo)
+        implements EppCommand<ContactInfoResult> {
+    public ContactInfo {
+        if (profileId == null) throw new IllegalArgumentException("profileId is required");
+        id = ContactCreate.required(id, "contact id");
+        authInfo = authInfo == null ? "" : authInfo.trim();
     }
 
-    @Override
-    public String operation() {
-        return "contact:info";
-    }
-
-    public String id() {
-        return id;
-    }
-
-    public String authInfo() {
-        return authInfo == null ? null : authInfo.password();
-    }
-
-    public ContactAuthInfo authInfoData() {
-        return authInfo;
-    }
-
-    @Override
-    public EppSpecification specification() {
-        return specification;
-    }
-
-    public static final class Builder extends EppCommandBuilder<Builder> {
+    public static final class Builder {
+        private final ProfileId profileId;
         private String id;
-        private ContactAuthInfo authInfo;
+        private String authInfo;
 
-        public Builder(EppSpecification specification) {
-            super(specification);
+        public Builder(ProfileId profileId) {
+            this.profileId = profileId;
         }
 
         public Builder id(String value) {
@@ -54,22 +27,12 @@ public final class ContactInfo implements EppCommand<EppResponses.ContactInfo> {
         }
 
         public Builder authInfo(String value) {
-            authInfo = optional(value) == null ? null : new ContactAuthInfo(value);
-            return this;
-        }
-
-        public Builder authInfo(String password, String roid) {
-            authInfo = new ContactAuthInfo(password, roid);
-            return this;
-        }
-
-        public Builder authInfo(ContactAuthInfo value) {
             authInfo = value;
             return this;
         }
 
         public ContactInfo build() {
-            return new ContactInfo(this);
+            return new ContactInfo(profileId, id, authInfo);
         }
     }
 }

@@ -1,10 +1,12 @@
 package kz.newt.eppclient;
 
-import java.util.List;
-
-/** One EPP result element, including optional extended validation errors. */
-public record EppResult(int code, String message, List<EppExtendedError> extendedErrors) {
+/** One primary EPP result code and its server text. */
+public record EppResult(int code, String message) {
     public EppResult {
-        extendedErrors = List.copyOf(extendedErrors);
+        message = message == null ? "" : message;
+    }
+
+    public boolean success() {
+        return code >= 1000 && code < 2000;
     }
 }

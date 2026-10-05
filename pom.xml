@@ -9,51 +9,38 @@
     <version>0.1.0-SNAPSHOT</version>
     <packaging>pom</packaging>
 
-    <name>NIC.KZ EPP Client</name>
-    <description>Parent reactor for the EPP core library and future adapters.</description>
+    <name>KazNIC EPP Client</name>
+    <description>Versioned EPP client library and console demonstration.</description>
 
     <modules>
         <module>epp-client-core</module>
+        <module>epp-client-kaznic-2025</module>
+        <module>epp-client-kaznic-2026</module>
         <module>epp-client-console</module>
-        <module>epp-client-api</module>
-        <module>epp-client-web</module>
-        <module>epp-client-system-tests</module>
     </modules>
 
     <properties>
+        <!-- The repository and installed toolchain currently use Oracle JDK 25. -->
         <maven.compiler.release>25</maven.compiler.release>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-        <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
         <jaxb.version>4.0.8</jaxb.version>
-        <jaxb.plugin.version>4.0.12</jaxb.plugin.version>
-        <junit.version>6.0.3</junit.version>
-        <maven.compiler.version>3.15.0</maven.compiler.version>
-        <maven.surefire.version>3.5.6</maven.surefire.version>
-        <maven.failsafe.version>3.5.6</maven.failsafe.version>
-        <maven.enforcer.version>3.6.2</maven.enforcer.version>
-        <maven.jar.version>3.4.2</maven.jar.version>
-        <maven.source.version>3.3.1</maven.source.version>
-        <maven.dependency.version>3.8.1</maven.dependency.version>
-        <build.helper.version>3.6.1</build.helper.version>
+        <compiler.version>3.15.0</compiler.version>
+        <enforcer.version>3.6.2</enforcer.version>
+        <jar.version>3.4.2</jar.version>
+        <dependency.version>3.8.1</dependency.version>
+        <source.version>3.3.1</source.version>
         <spotless.version>2.44.5</spotless.version>
         <google.java.format.version>1.28.0</google.java.format.version>
     </properties>
 
     <dependencyManagement>
         <dependencies>
-            <!-- BOM сводит всё дерево JAXB к одной версии каждого артефакта:
-                 без него enforcer падает на dependencyConvergence. -->
             <dependency>
                 <groupId>org.glassfish.jaxb</groupId>
                 <artifactId>jaxb-bom</artifactId>
                 <version>${jaxb.version}</version>
                 <type>pom</type>
                 <scope>import</scope>
-            </dependency>
-            <dependency>
-                <groupId>org.junit.jupiter</groupId>
-                <artifactId>junit-jupiter</artifactId>
-                <version>${junit.version}</version>
             </dependency>
         </dependencies>
     </dependencyManagement>
@@ -64,39 +51,51 @@
                 <plugin>
                     <groupId>org.apache.maven.plugins</groupId>
                     <artifactId>maven-compiler-plugin</artifactId>
-                    <version>${maven.compiler.version}</version>
-                </plugin>
-                <plugin>
-                    <groupId>org.apache.maven.plugins</groupId>
-                    <artifactId>maven-surefire-plugin</artifactId>
-                    <version>${maven.surefire.version}</version>
-                </plugin>
-                <plugin>
-                    <groupId>org.apache.maven.plugins</groupId>
-                    <artifactId>maven-failsafe-plugin</artifactId>
-                    <version>${maven.failsafe.version}</version>
+                    <version>${compiler.version}</version>
+                    <configuration>
+                        <showWarnings>true</showWarnings>
+                        <showDeprecation>true</showDeprecation>
+                    </configuration>
                 </plugin>
                 <plugin>
                     <groupId>org.apache.maven.plugins</groupId>
                     <artifactId>maven-jar-plugin</artifactId>
-                    <version>${maven.jar.version}</version>
-                </plugin>
-                <plugin>
-                    <groupId>org.apache.maven.plugins</groupId>
-                    <artifactId>maven-source-plugin</artifactId>
-                    <version>${maven.source.version}</version>
+                    <version>${jar.version}</version>
                 </plugin>
                 <plugin>
                     <groupId>org.apache.maven.plugins</groupId>
                     <artifactId>maven-dependency-plugin</artifactId>
-                    <version>${maven.dependency.version}</version>
+                    <version>${dependency.version}</version>
+                </plugin>
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-source-plugin</artifactId>
+                    <version>${source.version}</version>
                 </plugin>
             </plugins>
         </pluginManagement>
         <plugins>
-            <!-- Единый стиль поддерживается инструментом, а не договорённостью:
-                 форматирование не обсуждается на ревью и не расходится между файлами.
-                 google-java-format в варианте AOSP — 4 пробела, как в .editorconfig. -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-compiler-plugin</artifactId>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-enforcer-plugin</artifactId>
+                <version>${enforcer.version}</version>
+                <executions>
+                    <execution>
+                        <id>dependency-convergence</id>
+                        <goals><goal>enforce</goal></goals>
+                        <configuration>
+                            <rules>
+                                <dependencyConvergence/>
+                                <requireUpperBoundDeps/>
+                            </rules>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
             <plugin>
                 <groupId>com.diffplug.spotless</groupId>
                 <artifactId>spotless-maven-plugin</artifactId>
@@ -112,43 +111,10 @@
                     </java>
                 </configuration>
                 <executions>
-                    <!-- Формат исправляется самой сборкой: расхождение по отступам не должно
-                         ронять build и требовать отдельного прогона apply. -->
-                    <execution>
-                        <id>apply-format</id>
-                        <phase>process-sources</phase>
-                        <goals>
-                            <goal>apply</goal>
-                        </goals>
-                    </execution>
-                    <!-- Проверка остаётся страховкой. В CI её имеет смысл запускать с
-                         -Dspotless.apply.skip=true, иначе apply уже всё исправит и check
-                         никогда не сработает на неотформатированном коммите. -->
                     <execution>
                         <id>check-format</id>
                         <phase>verify</phase>
-                        <goals>
-                            <goal>check</goal>
-                        </goals>
-                    </execution>
-                </executions>
-            </plugin>
-            <plugin>
-                <groupId>org.apache.maven.plugins</groupId>
-                <artifactId>maven-enforcer-plugin</artifactId>
-                <version>${maven.enforcer.version}</version>
-                <executions>
-                    <execution>
-                        <id>dependency-convergence</id>
-                        <goals>
-                            <goal>enforce</goal>
-                        </goals>
-                        <configuration>
-                            <rules>
-                                <dependencyConvergence/>
-                                <requireUpperBoundDeps/>
-                            </rules>
-                        </configuration>
+                        <goals><goal>check</goal></goals>
                     </execution>
                 </executions>
             </plugin>
