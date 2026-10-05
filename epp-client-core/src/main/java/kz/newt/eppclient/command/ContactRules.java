@@ -15,4 +15,14 @@ public record ContactRules(boolean residenceAllowed, boolean residenceRequired) 
     public static ContactRules withRequiredResidence() {
         return new ContactRules(true, true);
     }
+
+    public void validate(ResidenceDetails residence) {
+        if (!residenceAllowed && residence != null) {
+            throw new IllegalArgumentException(
+                    "Selected profile does not support residenceDetails");
+        }
+        if (residenceRequired && residence == null) {
+            throw new IllegalArgumentException("Selected profile requires residenceDetails");
+        }
+    }
 }

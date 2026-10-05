@@ -37,16 +37,10 @@ public final class ContactCreate implements EppCommand<ContactCreateResult> {
         voice = optional(builder.voice);
         fax = optional(builder.fax);
         email = required(builder.email, "email");
-        authInfo = required(builder.authInfo, "authInfo");
+        required(builder.authInfo, "authInfo");
+        authInfo = builder.authInfo;
         residenceDetails = builder.residenceDetails;
-        if (!builder.rules.residenceAllowed() && residenceDetails != null) {
-            throw new IllegalArgumentException(
-                    "Profile " + profileId + " does not support residenceDetails");
-        }
-        if (builder.rules.residenceRequired() && residenceDetails == null) {
-            throw new IllegalArgumentException(
-                    "Profile " + profileId + " requires residenceDetails");
-        }
+        builder.rules.validate(residenceDetails);
     }
 
     public ProfileId profileId() {
@@ -209,7 +203,8 @@ public final class ContactCreate implements EppCommand<ContactCreateResult> {
 
     private static String country(String value) {
         String result = required(value, "country").toUpperCase(java.util.Locale.ROOT);
-        if (result.length() != 2) throw new IllegalArgumentException("Country must be ISO-2");
+        if (!result.matches("[A-Z]{2}"))
+            throw new IllegalArgumentException("Country must be ISO-2");
         return result;
     }
 }

@@ -64,7 +64,7 @@ public final class ContactWire {
         public List<Result> result = new ArrayList<>();
 
         @XmlElement(namespace = EPP)
-        public ObjectContainer resData;
+        public Extension resData;
 
         @XmlElement(namespace = EPP)
         public Extension extension;

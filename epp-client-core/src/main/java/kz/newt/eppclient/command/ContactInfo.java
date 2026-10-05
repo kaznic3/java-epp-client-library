@@ -9,7 +9,12 @@ public record ContactInfo(ProfileId profileId, String id, String authInfo)
     public ContactInfo {
         if (profileId == null) throw new IllegalArgumentException("profileId is required");
         id = ContactCreate.required(id, "contact id");
-        authInfo = authInfo == null ? "" : authInfo.trim();
+        authInfo = authInfo == null ? "" : authInfo;
+    }
+
+    @Override
+    public String toString() {
+        return "ContactInfo[profileId=" + profileId + ", id=" + id + ", authInfo=***]";
     }
 
     public static final class Builder {

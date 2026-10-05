@@ -6,6 +6,8 @@ import kz.newt.eppclient.profile.ProfileId;
 public interface EppCommandFactory {
     ProfileId profileId();
 
+    ContactRules contactRules();
+
     ContactCreate.Builder contactCreate();
 
     ContactInfo.Builder contactInfo();

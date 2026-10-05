@@ -2,7 +2,6 @@ package kz.newt.eppclient.xml;
 
 import jakarta.xml.bind.JAXBContext;
 import jakarta.xml.bind.Marshaller;
-import java.io.StringReader;
 import java.io.StringWriter;
 import java.time.Instant;
 import java.time.format.DateTimeParseException;
@@ -11,7 +10,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import javax.xml.transform.stream.StreamSource;
 import kz.newt.eppclient.EppClientException;
 import kz.newt.eppclient.EppReply;
 import kz.newt.eppclient.EppResult;
@@ -25,6 +23,7 @@ import kz.newt.eppclient.profile.ProfileId;
 import kz.newt.eppclient.response.ContactCreateResult;
 import kz.newt.eppclient.response.ContactInfoResult;
 import kz.newt.eppclient.response.EmptyResult;
+import org.w3c.dom.Document;
 
 /** Template Method codec: core owns RFC XML, profiles contribute only version extensions. */
 public abstract class AbstractContactCodec implements EppCodec {
@@ -176,8 +175,8 @@ public abstract class AbstractContactCodec implements EppCodec {
 
     private ContactCreateResult createResult(ContactWire.Response response)
             throws EppClientException {
-        Object value = value(response.resData);
-        if (!(value instanceof ContactWire.CreateData created)) {
+        ContactWire.CreateData created = value(response.resData, ContactWire.CreateData.class);
+        if (created == null) {
             throw new EppClientException(
                     "Successful contact:create response has no contact:creData");
         }
@@ -185,8 +184,8 @@ public abstract class AbstractContactCodec implements EppCodec {
     }
 
     private ContactInfoResult infoResult(ContactWire.Response response) throws EppClientException {
-        Object value = value(response.resData);
-        if (!(value instanceof ContactWire.InfoData info)) {
+        ContactWire.InfoData info = value(response.resData, ContactWire.InfoData.class);
+        if (info == null) {
             throw new EppClientException("Successful contact:info response has no contact:infData");
         }
         ContactWire.PostalInfo postal =
@@ -215,11 +214,15 @@ public abstract class AbstractContactCodec implements EppCodec {
 
     private ContactWire.Response response(String xml) throws EppClientException {
         try {
+            Document document = SecureXml.parse(xml);
+            var root = document.getDocumentElement();
+            if (!ContactWire.EPP.equals(root.getNamespaceURI())
+                    || !"epp".equals(root.getLocalName())) {
+                throw new EppClientException("XML is not an EPP envelope");
+            }
             ContactWire.Envelope envelope =
                     context.createUnmarshaller()
-                            .unmarshal(
-                                    new StreamSource(new StringReader(xml)),
-                                    ContactWire.Envelope.class)
+                            .unmarshal(document, ContactWire.Envelope.class)
                             .getValue();
             if (envelope.response == null)
                 throw new EppClientException("XML is not an EPP response");
@@ -236,6 +239,9 @@ public abstract class AbstractContactCodec implements EppCodec {
             throw new EppClientException("EPP response has no result code");
         }
         ContactWire.Result primary = response.result.getFirst();
+        if (primary.code < 1000 || primary.code >= 3000) {
+            throw new EppClientException("Invalid EPP result code");
+        }
         return new EppResult(primary.code, primary.msg);
     }
 
@@ -255,8 +261,14 @@ public abstract class AbstractContactCodec implements EppCodec {
         return container;
     }
 
-    private static Object value(ContactWire.ObjectContainer container) {
-        return container == null ? null : container.value;
+    private static <T> T value(ContactWire.Extension container, Class<T> type) {
+        return container == null
+                ? null
+                : container.values.stream()
+                        .filter(type::isInstance)
+                        .map(type::cast)
+                        .findFirst()
+                        .orElse(null);
     }
 
     private static ContactWire.Phone phone(String value) {

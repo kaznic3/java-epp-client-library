@@ -13,6 +13,8 @@ import org.w3c.dom.Document;
 import org.w3c.dom.NamedNodeMap;
 import org.w3c.dom.Node;
 import org.xml.sax.InputSource;
+import org.xml.sax.SAXParseException;
+import org.xml.sax.helpers.DefaultHandler;
 
 /** Hardened DOM utilities used for namespace negotiation and redaction. */
 public final class SecureXml {
@@ -31,7 +33,21 @@ public final class SecureXml {
             factory.setExpandEntityReferences(false);
             factory.setAttribute(XMLConstants.ACCESS_EXTERNAL_DTD, "");
             factory.setAttribute(XMLConstants.ACCESS_EXTERNAL_SCHEMA, "");
-            return factory.newDocumentBuilder().parse(new InputSource(new StringReader(xml)));
+            var builder = factory.newDocumentBuilder();
+            builder.setErrorHandler(
+                    new DefaultHandler() {
+                        @Override
+                        public void error(SAXParseException exception) throws SAXParseException {
+                            throw exception;
+                        }
+
+                        @Override
+                        public void fatalError(SAXParseException exception)
+                                throws SAXParseException {
+                            throw exception;
+                        }
+                    });
+            return builder.parse(new InputSource(new StringReader(xml)));
         } catch (Exception exception) {
             throw new IllegalArgumentException("Unsafe or invalid XML", exception);
         }
