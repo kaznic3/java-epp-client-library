@@ -20,7 +20,8 @@ public final class XmlRedactor {
         }
     }
 
-    private static void redactNode(Node node) {
+    /** Masks secrets inside an already parsed subtree, for example a copied extValue element. */
+    static void redactNode(Node node) {
         // Text, comment and CDATA nodes have no local name; Set.of rejects null outright.
         String localName = node.getLocalName();
         if (localName != null && SECRET_ELEMENTS.contains(localName)) {

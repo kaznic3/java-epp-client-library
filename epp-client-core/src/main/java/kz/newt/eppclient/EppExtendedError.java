@@ -1,0 +1,16 @@
+package kz.newt.eppclient;
+
+/**
+ * One offending element from a {@code <value>} or {@code <extValue>} of an EPP result.
+ *
+ * <p>{@code element} is the qualified name as sent by the server, {@code value} its redacted text
+ * and {@code reason} the optional server explanation. KazNIC often leaves the reason empty and puts
+ * the element straight into {@code extValue} without the RFC 5730 {@code <value>} wrapper.
+ */
+public record EppExtendedError(String element, String value, String reason) {
+    public EppExtendedError {
+        element = element == null ? "" : element;
+        value = value == null ? "" : value;
+        reason = reason == null ? "" : reason;
+    }
+}

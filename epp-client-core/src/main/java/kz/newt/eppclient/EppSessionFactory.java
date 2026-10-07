@@ -21,6 +21,11 @@ public final class EppSessionFactory {
     }
 
     public EppClient open(EppClientConfig config) throws IOException {
+        java.util.Objects.requireNonNull(config, "config");
+        if (config.profile().automatic()) {
+            throw new IllegalArgumentException(
+                    "Explicit server.profile is required before connecting");
+        }
         EppTransport.Opened opened = EppTransport.open(config);
         try {
             var greeting = GreetingParser.parse(opened.greetingXml());

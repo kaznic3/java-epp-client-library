@@ -10,11 +10,15 @@ import kz.newt.eppclient.profile.EppGreeting;
 import kz.newt.eppclient.profile.EppProfile;
 import kz.newt.eppclient.profile.ProfileId;
 import kz.newt.eppclient.profile.ProfileSelectionReport;
+import kz.newt.eppclient.xml.EppObjectUris;
 import kz.newt.eppclient.xml.GreetingParser;
 import kz.newt.eppclient.xml.SessionXml;
 import kz.newt.eppclient.xml.XmlRedactor;
 
-/** One stateful blocking EPP session. Instances are intentionally not thread-safe. */
+/**
+ * Facade over transport, profile strategy and XML codecs for one blocking EPP session. Instances
+ * are intentionally not thread-safe.
+ */
 public final class EppClient implements AutoCloseable {
     public enum State {
         CONNECTED,
@@ -54,6 +58,14 @@ public final class EppClient implements AutoCloseable {
         return profile.id();
     }
 
+    public String profileVersion() {
+        return profile.versionLabel();
+    }
+
+    public String eppVersion() {
+        return profile.eppVersion();
+    }
+
     public ProfileSelectionReport selectionReport() {
         return selectionReport;
     }
@@ -67,12 +79,24 @@ public final class EppClient implements AutoCloseable {
         if (config.login().isBlank() || config.password().isBlank()) {
             throw new IllegalStateException("Login and password are required");
         }
+        var objectUris =
+                profile.loginObjectUris(greeting).stream()
+                        .filter(greeting.objectUris()::contains)
+                        .distinct()
+                        .toList();
+        if (objectUris.isEmpty()) {
+            throw new IllegalStateException(
+                    "Selected profile has no object URIs supported by the server");
+        }
         String request =
                 SessionXml.login(
                         config.login(),
                         config.password(),
-                        profile.loginObjectUris(greeting),
-                        profile.loginExtensionUris(greeting),
+                        objectUris,
+                        profile.loginExtensionUris(greeting).stream()
+                                .filter(greeting.extensionUris()::contains)
+                                .distinct()
+                                .toList(),
                         greeting.languages().contains("en")
                                 ? "en"
                                 : greeting.languages().stream().sorted().findFirst().orElseThrow());
@@ -83,24 +107,32 @@ public final class EppClient implements AutoCloseable {
 
     public EppGreeting hello() throws IOException {
         requireOpen();
-        return exchange(SessionXml.hello(), GreetingParser::parse);
+        return exchange(profile.helloRequest(), GreetingParser::parse);
     }
 
     public <R> EppReply<R> execute(EppCommand<R> command) throws IOException {
-        return execute(command, ignored -> {});
+        return executeInternal(command, null);
     }
 
     /**
-     * Reports the redacted XML of the actual request before sending it. The observer is called once
-     * after validation and marshalling; if it throws, the request is not sent.
+     * Observer hook reporting the redacted XML of the actual request before sending it. The
+     * observer is called once after validation and marshalling; if it throws, the request is not
+     * sent.
      */
     public <R> EppReply<R> execute(EppCommand<R> command, Consumer<String> redactedRequestObserver)
             throws IOException {
-        requireState(State.AUTHENTICATED);
         java.util.Objects.requireNonNull(redactedRequestObserver, "redactedRequestObserver");
+        return executeInternal(command, redactedRequestObserver);
+    }
+
+    private <R> EppReply<R> executeInternal(
+            EppCommand<R> command, Consumer<String> redactedRequestObserver) throws IOException {
+        requireState(State.AUTHENTICATED);
         validate(command);
         String request = profile.codec().marshal(command, greeting);
-        redactedRequestObserver.accept(XmlRedactor.redact(request));
+        if (redactedRequestObserver != null) {
+            redactedRequestObserver.accept(XmlRedactor.redact(request));
+        }
         return accept(exchange(request, xml -> profile.codec().unmarshal(xml, command, greeting)));
     }
 
@@ -119,6 +151,15 @@ public final class EppClient implements AutoCloseable {
                             + command.profileId()
                             + " does not match session "
                             + profile.id());
+        }
+        if (!commands().supportedOperations().contains(command.operation())) {
+            throw new UnsupportedOperationException(
+                    "Profile " + profile.id() + " does not support " + command.operation());
+        }
+        String objectUri = EppObjectUris.forOperation(command.operation());
+        if (objectUri != null && !greeting.objectUris().contains(objectUri)) {
+            throw new IllegalStateException(
+                    "Server does not advertise " + objectUri + " for " + command.operation());
         }
         if (command instanceof ContactCreate create) {
             commands().contactRules().validate(create.residenceDetails());

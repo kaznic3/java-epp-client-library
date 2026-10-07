@@ -1,6 +1,6 @@
 package kz.newt.eppclient.profile;
 
-/** Automatic selection or an explicit profile pin. */
+/** Explicit profile selection. The legacy auto value is rejected before opening a socket. */
 public record ProfilePreference(ProfileId pinned) {
     public static ProfilePreference auto() {
         return new ProfilePreference(null);
@@ -12,9 +12,15 @@ public record ProfilePreference(ProfileId pinned) {
     }
 
     public static ProfilePreference parse(String value) {
-        if (value == null || value.isBlank() || "auto".equalsIgnoreCase(value.trim()))
-            return auto();
-        return pinned(ProfileId.parse(value.trim()));
+        if (value == null || value.isBlank() || "auto".equalsIgnoreCase(value.trim())) {
+            throw new IllegalArgumentException(
+                    "server.profile is required: use v1, v2, or an exact ID such as kaznic:2026");
+        }
+        String requested = value.trim();
+        if (requested.matches("(?i)v[1-9][0-9]*")) {
+            return pinned(new ProfileId("kaznic", requested.toLowerCase(java.util.Locale.ROOT)));
+        }
+        return pinned(ProfileId.parse(requested));
     }
 
     public boolean automatic() {

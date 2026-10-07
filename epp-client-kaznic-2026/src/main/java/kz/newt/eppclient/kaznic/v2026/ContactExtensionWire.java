@@ -7,7 +7,7 @@ import jakarta.xml.bind.annotation.XmlElement;
 import jakarta.xml.bind.annotation.XmlRootElement;
 import jakarta.xml.bind.annotation.XmlType;
 
-/** Handwritten JAXB model for the only profile-specific extension in the MVP. */
+/** Handwritten JAXB model for the KazNIC contact-ext residence details. */
 public final class ContactExtensionWire {
     public static final String NAMESPACE = "urn:kaznic:params:xml:ns:contact-ext-1.0";
 

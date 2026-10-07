@@ -17,6 +17,17 @@ public final class ProfileRegistry {
             EppProfile previous = indexed.putIfAbsent(profile.id(), profile);
             if (previous != null)
                 throw new IllegalArgumentException("Duplicate profile " + profile.id());
+            for (EppProfile installed : indexed.values()) {
+                if (installed != profile
+                        && installed.id().family().equals(profile.id().family())
+                        && installed.versionLabel().equals(profile.versionLabel())) {
+                    throw new IllegalArgumentException(
+                            "Duplicate profile label "
+                                    + profile.id().family()
+                                    + ":"
+                                    + profile.versionLabel());
+                }
+            }
         }
         if (indexed.isEmpty()) throw new IllegalArgumentException("No EPP profiles are installed");
         profiles = Map.copyOf(indexed);
@@ -40,6 +51,11 @@ public final class ProfileRegistry {
     }
 
     public Optional<EppProfile> find(ProfileId id) {
-        return Optional.ofNullable(profiles.get(id));
+        EppProfile exact = profiles.get(id);
+        if (exact != null) return Optional.of(exact);
+        return profiles.values().stream()
+                .filter(profile -> profile.id().family().equals(id.family()))
+                .filter(profile -> profile.versionLabel().equals(id.version()))
+                .findFirst();
     }
 }

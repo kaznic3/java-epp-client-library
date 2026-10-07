@@ -64,6 +64,14 @@ public final class SecureXml {
     }
 
     public static String serialize(Document document) {
+        return serialize(document, true);
+    }
+
+    public static String serializeCompact(Document document) {
+        return serialize(document, false);
+    }
+
+    private static String serialize(Document document, boolean formatted) {
         try {
             TransformerFactory factory = TransformerFactory.newInstance();
             factory.setAttribute(XMLConstants.ACCESS_EXTERNAL_DTD, "");
@@ -71,7 +79,7 @@ public final class SecureXml {
             var transformer = factory.newTransformer();
             transformer.setOutputProperty(OutputKeys.OMIT_XML_DECLARATION, "no");
             transformer.setOutputProperty(OutputKeys.ENCODING, "UTF-8");
-            transformer.setOutputProperty(OutputKeys.INDENT, "yes");
+            transformer.setOutputProperty(OutputKeys.INDENT, formatted ? "yes" : "no");
             StringWriter output = new StringWriter();
             transformer.transform(new DOMSource(document), new StreamResult(output));
             return output.toString();
@@ -83,8 +91,12 @@ public final class SecureXml {
     public static String rewriteNamespaces(String xml, Map<String, String> replacements) {
         if (replacements.isEmpty()) return xml;
         Document document = parse(xml);
-        rewrite(document, document.getDocumentElement(), replacements);
-        return serialize(document);
+        rewriteNamespaces(document, replacements);
+        return serialize(document, false);
+    }
+
+    static void rewriteNamespaces(Document document, Map<String, String> replacements) {
+        if (!replacements.isEmpty()) rewrite(document, document.getDocumentElement(), replacements);
     }
 
     private static void rewrite(Document document, Node node, Map<String, String> replacements) {

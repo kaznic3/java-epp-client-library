@@ -1,5 +1,6 @@
 package kz.newt.eppclient.command;
 
+import java.util.Set;
 import kz.newt.eppclient.profile.ProfileId;
 
 /** Shared factory implementation; profiles provide only their validation policy. */
@@ -23,6 +24,11 @@ public final class DefaultEppCommandFactory implements EppCommandFactory {
     }
 
     @Override
+    public ContactCheck.Builder contactCheck() {
+        return new ContactCheck.Builder(profileId);
+    }
+
+    @Override
     public ContactCreate.Builder contactCreate() {
         return new ContactCreate.Builder(profileId, rules);
     }
@@ -35,5 +41,107 @@ public final class DefaultEppCommandFactory implements EppCommandFactory {
     @Override
     public ContactDelete.Builder contactDelete() {
         return new ContactDelete.Builder(profileId);
+    }
+
+    private static final Set<String> OPERATIONS =
+            Set.of(
+                    "contact:create",
+                    "contact:info",
+                    "contact:delete",
+                    "contact:check",
+                    "contact:update",
+                    "contact:transfer",
+                    "domain:check",
+                    "domain:info",
+                    "domain:create",
+                    "domain:delete",
+                    "domain:update",
+                    "domain:renew",
+                    "domain:transfer",
+                    "host:check",
+                    "host:info",
+                    "host:create",
+                    "host:delete",
+                    "host:update",
+                    "session:poll");
+
+    @Override
+    public Set<String> supportedOperations() {
+        return OPERATIONS;
+    }
+
+    @Override
+    public DomainInfo.Builder domainInfo() {
+        return new DomainInfo.Builder(profileId);
+    }
+
+    @Override
+    public DomainCheck.Builder domainCheck() {
+        return new DomainCheck.Builder(profileId);
+    }
+
+    @Override
+    public DomainCreate.Builder domainCreate() {
+        return new DomainCreate.Builder(profileId);
+    }
+
+    @Override
+    public DomainDelete.Builder domainDelete() {
+        return new DomainDelete.Builder(profileId);
+    }
+
+    @Override
+    public DomainUpdate.Builder domainUpdate() {
+        return new DomainUpdate.Builder(profileId);
+    }
+
+    @Override
+    public DomainRenew.Builder domainRenew() {
+        return new DomainRenew.Builder(profileId);
+    }
+
+    @Override
+    public DomainTransfer.Builder domainTransfer() {
+        return new DomainTransfer.Builder(profileId);
+    }
+
+    @Override
+    public HostCheck.Builder hostCheck() {
+        return new HostCheck.Builder(profileId);
+    }
+
+    @Override
+    public HostInfo.Builder hostInfo() {
+        return new HostInfo.Builder(profileId);
+    }
+
+    @Override
+    public HostCreate.Builder hostCreate() {
+        return new HostCreate.Builder(profileId);
+    }
+
+    @Override
+    public HostDelete.Builder hostDelete() {
+        return new HostDelete.Builder(profileId);
+    }
+
+    @Override
+    public HostUpdate.Builder hostUpdate() {
+        return new HostUpdate.Builder(profileId);
+    }
+
+    @Override
+    public ContactUpdate.Builder contactUpdate() {
+        return new ContactUpdate.Builder(profileId);
+    }
+
+    @Override
+    public ContactTransfer.Builder contactTransfer() {
+        return new ContactTransfer.Builder(profileId);
+    }
+
+    @Override
+    public Poll.Builder poll() {
+        return new Poll.Builder(profileId);
     }
 }

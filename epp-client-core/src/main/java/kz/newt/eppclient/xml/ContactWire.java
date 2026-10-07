@@ -13,76 +13,9 @@ import java.util.List;
 
 /** Small handwritten JAXB model for the EPP envelope and RFC 5733 contact payloads. */
 public final class ContactWire {
-    public static final String EPP = "urn:ietf:params:xml:ns:epp-1.0";
     public static final String CONTACT = "urn:ietf:params:xml:ns:contact-1.0";
 
     private ContactWire() {}
-
-    @XmlRootElement(name = "epp", namespace = EPP)
-    @XmlAccessorType(XmlAccessType.FIELD)
-    public static final class Envelope {
-        @XmlElement(namespace = EPP)
-        public Command command;
-
-        @XmlElement(namespace = EPP)
-        public Response response;
-    }
-
-    @XmlAccessorType(XmlAccessType.FIELD)
-    public static final class Command {
-        @XmlElement(namespace = EPP)
-        public ObjectContainer create;
-
-        @XmlElement(namespace = EPP)
-        public ObjectContainer info;
-
-        @XmlElement(namespace = EPP)
-        public ObjectContainer delete;
-
-        @XmlElement(namespace = EPP)
-        public Extension extension;
-
-        @XmlElement(namespace = EPP)
-        public String clTRID;
-    }
-
-    @XmlAccessorType(XmlAccessType.FIELD)
-    public static final class ObjectContainer {
-        @XmlAnyElement(lax = true)
-        public Object value;
-    }
-
-    @XmlAccessorType(XmlAccessType.FIELD)
-    public static final class Extension {
-        @XmlAnyElement(lax = true)
-        public List<Object> values = new ArrayList<>();
-    }
-
-    @XmlAccessorType(XmlAccessType.FIELD)
-    public static final class Response {
-        @XmlElement(namespace = EPP)
-        public List<Result> result = new ArrayList<>();
-
-        @XmlElement(namespace = EPP)
-        public Extension resData;
-
-        @XmlElement(namespace = EPP)
-        public Extension extension;
-
-        @XmlAnyElement(lax = true)
-        public List<Object> unknown = new ArrayList<>();
-    }
-
-    @XmlAccessorType(XmlAccessType.FIELD)
-    public static final class Result {
-        @XmlAttribute public int code;
-
-        @XmlElement(namespace = EPP)
-        public String msg;
-
-        @XmlAnyElement(lax = true)
-        public List<Object> unknown = new ArrayList<>();
-    }
 
     @XmlRootElement(name = "create", namespace = CONTACT)
     @XmlAccessorType(XmlAccessType.FIELD)
@@ -207,6 +140,9 @@ public final class ContactWire {
 
     @XmlAccessorType(XmlAccessType.FIELD)
     public static final class AuthInfo {
+        @XmlElement(name = "null", namespace = CONTACT)
+        public EppWire.Empty clear;
+
         @XmlElement(namespace = CONTACT)
         public String pw;
 
@@ -215,5 +151,155 @@ public final class ContactWire {
         public AuthInfo(String pw) {
             this.pw = pw;
         }
+    }
+
+    @XmlRootElement(name = "check", namespace = CONTACT)
+    @XmlAccessorType(XmlAccessType.FIELD)
+    @XmlType(name = "contactCheckRequest", namespace = CONTACT)
+    public static final class CheckRequest {
+        @XmlElement(name = "id", namespace = CONTACT)
+        public List<String> ids = new ArrayList<>();
+    }
+
+    @XmlRootElement(name = "chkData", namespace = CONTACT)
+    @XmlAccessorType(XmlAccessType.FIELD)
+    @XmlType(name = "contactCheckData", namespace = CONTACT)
+    public static final class CheckData {
+        @XmlElement(name = "cd", namespace = CONTACT)
+        public List<CheckItem> items = new ArrayList<>();
+    }
+
+    @XmlAccessorType(XmlAccessType.FIELD)
+    @XmlType(name = "contactCheckItem", namespace = CONTACT)
+    public static final class CheckItem {
+        @XmlElement(namespace = CONTACT)
+        public CheckId id;
+
+        @XmlElement(namespace = CONTACT)
+        public String reason;
+    }
+
+    @XmlAccessorType(XmlAccessType.FIELD)
+    @XmlType(name = "contactCheckId", namespace = CONTACT)
+    public static final class CheckId {
+        @XmlAttribute(name = "avail")
+        public String available;
+
+        @XmlValue public String value;
+    }
+
+    @XmlRootElement(name = "update", namespace = CONTACT)
+    @XmlAccessorType(XmlAccessType.FIELD)
+    @XmlType(
+            name = "contactUpdateRequest",
+            namespace = CONTACT,
+            propOrder = {"id", "add", "rem", "chg"})
+    public static final class UpdateRequest {
+        @XmlElement(name = "id", namespace = CONTACT)
+        public String id;
+
+        @XmlElement(name = "add", namespace = CONTACT)
+        public ChangeSet add;
+
+        @XmlElement(name = "rem", namespace = CONTACT)
+        public ChangeSet rem;
+
+        @XmlElement(name = "chg", namespace = CONTACT)
+        public Change chg;
+    }
+
+    @XmlAccessorType(XmlAccessType.FIELD)
+    @XmlType(
+            name = "contactChangeSet",
+            namespace = CONTACT,
+            propOrder = {"statuses"})
+    public static final class ChangeSet {
+        @XmlElement(name = "status", namespace = CONTACT)
+        public List<Status> statuses = new ArrayList<>();
+    }
+
+    @XmlAccessorType(XmlAccessType.FIELD)
+    @XmlType(name = "contactStatus", namespace = CONTACT)
+    public static final class Status {
+        @XmlAttribute(name = "s")
+        public String code;
+
+        @XmlValue public String value;
+    }
+
+    @XmlAccessorType(XmlAccessType.FIELD)
+    @XmlType(
+            name = "contactChange",
+            namespace = CONTACT,
+            propOrder = {"postalInfos", "voice", "fax", "email", "auth"})
+    public static final class Change {
+        @XmlElement(name = "postalInfo", namespace = CONTACT)
+        public List<PostalInfo> postalInfos = new ArrayList<>();
+
+        @XmlElement(name = "voice", namespace = CONTACT)
+        public Phone voice;
+
+        @XmlElement(name = "fax", namespace = CONTACT)
+        public Phone fax;
+
+        @XmlElement(name = "email", namespace = CONTACT)
+        public String email;
+
+        @XmlElement(name = "authInfo", namespace = CONTACT)
+        public AuthInfo auth;
+    }
+
+    @XmlRootElement(name = "transfer", namespace = CONTACT)
+    @XmlAccessorType(XmlAccessType.FIELD)
+    @XmlType(
+            name = "contactTransferRequest",
+            namespace = CONTACT,
+            propOrder = {"id", "auth"})
+    public static final class TransferRequest {
+        @XmlElement(name = "id", namespace = CONTACT)
+        public String id;
+
+        @XmlElement(name = "authInfo", namespace = CONTACT)
+        public AuthInfo auth;
+    }
+
+    @XmlRootElement(name = "trnData", namespace = CONTACT)
+    @XmlAccessorType(XmlAccessType.FIELD)
+    @XmlType(
+            name = "contactTransferData",
+            namespace = CONTACT,
+            propOrder = {"id", "status", "requestedBy", "requestedAt", "actedBy", "actionDueAt"})
+    public static final class TransferData {
+        @XmlElement(name = "id", namespace = CONTACT)
+        public String id;
+
+        @XmlElement(name = "trStatus", namespace = CONTACT)
+        public String status;
+
+        @XmlElement(name = "reID", namespace = CONTACT)
+        public String requestedBy;
+
+        @XmlElement(name = "reDate", namespace = CONTACT)
+        public String requestedAt;
+
+        @XmlElement(name = "acID", namespace = CONTACT)
+        public String actedBy;
+
+        @XmlElement(name = "acDate", namespace = CONTACT)
+        public String actionDueAt;
+    }
+
+    static List<Class<?>> types() {
+        return List.of(
+                CreateRequest.class,
+                InfoRequest.class,
+                DeleteRequest.class,
+                CheckRequest.class,
+                CreateData.class,
+                InfoData.class,
+                CheckData.class,
+                UpdateRequest.class,
+                TransferRequest.class,
+                TransferData.class);
     }
 }

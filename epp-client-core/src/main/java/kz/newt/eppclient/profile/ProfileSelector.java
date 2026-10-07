@@ -4,53 +4,46 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 
-/** Selects an explicitly pinned profile or the newest compatible installed profile. */
+/** Resolves the explicitly configured profile and validates it against the greeting. */
 public final class ProfileSelector {
     public Selection select(
             EppGreeting greeting, ProfileRegistry registry, ProfilePreference preference)
             throws ProfileSelectionException {
         List<ProfileSelectionReport.Candidate> candidates = new ArrayList<>();
-        List<EppProfile> compatible = new ArrayList<>();
         for (EppProfile profile : registry.profiles()) {
             ProfileMatch match = profile.match(greeting);
             candidates.add(
                     new ProfileSelectionReport.Candidate(
                             profile.id(), match.compatible(), match.reasons()));
-            if (match.compatible()) compatible.add(profile);
         }
         candidates.sort(Comparator.comparing(candidate -> candidate.id().toString()));
 
-        EppProfile selected;
-        if (preference.automatic()) {
-            int highestPriority =
-                    compatible.stream()
-                            .mapToInt(EppProfile::priority)
-                            .max()
-                            .orElse(Integer.MIN_VALUE);
-            List<EppProfile> newest =
-                    compatible.stream()
-                            .filter(profile -> profile.priority() == highestPriority)
-                            .toList();
-            if (newest.size() > 1) {
-                throw failure(
-                        greeting,
-                        preference,
-                        candidates,
-                        "Profile selection is ambiguous at priority " + highestPriority);
-            }
-            selected = newest.isEmpty() ? null : newest.getFirst();
-        } else {
-            selected =
-                    registry.find(preference.pinned())
-                            .filter(profile -> profile.match(greeting).compatible())
-                            .orElse(null);
+        if (preference == null || preference.automatic()) {
+            throw failure(greeting, preference, candidates, "Explicit server.profile is required");
         }
+        EppProfile selected = registry.find(preference.pinned()).orElse(null);
         if (selected == null) {
             throw failure(
                     greeting,
                     preference,
                     candidates,
-                    "No compatible EPP profile for preference " + preference);
+                    "Unknown EPP profile "
+                            + preference
+                            + "; installed profiles: "
+                            + profiles(registry));
+        }
+        ProfileMatch match = selected.match(greeting);
+        if (!match.compatible()) {
+            throw failure(
+                    greeting,
+                    preference,
+                    candidates,
+                    "Profile "
+                            + selected.versionLabel()
+                            + " ("
+                            + selected.id()
+                            + ") is incompatible with the server: "
+                            + String.join("; ", match.reasons()));
         }
         ProfileSelectionReport report =
                 new ProfileSelectionReport(
@@ -72,4 +65,12 @@ public final class ProfileSelector {
     }
 
     public record Selection(EppProfile profile, ProfileSelectionReport report) {}
+
+    private static String profiles(ProfileRegistry registry) {
+        return registry.profiles().stream()
+                .map(profile -> profile.versionLabel() + " (" + profile.id() + ")")
+                .sorted()
+                .toList()
+                .toString();
+    }
 }
