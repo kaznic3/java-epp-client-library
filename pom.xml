@@ -14,8 +14,8 @@
 
     <modules>
         <module>epp-client-core</module>
-        <module>epp-client-kaznic-2025</module>
         <module>epp-client-kaznic-2026</module>
+        <module>epp-client-rdap</module>
         <module>epp-client-console</module>
     </modules>
 
@@ -30,8 +30,7 @@
         <dependency.version>3.8.1</dependency.version>
         <source.version>3.3.1</source.version>
         <spotless.version>2.44.5</spotless.version>
-        <google.java.format.version>1.28.0</google.java.format.version>
-    </properties>
+        <google.java.format.version>1.28.0</google.java.format.version>    </properties>
 
     <dependencyManagement>
         <dependencies>

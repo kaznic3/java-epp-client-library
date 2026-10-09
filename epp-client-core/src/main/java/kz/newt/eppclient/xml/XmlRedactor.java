@@ -6,7 +6,7 @@ import org.w3c.dom.Node;
 
 /** Removes credentials and object authInfo from diagnostic XML. */
 public final class XmlRedactor {
-    private static final Set<String> SECRET_ELEMENTS = Set.of("clPW", "pw", "password");
+    private static final Set<String> SECRET_ELEMENTS = Set.of("clPW", "pw", "newPW", "password");
 
     private XmlRedactor() {}
 

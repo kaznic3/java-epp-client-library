@@ -75,9 +75,24 @@ public final class EppClient implements AutoCloseable {
     }
 
     public EppReply<Void> login() throws IOException {
+        return login(null);
+    }
+
+    /**
+     * RFC 5730 2.9.1.1 login; a non-blank {@code newPassword} is sent as {@code <newPW>} and
+     * replaces the client password on success. RFC 5730 pwType allows 6..16 characters.
+     */
+    public EppReply<Void> login(String newPassword) throws IOException {
         requireState(State.CONNECTED);
         if (config.login().isBlank() || config.password().isBlank()) {
             throw new IllegalStateException("Login and password are required");
+        }
+        if (newPassword != null && !newPassword.isEmpty()) {
+            if (newPassword.length() < 6 || newPassword.length() > 16 || newPassword.isBlank())
+                throw new IllegalArgumentException(
+                        "New password must be 6..16 characters (RFC 5730 pwType)");
+            if (newPassword.equals(config.password()))
+                throw new IllegalArgumentException("New password equals the current one");
         }
         var objectUris =
                 profile.loginObjectUris(greeting).stream()
@@ -92,6 +107,7 @@ public final class EppClient implements AutoCloseable {
                 SessionXml.login(
                         config.login(),
                         config.password(),
+                        newPassword,
                         objectUris,
                         profile.loginExtensionUris(greeting).stream()
                                 .filter(greeting.extensionUris()::contains)
@@ -164,6 +180,7 @@ public final class EppClient implements AutoCloseable {
         if (command instanceof ContactCreate create) {
             commands().contactRules().validate(create.residenceDetails());
         }
+        commands().validate(command);
     }
 
     public EppReply<Void> logout() throws IOException {

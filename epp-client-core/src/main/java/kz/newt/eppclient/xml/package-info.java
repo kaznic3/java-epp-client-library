@@ -10,6 +10,10 @@
                     prefix = "contact",
                     namespaceURI = ContactWire.CONTACT),
             @jakarta.xml.bind.annotation.XmlNs(prefix = "domain", namespaceURI = DomainWire.DOMAIN),
-            @jakarta.xml.bind.annotation.XmlNs(prefix = "host", namespaceURI = HostWire.HOST)
+            @jakarta.xml.bind.annotation.XmlNs(prefix = "host", namespaceURI = HostWire.HOST),
+            @jakarta.xml.bind.annotation.XmlNs(
+                    prefix = "secDNS",
+                    namespaceURI = SecDnsWire.NAMESPACE),
+            @jakarta.xml.bind.annotation.XmlNs(prefix = "rgp", namespaceURI = RgpWire.NAMESPACE)
         })
 package kz.newt.eppclient.xml;

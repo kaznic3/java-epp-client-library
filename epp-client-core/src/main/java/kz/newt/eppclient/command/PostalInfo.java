@@ -1,10 +1,14 @@
 package kz.newt.eppclient.command;
 
 import static kz.newt.eppclient.command.CommandValidation.copy;
-import static kz.newt.eppclient.command.CommandValidation.required;
 
 import java.util.List;
 
+/**
+ * RFC 5733 contact:postalInfo. {@code int} must use the 7-bit US-ASCII-compatible Latin form;
+ * {@code loc} may use any script. A null field is not sent; in contact:update a null name,
+ * organization or address leaves the server value unchanged.
+ */
 public record PostalInfo(
         String type,
         String name,
@@ -15,20 +19,28 @@ public record PostalInfo(
         String postalCode,
         String country) {
     public PostalInfo {
-        type = required(type, "postal type");
+        type = CommandValidation.required(type, "postal type");
         if (!type.equals("int") && !type.equals("loc"))
             throw new IllegalArgumentException("Postal type must be int or loc");
-        streets = copy(streets);
+        name = name == null ? null : CommandValidation.postalLine(name, "name");
+        organization =
+                organization == null ? null : CommandValidation.postalLine(organization, "org");
+        streets =
+                copy(streets).stream().map(s -> CommandValidation.postalLine(s, "street")).toList();
         if (streets.size() > 3) throw new IllegalArgumentException("At most three streets");
         if (!streets.isEmpty()
                 || city != null
                 || province != null
                 || postalCode != null
                 || country != null) {
-            city = required(city, "city");
-            country = required(country, "country");
-            if (!country.matches("[A-Za-z]{2}"))
-                throw new IllegalArgumentException("Country must be ISO-2");
+            city = CommandValidation.required(CommandValidation.postalLine(city, "city"), "city");
+            province = province == null ? null : CommandValidation.postalLine(province, "sp");
+            postalCode = postalCode == null ? null : CommandValidation.postalCode(postalCode);
+            country = CommandValidation.country(country, "country");
         }
+    }
+
+    public boolean hasAddress() {
+        return city != null;
     }
 }

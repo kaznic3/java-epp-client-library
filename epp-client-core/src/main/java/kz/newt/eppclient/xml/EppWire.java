@@ -156,13 +156,16 @@ public final class EppWire {
     }
 
     @XmlAccessorType(XmlAccessType.FIELD)
-    @XmlType(propOrder = {"clID", "pw", "options", "svcs"})
+    @XmlType(propOrder = {"clID", "pw", "newPW", "options", "svcs"})
     public static final class Login {
         @XmlElement(namespace = EPP)
         public String clID;
 
         @XmlElement(namespace = EPP)
         public String pw;
+
+        @XmlElement(namespace = EPP)
+        public String newPW;
 
         @XmlElement(namespace = EPP)
         public Options options;

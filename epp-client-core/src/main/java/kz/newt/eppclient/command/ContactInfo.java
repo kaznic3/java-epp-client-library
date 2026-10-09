@@ -8,7 +8,7 @@ public record ContactInfo(ProfileId profileId, String id, String authInfo)
         implements EppCommand<ContactInfoResult> {
     public ContactInfo {
         if (profileId == null) throw new IllegalArgumentException("profileId is required");
-        id = ContactCreate.required(id, "contact id");
+        id = CommandValidation.clientIdentifier(id, "contact id");
         authInfo = authInfo == null ? "" : authInfo;
     }
 

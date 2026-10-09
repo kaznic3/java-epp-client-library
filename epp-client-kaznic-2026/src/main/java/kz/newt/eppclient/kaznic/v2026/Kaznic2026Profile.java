@@ -2,9 +2,9 @@ package kz.newt.eppclient.kaznic.v2026;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
+import java.util.stream.Stream;
 import kz.newt.eppclient.command.ContactRules;
-import kz.newt.eppclient.command.DefaultEppCommandFactory;
-import kz.newt.eppclient.command.EppCommandFactory;
 import kz.newt.eppclient.profile.EppGreeting;
 import kz.newt.eppclient.profile.EppProfile;
 import kz.newt.eppclient.profile.ProfileId;
@@ -13,8 +13,13 @@ import kz.newt.eppclient.xml.ContactWire;
 import kz.newt.eppclient.xml.EppCodec;
 import kz.newt.eppclient.xml.EppObjectUris;
 import kz.newt.eppclient.xml.SessionXml;
+import kz.newt.eppclient.xml.StandardExtensions;
 
-/** Working test profile based on the KazNIC 2026 contact extension. */
+/**
+ * The single profile of the KazNIC documentation release 01.06.2026. Each extension is accepted
+ * under every URI form that the documents use in greeting examples; the first form the server
+ * advertises is used on the wire.
+ */
 public final class Kaznic2026Profile implements EppProfile {
     public static final ProfileId ID = new ProfileId("kaznic", "2026");
     public static final Kaznic2026Profile INSTANCE = new Kaznic2026Profile();
@@ -25,12 +30,43 @@ public final class Kaznic2026Profile implements EppProfile {
                     "http://nic.kz/contact-ext-1.0",
                     "urn:ietf:params:xml:ns:contact-ext-1.0");
 
-    /** Both URIs appear in the kz-law-ext 2.0.1 greeting example; the URN is preferred. */
-    public static final List<String> KZ_LAW_EXTENSION_ALIASES =
-            List.of(KzLawExtensionWire.NAMESPACE, "http://www.nic.kz/kz-law-ext-2.0");
+    /** kz-law-ext 2.0 first; the 1.0 URIs (registration-purpose only) are the fallback. */
+    public static final List<String> KZ_LAW_EXTENSION_2_ALIASES =
+            List.of(
+                    KzLawExtensionWire.NAMESPACE,
+                    "http://www.nic.kz/kz-law-ext-2.0",
+                    "http://nic.kz/kz-law-ext-2.0");
 
-    private final EppCommandFactory commands =
-            new DefaultEppCommandFactory(ID, ContactRules.withRequiredResidence());
+    public static final List<String> KZ_LAW_EXTENSION_1_ALIASES =
+            List.of(
+                    "urn:kaznic:params:xml:ns:kz-law-ext-1.0",
+                    "http://www.nic.kz/kz-law-ext-1.0",
+                    "http://nic.kz/kz-law-ext-1.0");
+
+    public static final List<String> KZ_LAW_EXTENSION_ALIASES =
+            Stream.concat(KZ_LAW_EXTENSION_2_ALIASES.stream(), KZ_LAW_EXTENSION_1_ALIASES.stream())
+                    .toList();
+
+    public static final List<String> SERVER_LOCATION_ALIASES =
+            List.of(
+                    ServerLocationWire.NAMESPACE,
+                    "http://nic.kz/srvloc-1.0",
+                    "http://www.nic.kz/srvloc-1.0");
+
+    public static final List<String> ACCOUNT_ALIASES =
+            List.of(
+                    AccountWire.NAMESPACE,
+                    "http://nic.kz/account-1.0",
+                    "http://www.nic.kz/account-1.0",
+                    "urn:ietf:params:xml:ns:account-1.0");
+
+    /**
+     * Appendix 1: residenceDetails is required for a contact that is (or becomes) a registrant;
+     * other contacts may omit it. Whether a contact is a registrant is known only to the server.
+     */
+    private final KaznicCommandFactory commands =
+            new KaznicCommandFactory(ID, new ContactRules(true, false));
+
     private final EppCodec codec = new Kaznic2026Codec(ID);
 
     private Kaznic2026Profile() {}
@@ -42,7 +78,7 @@ public final class Kaznic2026Profile implements EppProfile {
 
     @Override
     public String versionLabel() {
-        return "v2";
+        return "v1";
     }
 
     @Override
@@ -51,7 +87,7 @@ public final class Kaznic2026Profile implements EppProfile {
     }
 
     @Override
-    public EppCommandFactory commands() {
+    public KaznicCommandFactory commands() {
         return commands;
     }
 
@@ -78,13 +114,21 @@ public final class Kaznic2026Profile implements EppProfile {
         return reasons.isEmpty() ? ProfileMatch.success() : new ProfileMatch(false, reasons);
     }
 
-    /** contact-ext is mandatory for this profile; kz-law-ext is requested only when advertised. */
+    /** Every advertised extension this profile implements, one URI per extension. */
     @Override
     public List<String> loginExtensionUris(EppGreeting greeting) {
-        return java.util.stream.Stream.of(CONTACT_EXTENSION_ALIASES, KZ_LAW_EXTENSION_ALIASES)
-                .map(aliases -> matchingExtension(greeting, aliases))
-                .filter(java.util.Objects::nonNull)
-                .toList();
+        List<String> uris =
+                new ArrayList<>(
+                        Stream.of(
+                                        CONTACT_EXTENSION_ALIASES,
+                                        KZ_LAW_EXTENSION_ALIASES,
+                                        SERVER_LOCATION_ALIASES,
+                                        ACCOUNT_ALIASES)
+                                .map(aliases -> matchingExtension(greeting, aliases))
+                                .filter(Objects::nonNull)
+                                .toList());
+        uris.addAll(StandardExtensions.advertised(greeting));
+        return uris;
     }
 
     /** KazNIC rejects the RFC hello frame with 2000; see {@link SessionXml#commandHello()}. */
@@ -93,7 +137,12 @@ public final class Kaznic2026Profile implements EppProfile {
         return SessionXml.commandHello();
     }
 
-    private static String matchingExtension(EppGreeting greeting, List<String> aliases) {
+    /** True when the server advertises one of the URI forms of an extension. */
+    public static boolean advertises(EppGreeting greeting, List<String> aliases) {
+        return matchingExtension(greeting, aliases) != null;
+    }
+
+    static String matchingExtension(EppGreeting greeting, List<String> aliases) {
         return aliases.stream().filter(greeting.extensionUris()::contains).findFirst().orElse(null);
     }
 }

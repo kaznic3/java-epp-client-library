@@ -9,8 +9,9 @@
         <version>0.1.0-SNAPSHOT</version>
         <relativePath>../pom.xml</relativePath>
     </parent>
-    <artifactId>epp-client-kaznic-2025</artifactId>
-    <name>KazNIC EPP Test Profile 2025</name>
+    <artifactId>epp-client-rdap</artifactId>
+    <name>KazNIC RDAP Client</name>
+    <description>RDAP lookup client (RFC 7480-7484) used to check registration data published after EPP changes.</description>
     <dependencies>
         <dependency>
             <groupId>${project.groupId}</groupId>

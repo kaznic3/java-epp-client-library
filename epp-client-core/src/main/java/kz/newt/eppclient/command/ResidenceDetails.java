@@ -1,12 +1,18 @@
 package kz.newt.eppclient.command;
 
-/** Registry identity details supported according to the selected profile's contact rules. */
-public record ResidenceDetails(String country, String externalIdType, String externalIdValue) {
+/**
+ * Registry identity details supported according to the selected profile's contact rules. On
+ * contact:create it is set with {@link ContactCreate.Builder#residenceDetails}; on contact:update
+ * it is attached as a {@link CommandExtension}. Format rules belong to the profile.
+ */
+public record ResidenceDetails(String country, String externalIdType, String externalIdValue)
+        implements CommandExtension {
     public ResidenceDetails {
         country = required(country, "residence country").toUpperCase(java.util.Locale.ROOT);
         if (!country.matches("[A-Z]{2}"))
             throw new IllegalArgumentException("Residence country must be ISO-2");
-        externalIdType = required(externalIdType, "externalIdType");
+        externalIdType =
+                required(externalIdType, "externalIdType").toUpperCase(java.util.Locale.ROOT);
         externalIdValue = required(externalIdValue, "externalIdValue");
     }
 

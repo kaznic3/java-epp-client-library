@@ -19,6 +19,10 @@ public final class ContactWire {
 
     @XmlRootElement(name = "create", namespace = CONTACT)
     @XmlAccessorType(XmlAccessType.FIELD)
+    @XmlType(
+            name = "contactCreateRequest",
+            namespace = CONTACT,
+            propOrder = {"id", "postal", "voice", "fax", "email", "auth", "disclose"})
     public static final class CreateRequest {
         @XmlElement(namespace = CONTACT)
         public String id;
@@ -37,6 +41,49 @@ public final class ContactWire {
 
         @XmlElement(name = "authInfo", namespace = CONTACT)
         public AuthInfo auth;
+
+        @XmlElement(namespace = CONTACT)
+        public Disclose disclose;
+    }
+
+    /** RFC 5733 contact:disclose; typed entries come first, as the schema sequence requires. */
+    @XmlAccessorType(XmlAccessType.FIELD)
+    @XmlType(
+            name = "contactDisclose",
+            namespace = CONTACT,
+            propOrder = {"names", "orgs", "addrs", "voice", "fax", "email"})
+    public static final class Disclose {
+        @XmlAttribute public String flag;
+
+        @XmlElement(name = "name", namespace = CONTACT)
+        public List<TypedEmpty> names = new ArrayList<>();
+
+        @XmlElement(name = "org", namespace = CONTACT)
+        public List<TypedEmpty> orgs = new ArrayList<>();
+
+        @XmlElement(name = "addr", namespace = CONTACT)
+        public List<TypedEmpty> addrs = new ArrayList<>();
+
+        @XmlElement(namespace = CONTACT)
+        public EppWire.Empty voice;
+
+        @XmlElement(namespace = CONTACT)
+        public EppWire.Empty fax;
+
+        @XmlElement(namespace = CONTACT)
+        public EppWire.Empty email;
+    }
+
+    @XmlAccessorType(XmlAccessType.FIELD)
+    @XmlType(name = "contactDiscloseTyped", namespace = CONTACT)
+    public static final class TypedEmpty {
+        @XmlAttribute public String type;
+
+        public TypedEmpty() {}
+
+        public TypedEmpty(String type) {
+            this.type = type;
+        }
     }
 
     @XmlRootElement(name = "info", namespace = CONTACT)
@@ -88,11 +135,24 @@ public final class ContactWire {
         @XmlElement(namespace = CONTACT)
         public String email;
 
+        @XmlElement(name = "status", namespace = CONTACT)
+        public List<Status> statuses = new ArrayList<>();
+
+        @XmlElement(name = "clID", namespace = CONTACT)
+        public String sponsoringClientId;
+
+        @XmlElement(name = "crDate", namespace = CONTACT)
+        public String createdAt;
+
+        @XmlElement(name = "upDate", namespace = CONTACT)
+        public String updatedAt;
+
         @XmlAnyElement(lax = true)
         public List<Object> unknown = new ArrayList<>();
     }
 
     @XmlAccessorType(XmlAccessType.FIELD)
+    @XmlType(propOrder = {"name", "organization", "addr"})
     public static final class PostalInfo {
         @XmlAttribute public String type;
 
@@ -107,6 +167,7 @@ public final class ContactWire {
     }
 
     @XmlAccessorType(XmlAccessType.FIELD)
+    @XmlType(propOrder = {"streets", "city", "province", "postalCode", "country"})
     public static final class Address {
         @XmlElement(name = "street", namespace = CONTACT)
         public List<String> streets = new ArrayList<>();
@@ -231,8 +292,11 @@ public final class ContactWire {
     @XmlType(
             name = "contactChange",
             namespace = CONTACT,
-            propOrder = {"postalInfos", "voice", "fax", "email", "auth"})
+            propOrder = {"postalInfos", "voice", "fax", "email", "auth", "disclose"})
     public static final class Change {
+        @XmlElement(name = "disclose", namespace = CONTACT)
+        public Disclose disclose;
+
         @XmlElement(name = "postalInfo", namespace = CONTACT)
         public List<PostalInfo> postalInfos = new ArrayList<>();
 

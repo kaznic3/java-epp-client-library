@@ -30,10 +30,22 @@ public final class SessionXml {
             List<String> objectUris,
             List<String> extensionUris,
             String language) {
+        return login(clientId, password, null, objectUris, extensionUris, language);
+    }
+
+    /** RFC 5730 2.9.1.1 login; {@code newPassword} is sent as newPW when not blank. */
+    public static String login(
+            String clientId,
+            String password,
+            String newPassword,
+            List<String> objectUris,
+            List<String> extensionUris,
+            String language) {
         var envelope = command();
         var login = new EppWire.Login();
         login.clID = clientId;
         login.pw = password;
+        login.newPW = newPassword == null || newPassword.isEmpty() ? null : newPassword;
         login.options = new EppWire.Options();
         login.options.version = "1.0";
         login.options.lang = language;

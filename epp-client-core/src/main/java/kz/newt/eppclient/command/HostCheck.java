@@ -14,7 +14,10 @@ public record HostCheck(ProfileId profileId, List<String> names)
         implements EppCommand<CheckResult> {
     public HostCheck {
         profileId = profile(profileId);
-        names = identifiers(names, "host names");
+        names =
+                identifiers(names, "host names").stream()
+                        .map(v -> DomainNames.normalize(v, "host name"))
+                        .toList();
     }
 
     public static final class Builder {

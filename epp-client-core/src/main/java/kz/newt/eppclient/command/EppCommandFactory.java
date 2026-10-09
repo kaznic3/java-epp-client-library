@@ -30,6 +30,14 @@ public interface EppCommandFactory {
         return Set.of("contact:create", "contact:info", "contact:delete");
     }
 
+    /**
+     * Profile policy applied by the client to every command before it is encoded: registry rules
+     * that go beyond the RFC syntax enforced by the command classes themselves.
+     *
+     * @throws IllegalArgumentException with a user-readable reason when the command is rejected
+     */
+    default void validate(EppCommand<?> command) {}
+
     default DomainCheck.Builder domainCheck() {
         throw unsupported("domain:check");
     }

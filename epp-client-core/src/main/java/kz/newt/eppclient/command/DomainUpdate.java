@@ -10,6 +10,10 @@ import java.util.List;
 import kz.newt.eppclient.profile.ProfileId;
 import kz.newt.eppclient.response.EmptyResult;
 
+/**
+ * RFC 5731 domain:update. Only client statuses can be added or removed (see {@link StatusCodes}).
+ * An update that carries only extension data (registry fields, secDNS, an RGP restore) is valid.
+ */
 @EppOperation("domain:update")
 public record DomainUpdate(
         ProfileId profileId,
@@ -21,19 +25,23 @@ public record DomainUpdate(
         List<String> addStatuses,
         List<String> removeStatuses,
         String registrant,
-        String authInfo)
+        String authInfo,
+        List<CommandExtension> extensions)
         implements EppCommand<EmptyResult> {
     public DomainUpdate {
         profileId = profile(profileId);
-        name = required(name, "domain name");
-        addNameservers = copy(addNameservers);
-        removeNameservers = copy(removeNameservers);
+        name = DomainNames.normalize(name, "domain name");
+        addNameservers = hosts(addNameservers);
+        removeNameservers = hosts(removeNameservers);
         addContacts = copy(addContacts);
         removeContacts = copy(removeContacts);
-        addStatuses = copy(addStatuses);
-        removeStatuses = copy(removeStatuses);
+        addStatuses = copy(addStatuses).stream().map(StatusCodes::domain).toList();
+        removeStatuses = copy(removeStatuses).stream().map(StatusCodes::domain).toList();
         registrant = optional(registrant);
+        if (!registrant.isEmpty())
+            registrant = CommandValidation.clientIdentifier(registrant, "registrant");
         authInfo = optional(authInfo);
+        extensions = CommandValidation.extensions(extensions);
         if (addNameservers.isEmpty()
                 && removeNameservers.isEmpty()
                 && addContacts.isEmpty()
@@ -41,8 +49,40 @@ public record DomainUpdate(
                 && addStatuses.isEmpty()
                 && removeStatuses.isEmpty()
                 && registrant.isBlank()
-                && authInfo.isBlank())
+                && authInfo.isBlank()
+                && extensions.isEmpty())
             throw new IllegalArgumentException("domain:update has no changes");
+    }
+
+    public DomainUpdate(
+            ProfileId profileId,
+            String name,
+            List<String> addNameservers,
+            List<String> removeNameservers,
+            List<ContactReference> addContacts,
+            List<ContactReference> removeContacts,
+            List<String> addStatuses,
+            List<String> removeStatuses,
+            String registrant,
+            String authInfo) {
+        this(
+                profileId,
+                name,
+                addNameservers,
+                removeNameservers,
+                addContacts,
+                removeContacts,
+                addStatuses,
+                removeStatuses,
+                registrant,
+                authInfo,
+                List.of());
+    }
+
+    private static List<String> hosts(List<String> values) {
+        return copy(values).stream()
+                .map(value -> DomainNames.normalize(value, "nameserver"))
+                .toList();
     }
 
     @Override
@@ -59,6 +99,7 @@ public record DomainUpdate(
                 removeContacts = new ArrayList<>();
         private final List<String> addStatuses = new ArrayList<>(),
                 removeStatuses = new ArrayList<>();
+        private final List<CommandExtension> extensions = new ArrayList<>();
 
         public Builder(ProfileId profileId) {
             this.profileId = profile(profileId);
@@ -90,12 +131,12 @@ public record DomainUpdate(
         }
 
         public Builder addStatus(String value) {
-            addStatuses.add(required(value, "status"));
+            addStatuses.add(StatusCodes.domain(value));
             return this;
         }
 
         public Builder removeStatus(String value) {
-            removeStatuses.add(required(value, "status"));
+            removeStatuses.add(StatusCodes.domain(value));
             return this;
         }
 
@@ -106,6 +147,11 @@ public record DomainUpdate(
 
         public Builder authInfo(String value) {
             authInfo = value;
+            return this;
+        }
+
+        public Builder extension(CommandExtension value) {
+            extensions.add(java.util.Objects.requireNonNull(value, "extension"));
             return this;
         }
 
@@ -120,7 +166,8 @@ public record DomainUpdate(
                     addStatuses,
                     removeStatuses,
                     registrant,
-                    authInfo);
+                    authInfo,
+                    extensions);
         }
     }
 }

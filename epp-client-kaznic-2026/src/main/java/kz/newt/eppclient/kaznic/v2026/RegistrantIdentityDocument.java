@@ -1,0 +1,136 @@
+package kz.newt.eppclient.kaznic.v2026;
+
+import java.nio.charset.StandardCharsets;
+import java.util.Locale;
+import java.util.Objects;
+import kz.newt.eppclient.command.ResidenceDetails;
+import kz.newt.eppclient.response.ContactInfoResult;
+import kz.newt.eppclient.response.DomainInfoResult;
+
+/**
+ * Plain-text document of algorithm DOC-SPEC-REGISTRANT-IDENTITY-CONFIRMATION-V1 (KazNIC release
+ * 01.06.2026). The registrant signs exactly these UTF-8 bytes (no BOM, LF line breaks, no line
+ * break at the end) with a detached CAdES-T signature; the registry rebuilds the same text from the
+ * domain and registrant data and verifies the signature against it.
+ *
+ * <p>The template is the "эталонный шаблон" of section 4 of the specification. Its reference
+ * example in section 5 differs in two places (the Russian title ends with "РЕГИСТРАНТА" and one
+ * blank line holds two spaces); the template wins, because the server rebuilds the text from it.
+ */
+public record RegistrantIdentityDocument(
+        String domainName,
+        String domainCreationTime,
+        String registrantName,
+        String registrantOrg,
+        String country,
+        String externalIdType,
+        String externalIdValue) {
+    static final String TEMPLATE =
+            """
+            [KK] ТІРКЕУШІНІҢ ТІРКЕУ ДЕРЕКТЕРІН РАСТАУ ТУРАЛЫ ӨТІНІШ
+
+            Осы өтініш арқылы мен көрсетілген домендік атаудың тіркеу деректерінің өзектілігі мен дұрыстығын Қазақстан интернет
+            сегментіндегі домендік атауларды тіркеу, пайдалану және бөлу қағидаларына сәйкес толық растаймын.
+
+            ОПЕРАЦИЯ ТУРАЛЫ ДЕРЕКТЕР:
+            ---------------------------------------------------------------------------
+            * Домендік атау: {domain-name}
+            * Құрылған күні: {domain-creation-time}
+            * Тіркеуші (Т.А.Ә.): {registrant-name}
+            * Ұйым: {registrant-org}
+            * Ел: {registrant-residencedetails-country}
+            * Құжат түрі: {registrant-residencedetails-externalidtype}
+            * Құжат нөмірі: {registrant-residencedetails-externalidvalue}
+
+            Бұл құжат Қазақстандық торап ақпарат орталығына (KazNIC) жіберуге арналған.
+
+            KazNIC. Барлық құқықтар қорғалған.
+
+
+            [RU] ЗАЯВЛЕНИЕ НА ПОДТВЕРЖДЕНИЕ РЕГИСТРАЦИОННЫХ ДАННЫХ
+
+            Настоящим действием я в полной мере подтверждаю актуальность и достоверность регистрационных данных указанного
+            доменного имени в соответствии с Правилами регистрации, пользования и распределения доменных имен в пространстве
+            казахстанского сегмента Интернета.
+
+            ДАННЫЕ ОПЕРАЦИИ:
+            ---------------------------------------------------------------------------
+            * Доменное имя: {domain-name}
+            * Дата создания: {domain-creation-time}
+            * Регистрант (ФИО): {registrant-name}
+            * Организация: {registrant-org}
+            * Страна: {registrant-residencedetails-country}
+            * Тип документа: {registrant-residencedetails-externalidtype}
+            * Номер документа: {registrant-residencedetails-externalidvalue}
+
+            Данный документ предназначен для отправки в Казахстанский центр сетевой информации (KazNIC).
+
+            KazNIC. Все права защищены.""";
+
+    public RegistrantIdentityDocument {
+        domainName = required(domainName, "domain-name").toLowerCase(Locale.ROOT);
+        domainCreationTime = required(domainCreationTime, "domain-creation-time");
+        registrantName = registrantName == null ? "" : registrantName;
+        registrantOrg = registrantOrg == null ? "" : registrantOrg;
+        if (registrantName.isBlank() && registrantOrg.isBlank())
+            throw new IllegalArgumentException("registrant name or org is required");
+        country = required(country, "registrant-residencedetails-country").toUpperCase(Locale.ROOT);
+        externalIdType =
+                required(externalIdType, "registrant-residencedetails-externalidtype")
+                        .toUpperCase(Locale.ROOT);
+        externalIdValue = required(externalIdValue, "registrant-residencedetails-externalidvalue");
+    }
+
+    /**
+     * Builds the document from domain:info and the registrant's contact:info. The creation time is
+     * the crDate text exactly as the server returned it.
+     */
+    public static RegistrantIdentityDocument of(
+            DomainInfoResult domain, ContactInfoResult registrant) {
+        Objects.requireNonNull(domain, "domain");
+        Objects.requireNonNull(registrant, "registrant");
+        if (!domain.registrant().equals(registrant.id()))
+            throw new IllegalArgumentException(
+                    "Contact "
+                            + registrant.id()
+                            + " is not the registrant of "
+                            + domain.name()
+                            + " ("
+                            + domain.registrant()
+                            + ")");
+        ResidenceDetails residence = registrant.residenceDetails();
+        if (residence == null)
+            throw new IllegalArgumentException(
+                    "Registrant " + registrant.id() + " has no residenceDetails");
+        return new RegistrantIdentityDocument(
+                domain.name(),
+                domain.createdAtText(),
+                registrant.name(),
+                registrant.organization(),
+                residence.country(),
+                residence.externalIdType(),
+                residence.externalIdValue());
+    }
+
+    /** The document text with LF line breaks and no final line break. */
+    public String text() {
+        return TEMPLATE.replace("{domain-name}", domainName)
+                .replace("{domain-creation-time}", domainCreationTime)
+                .replace("{registrant-name}", registrantName)
+                .replace("{registrant-org}", registrantOrg)
+                .replace("{registrant-residencedetails-country}", country)
+                .replace("{registrant-residencedetails-externalidtype}", externalIdType)
+                .replace("{registrant-residencedetails-externalidvalue}", externalIdValue);
+    }
+
+    /** UTF-8 bytes without BOM: exactly what has to be signed. */
+    public byte[] bytes() {
+        return text().getBytes(StandardCharsets.UTF_8);
+    }
+
+    private static String required(String value, String name) {
+        if (value == null || value.isBlank())
+            throw new IllegalArgumentException(name + " is required");
+        return value.trim();
+    }
+}

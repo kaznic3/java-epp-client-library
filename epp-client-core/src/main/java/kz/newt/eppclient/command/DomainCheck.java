@@ -14,7 +14,10 @@ public record DomainCheck(ProfileId profileId, List<String> names)
         implements EppCommand<CheckResult> {
     public DomainCheck {
         profileId = profile(profileId);
-        names = identifiers(names, "domain names");
+        names =
+                identifiers(names, "domain names").stream()
+                        .map(v -> DomainNames.normalize(v, "domain name"))
+                        .toList();
     }
 
     public static final class Builder {
