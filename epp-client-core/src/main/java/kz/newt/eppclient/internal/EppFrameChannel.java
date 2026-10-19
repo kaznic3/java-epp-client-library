@@ -2,6 +2,7 @@ package kz.newt.eppclient.internal;
 
 import java.io.DataInputStream;
 import java.io.DataOutputStream;
+import java.io.EOFException;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -37,13 +38,16 @@ final class EppFrameChannel {
     }
 
     String read() throws IOException {
-        int length = input.readInt();
-        if (length < HEADER_LENGTH || length > MAX_FRAME_LENGTH) {
-            throw new IOException("Invalid EPP frame length: " + length);
+        try {
+            int length = input.readInt();
+            if (length < HEADER_LENGTH || length > MAX_FRAME_LENGTH) {
+                throw new IOException("Invalid EPP frame length: " + length);
+            }
+            byte[] payload = new byte[length - HEADER_LENGTH];
+            input.readFully(payload);
+            return new String(payload, StandardCharsets.UTF_8);
+        } catch (EOFException exception) {
+            throw new IOException("EPP connection closed while reading a frame", exception);
         }
-        // The header already gives the exact size: avoid readNBytes' intermediate buffers.
-        byte[] payload = new byte[length - HEADER_LENGTH];
-        input.readFully(payload);
-        return new String(payload, StandardCharsets.UTF_8);
     }
 }

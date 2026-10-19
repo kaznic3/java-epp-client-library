@@ -2,7 +2,6 @@ package kz.newt.eppclient.command;
 
 import static kz.newt.eppclient.command.CommandValidation.optional;
 import static kz.newt.eppclient.command.CommandValidation.profile;
-import static kz.newt.eppclient.command.CommandValidation.required;
 
 import java.util.Objects;
 import kz.newt.eppclient.profile.ProfileId;
@@ -15,10 +14,11 @@ public record ContactTransfer(
     public ContactTransfer {
         profileId = profile(profileId);
         action = Objects.requireNonNull(action, "action");
-        id = required(id, "contact ID");
+        id = CommandValidation.clientIdentifier(id, "contact ID");
         authInfo = optional(authInfo);
-        if (action != TransferAction.QUERY && authInfo.isBlank())
-            throw new IllegalArgumentException("contact transfer requires authInfo");
+        // RFC 5733 3.2.4: authInfo proves authority for op=request.
+        if (action == TransferAction.REQUEST && authInfo.isBlank())
+            throw new IllegalArgumentException("contact transfer request requires authInfo");
     }
 
     @Override

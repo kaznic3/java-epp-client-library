@@ -3,7 +3,6 @@ package kz.newt.eppclient.command;
 import static kz.newt.eppclient.command.CommandValidation.copy;
 import static kz.newt.eppclient.command.CommandValidation.optional;
 import static kz.newt.eppclient.command.CommandValidation.profile;
-import static kz.newt.eppclient.command.CommandValidation.required;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -22,12 +21,13 @@ public record HostUpdate(
         implements EppCommand<EmptyResult> {
     public HostUpdate {
         profileId = profile(profileId);
-        name = required(name, "host name");
+        name = DomainNames.normalize(name, "host name");
         addAddresses = copy(addAddresses);
         removeAddresses = copy(removeAddresses);
-        addStatuses = copy(addStatuses);
-        removeStatuses = copy(removeStatuses);
-        newName = optional(newName);
+        addStatuses = copy(addStatuses).stream().map(StatusCodes::host).toList();
+        removeStatuses = copy(removeStatuses).stream().map(StatusCodes::host).toList();
+        newName =
+                optional(newName).isEmpty() ? "" : DomainNames.normalize(newName, "new host name");
         if (addAddresses.isEmpty()
                 && removeAddresses.isEmpty()
                 && addStatuses.isEmpty()
@@ -64,12 +64,12 @@ public record HostUpdate(
         }
 
         public Builder addStatus(String value) {
-            addStatuses.add(required(value, "status"));
+            addStatuses.add(StatusCodes.host(value));
             return this;
         }
 
         public Builder removeStatus(String value) {
-            removeStatuses.add(required(value, "status"));
+            removeStatuses.add(StatusCodes.host(value));
             return this;
         }
 

@@ -10,6 +10,11 @@ import java.util.List;
 import kz.newt.eppclient.profile.ProfileId;
 import kz.newt.eppclient.response.CreatedResult;
 
+/**
+ * RFC 5731 domain:create. Name servers are host objects ({@code domain:hostObj}); the period unit
+ * is {@code y} or {@code m} with a value of 1..99. Extensions such as secDNS or registry data are
+ * attached with {@link Builder#extension(CommandExtension)}.
+ */
 @EppOperation("domain:create")
 public record DomainCreate(
         ProfileId profileId,
@@ -18,17 +23,41 @@ public record DomainCreate(
         List<String> nameservers,
         String registrant,
         List<ContactReference> contacts,
-        String authInfo)
+        String authInfo,
+        String periodUnit,
+        List<CommandExtension> extensions)
         implements EppCommand<CreatedResult> {
     public DomainCreate {
         profileId = profile(profileId);
-        name = required(name, "domain name");
-        if (years != null && years < 1)
-            throw new IllegalArgumentException("years must be positive");
-        nameservers = copy(nameservers);
+        name = DomainNames.normalize(name, "domain name");
+        periodUnit = periodUnit == null || periodUnit.isBlank() ? "y" : periodUnit.trim();
+        if (!periodUnit.equals("y") && !periodUnit.equals("m"))
+            throw new IllegalArgumentException("period unit must be y or m");
+        if (years != null && (years < 1 || years > 99))
+            throw new IllegalArgumentException("period must be 1..99 (RFC 5731 pLimitType)");
+        nameservers =
+                copy(nameservers).stream()
+                        .map(value -> DomainNames.normalize(value, "nameserver"))
+                        .toList();
+        if (nameservers.size() != nameservers.stream().distinct().count())
+            throw new IllegalArgumentException("Duplicate nameserver");
         contacts = copy(contacts);
         registrant = optional(registrant);
+        if (!registrant.isEmpty())
+            registrant = CommandValidation.clientIdentifier(registrant, "registrant");
         authInfo = required(authInfo, "authInfo");
+        extensions = CommandValidation.extensions(extensions);
+    }
+
+    public DomainCreate(
+            ProfileId profileId,
+            String name,
+            Integer years,
+            List<String> nameservers,
+            String registrant,
+            List<ContactReference> contacts,
+            String authInfo) {
+        this(profileId, name, years, nameservers, registrant, contacts, authInfo, "y", List.of());
     }
 
     @Override
@@ -39,9 +68,11 @@ public record DomainCreate(
     public static final class Builder {
         private final ProfileId profileId;
         private String name, registrant, authInfo;
+        private String periodUnit = "y";
         private Integer years;
         private final List<String> nameservers = new ArrayList<>();
         private final List<ContactReference> contacts = new ArrayList<>();
+        private final List<CommandExtension> extensions = new ArrayList<>();
 
         public Builder(ProfileId profileId) {
             this.profileId = profile(profileId);
@@ -54,6 +85,13 @@ public record DomainCreate(
 
         public Builder years(int value) {
             years = value;
+            periodUnit = "y";
+            return this;
+        }
+
+        public Builder months(int value) {
+            years = value;
+            periodUnit = "m";
             return this;
         }
 
@@ -77,9 +115,22 @@ public record DomainCreate(
             return this;
         }
 
+        public Builder extension(CommandExtension value) {
+            extensions.add(java.util.Objects.requireNonNull(value, "extension"));
+            return this;
+        }
+
         public DomainCreate build() {
             return new DomainCreate(
-                    profileId, name, years, nameservers, registrant, contacts, authInfo);
+                    profileId,
+                    name,
+                    years,
+                    nameservers,
+                    registrant,
+                    contacts,
+                    authInfo,
+                    periodUnit,
+                    extensions);
         }
     }
 }

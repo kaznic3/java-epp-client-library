@@ -2,7 +2,6 @@ package kz.newt.eppclient.command;
 
 import static kz.newt.eppclient.command.CommandValidation.copy;
 import static kz.newt.eppclient.command.CommandValidation.profile;
-import static kz.newt.eppclient.command.CommandValidation.required;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -10,6 +9,10 @@ import java.util.Objects;
 import kz.newt.eppclient.profile.ProfileId;
 import kz.newt.eppclient.response.EmptyResult;
 
+/**
+ * RFC 5733 contact:update. A null voice, fax, email or authInfo is left unchanged; an empty fax
+ * clears it ({@code <contact:fax/>}), an empty authInfo sends {@code <contact:null/>}.
+ */
 @EppOperation("contact:update")
 public record ContactUpdate(
         ProfileId profileId,
@@ -20,22 +23,43 @@ public record ContactUpdate(
         String voice,
         String fax,
         String email,
-        String authInfo)
+        String authInfo,
+        Disclose disclose,
+        List<CommandExtension> extensions)
         implements EppCommand<EmptyResult> {
     public ContactUpdate {
         profileId = profile(profileId);
-        id = required(id, "contact ID");
-        addStatuses = copy(addStatuses);
-        removeStatuses = copy(removeStatuses);
+        id = CommandValidation.clientIdentifier(id, "contact ID");
+        addStatuses = copy(addStatuses).stream().map(StatusCodes::contact).toList();
+        removeStatuses = copy(removeStatuses).stream().map(StatusCodes::contact).toList();
         postalInfo = copy(postalInfo);
+        if (postalInfo.size() > 2
+                || postalInfo.stream().map(PostalInfo::type).distinct().count()
+                        != postalInfo.size())
+            throw new IllegalArgumentException("At most one int and one loc postalInfo");
+        voice = voice == null ? null : CommandValidation.phone(voice, "voice");
+        fax = fax == null ? null : CommandValidation.phone(fax, "fax");
+        email = email == null ? null : CommandValidation.email(email);
+        extensions = CommandValidation.extensions(extensions);
         if (addStatuses.isEmpty()
                 && removeStatuses.isEmpty()
                 && postalInfo.isEmpty()
                 && voice == null
                 && fax == null
                 && email == null
-                && authInfo == null)
+                && authInfo == null
+                && disclose == null
+                && extensions.isEmpty())
             throw new IllegalArgumentException("contact:update has no changes");
+    }
+
+    /** Value of the residence details extension, or null when it is not changed. */
+    public ResidenceDetails residenceDetails() {
+        return extensions.stream()
+                .filter(ResidenceDetails.class::isInstance)
+                .map(ResidenceDetails.class::cast)
+                .findFirst()
+                .orElse(null);
     }
 
     @Override
@@ -46,9 +70,11 @@ public record ContactUpdate(
     public static final class Builder {
         private final ProfileId profileId;
         private String id, voice, fax, email, authInfo;
+        private Disclose disclose;
         private final List<PostalInfo> postalInfo = new ArrayList<>();
         private final List<String> addStatuses = new ArrayList<>(),
                 removeStatuses = new ArrayList<>();
+        private final List<CommandExtension> extensions = new ArrayList<>();
 
         public Builder(ProfileId profileId) {
             this.profileId = profile(profileId);
@@ -60,12 +86,12 @@ public record ContactUpdate(
         }
 
         public Builder addStatus(String value) {
-            addStatuses.add(required(value, "status"));
+            addStatuses.add(StatusCodes.contact(value));
             return this;
         }
 
         public Builder removeStatus(String value) {
-            removeStatuses.add(required(value, "status"));
+            removeStatuses.add(StatusCodes.contact(value));
             return this;
         }
 
@@ -94,6 +120,20 @@ public record ContactUpdate(
             return this;
         }
 
+        public Builder disclose(Disclose value) {
+            disclose = value;
+            return this;
+        }
+
+        public Builder residenceDetails(ResidenceDetails value) {
+            return extension(value);
+        }
+
+        public Builder extension(CommandExtension value) {
+            extensions.add(Objects.requireNonNull(value, "extension"));
+            return this;
+        }
+
         public ContactUpdate build() {
             return new ContactUpdate(
                     profileId,
@@ -104,7 +144,9 @@ public record ContactUpdate(
                     voice,
                     fax,
                     email,
-                    authInfo);
+                    authInfo,
+                    disclose,
+                    extensions);
         }
     }
 }

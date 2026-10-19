@@ -1,7 +1,6 @@
 package kz.newt.eppclient.command;
 
 import static kz.newt.eppclient.command.CommandValidation.profile;
-import static kz.newt.eppclient.command.CommandValidation.required;
 
 import kz.newt.eppclient.profile.ProfileId;
 import kz.newt.eppclient.response.EmptyResult;
@@ -10,7 +9,7 @@ import kz.newt.eppclient.response.EmptyResult;
 public record HostDelete(ProfileId profileId, String name) implements EppCommand<EmptyResult> {
     public HostDelete {
         profileId = profile(profileId);
-        name = required(name, "host name");
+        name = DomainNames.normalize(name, "host name");
     }
 
     public static final class Builder {

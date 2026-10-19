@@ -7,7 +7,7 @@ import jakarta.xml.bind.annotation.XmlElement;
 import jakarta.xml.bind.annotation.XmlRootElement;
 import jakarta.xml.bind.annotation.XmlType;
 
-/** Handwritten JAXB model for the KazNIC contact-ext residence details. */
+/** Handwritten JAXB model for the KazNIC contact-ext-1.0 residence details. */
 public final class ContactExtensionWire {
     public static final String NAMESPACE = "urn:kaznic:params:xml:ns:contact-ext-1.0";
 
@@ -15,7 +15,16 @@ public final class ContactExtensionWire {
 
     @XmlRootElement(name = "create", namespace = NAMESPACE)
     @XmlAccessorType(XmlAccessType.FIELD)
+    @XmlType(name = "contactExtCreate", namespace = NAMESPACE)
     public static final class Create {
+        @XmlElement(namespace = NAMESPACE)
+        public Residence residenceDetails;
+    }
+
+    @XmlRootElement(name = "update", namespace = NAMESPACE)
+    @XmlAccessorType(XmlAccessType.FIELD)
+    @XmlType(name = "contactExtUpdate", namespace = NAMESPACE)
+    public static final class Update {
         @XmlElement(namespace = NAMESPACE)
         public Residence residenceDetails;
     }
@@ -29,6 +38,10 @@ public final class ContactExtensionWire {
     }
 
     @XmlAccessorType(XmlAccessType.FIELD)
+    @XmlType(
+            name = "contactExtResidence",
+            namespace = NAMESPACE,
+            propOrder = {"externalIdType", "externalIdValue"})
     public static final class Residence {
         @XmlAttribute public String country;
 

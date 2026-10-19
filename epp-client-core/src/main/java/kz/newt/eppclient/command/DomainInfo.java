@@ -1,6 +1,5 @@
 package kz.newt.eppclient.command;
 
-import java.net.IDN;
 import java.util.Locale;
 import kz.newt.eppclient.profile.ProfileId;
 import kz.newt.eppclient.response.DomainInfoResult;
@@ -40,17 +39,7 @@ public record DomainInfo(ProfileId profileId, String name, Hosts hosts, String a
     }
 
     private static String domainName(String value) {
-        String trimmed = ContactCreate.required(value, "domain name");
-        String ascii;
-        try {
-            ascii = IDN.toASCII(trimmed).toLowerCase(Locale.ROOT);
-        } catch (IllegalArgumentException exception) {
-            throw new IllegalArgumentException("Invalid domain name: " + trimmed, exception);
-        }
-        if (ascii.length() > 253 || ascii.indexOf('.') < 1 || ascii.endsWith(".")) {
-            throw new IllegalArgumentException("Invalid domain name: " + trimmed);
-        }
-        return ascii;
+        return DomainNames.normalize(value, "domain name");
     }
 
     public static final class Builder {

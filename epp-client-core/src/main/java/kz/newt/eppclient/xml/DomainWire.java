@@ -386,6 +386,43 @@ public final class DomainWire {
         public String expiresAt;
     }
 
+    /** RFC 5731 3.3 pending action notification, delivered through the poll queue. */
+    @XmlRootElement(name = "panData", namespace = DOMAIN)
+    @XmlAccessorType(XmlAccessType.FIELD)
+    @XmlType(
+            name = "domainPendingActionData",
+            namespace = DOMAIN,
+            propOrder = {"name", "transaction", "date"})
+    public static final class PanData {
+        @XmlElement(name = "name", namespace = DOMAIN)
+        public PanName name;
+
+        @XmlElement(name = "paTRID", namespace = DOMAIN)
+        public PanTransaction transaction;
+
+        @XmlElement(name = "paDate", namespace = DOMAIN)
+        public String date;
+    }
+
+    @XmlAccessorType(XmlAccessType.FIELD)
+    @XmlType(name = "domainPanName", namespace = DOMAIN)
+    public static final class PanName {
+        @XmlAttribute(name = "paResult")
+        public String result;
+
+        @XmlValue public String value;
+    }
+
+    @XmlAccessorType(XmlAccessType.FIELD)
+    @XmlType(name = "domainPanTransaction", namespace = DOMAIN)
+    public static final class PanTransaction {
+        @XmlElement(namespace = EppWire.EPP)
+        public String clTRID;
+
+        @XmlElement(namespace = EppWire.EPP)
+        public String svTRID;
+    }
+
     static List<Class<?>> types() {
         return List.of(
                 InfoRequest.class,
@@ -399,6 +436,7 @@ public final class DomainWire {
                 TransferRequest.class,
                 CreateData.class,
                 RenewData.class,
-                TransferData.class);
+                TransferData.class,
+                PanData.class);
     }
 }

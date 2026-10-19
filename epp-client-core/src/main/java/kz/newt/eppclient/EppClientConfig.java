@@ -10,6 +10,7 @@ public final class EppClientConfig {
     private final String host;
     private final int port;
     private final boolean tls;
+    private final boolean allowPlaintextForOte;
     private final Duration connectTimeout;
     private final Duration readTimeout;
     private final String login;
@@ -23,6 +24,11 @@ public final class EppClientConfig {
             throw new IllegalArgumentException("Invalid port");
         port = builder.port;
         tls = builder.tls;
+        allowPlaintextForOte = builder.allowPlaintextForOte;
+        if (!tls && !allowPlaintextForOte)
+            throw new IllegalArgumentException(
+                    "Plaintext EPP is disabled; OT&E requires explicit allowPlaintextForOte=true"
+                            + " (server.allowPlaintextForOte in the console configuration)");
         connectTimeout = positive(builder.connectTimeout, "connectTimeout");
         readTimeout = positive(builder.readTimeout, "readTimeout");
         login = builder.login == null ? "" : builder.login;
@@ -45,6 +51,11 @@ public final class EppClientConfig {
 
     public boolean tls() {
         return tls;
+    }
+
+    /** Explicit exception for an OT&E endpoint that does not support TLS. */
+    public boolean allowPlaintextForOte() {
+        return allowPlaintextForOte;
     }
 
     public Duration connectTimeout() {
@@ -89,6 +100,7 @@ public final class EppClientConfig {
         private String host;
         private int port = 700;
         private boolean tls = true;
+        private boolean allowPlaintextForOte;
         private Duration connectTimeout = Duration.ofSeconds(10);
         private Duration readTimeout = Duration.ofSeconds(30);
         private String login = "";
@@ -110,6 +122,12 @@ public final class EppClientConfig {
 
         public Builder tls(boolean value) {
             tls = value;
+            return this;
+        }
+
+        /** Sends credentials and EPP data without encryption; only for a known OT&E endpoint. */
+        public Builder allowPlaintextForOte(boolean value) {
+            allowPlaintextForOte = value;
             return this;
         }
 
@@ -154,6 +172,8 @@ public final class EppClientConfig {
             String trustStoreType,
             boolean verifyHostname) {
         public TlsConfig {
+            if (!verifyHostname)
+                throw new IllegalArgumentException("tls.verifyHostname must be true");
             keyStorePassword = keyStorePassword == null ? "" : keyStorePassword;
             keyStoreType = keyStoreType == null || keyStoreType.isBlank() ? "PKCS12" : keyStoreType;
             trustStorePassword = trustStorePassword == null ? "" : trustStorePassword;

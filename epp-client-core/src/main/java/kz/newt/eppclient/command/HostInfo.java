@@ -1,7 +1,6 @@
 package kz.newt.eppclient.command;
 
 import static kz.newt.eppclient.command.CommandValidation.profile;
-import static kz.newt.eppclient.command.CommandValidation.required;
 
 import kz.newt.eppclient.profile.ProfileId;
 import kz.newt.eppclient.response.HostInfoResult;
@@ -10,7 +9,7 @@ import kz.newt.eppclient.response.HostInfoResult;
 public record HostInfo(ProfileId profileId, String name) implements EppCommand<HostInfoResult> {
     public HostInfo {
         profileId = profile(profileId);
-        name = required(name, "host name");
+        name = DomainNames.normalize(name, "host name");
     }
 
     public static final class Builder {

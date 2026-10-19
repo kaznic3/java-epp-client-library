@@ -2,7 +2,6 @@ package kz.newt.eppclient.command;
 
 import static kz.newt.eppclient.command.CommandValidation.optional;
 import static kz.newt.eppclient.command.CommandValidation.profile;
-import static kz.newt.eppclient.command.CommandValidation.required;
 
 import java.util.Objects;
 import kz.newt.eppclient.profile.ProfileId;
@@ -15,13 +14,14 @@ public record DomainTransfer(
     public DomainTransfer {
         profileId = profile(profileId);
         action = Objects.requireNonNull(action, "action");
-        name = required(name, "domain name");
+        name = DomainNames.normalize(name, "domain name");
         authInfo = optional(authInfo);
-        if (action != TransferAction.QUERY && authInfo.isBlank())
-            throw new IllegalArgumentException("domain transfer requires authInfo");
-        if (years != null && (years < 1 || action != TransferAction.REQUEST))
+        // RFC 5731 3.2.4: the gaining registrar proves authority with authInfo on op=request.
+        if (action == TransferAction.REQUEST && authInfo.isBlank())
+            throw new IllegalArgumentException("domain transfer request requires authInfo");
+        if (years != null && (years < 1 || years > 99 || action != TransferAction.REQUEST))
             throw new IllegalArgumentException(
-                    "years must be positive and require a transfer request");
+                    "years must be 1..99 and require a transfer request");
     }
 
     @Override

@@ -2,7 +2,6 @@ package kz.newt.eppclient.command;
 
 import static kz.newt.eppclient.command.CommandValidation.copy;
 import static kz.newt.eppclient.command.CommandValidation.profile;
-import static kz.newt.eppclient.command.CommandValidation.required;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -14,7 +13,7 @@ public record HostCreate(ProfileId profileId, String name, List<HostAddress> add
         implements EppCommand<CreatedResult> {
     public HostCreate {
         profileId = profile(profileId);
-        name = required(name, "host name");
+        name = DomainNames.normalize(name, "host name");
         addresses = copy(addresses);
     }
 

@@ -75,10 +75,20 @@ public final class EppClient implements AutoCloseable {
     }
 
     public EppReply<Void> login() throws IOException {
+        return login(null);
+    }
+
+    /**
+     * RFC 5730 2.9.1.1 login; {@code null} keeps the password, otherwise {@code newPassword} is
+     * sent as {@code <newPW>}. After success the caller must use the new password for future
+     * sessions.
+     */
+    public EppReply<Void> login(String newPassword) throws IOException {
         requireState(State.CONNECTED);
         if (config.login().isBlank() || config.password().isBlank()) {
             throw new IllegalStateException("Login and password are required");
         }
+        if (newPassword != null) validateNewPassword(newPassword, config.password());
         var objectUris =
                 profile.loginObjectUris(greeting).stream()
                         .filter(greeting.objectUris()::contains)
@@ -92,6 +102,7 @@ public final class EppClient implements AutoCloseable {
                 SessionXml.login(
                         config.login(),
                         config.password(),
+                        newPassword,
                         objectUris,
                         profile.loginExtensionUris(greeting).stream()
                                 .filter(greeting.extensionUris()::contains)
@@ -108,6 +119,18 @@ public final class EppClient implements AutoCloseable {
     public EppGreeting hello() throws IOException {
         requireOpen();
         return exchange(profile.helloRequest(), GreetingParser::parse);
+    }
+
+    /** Checks a password change before the application closes its existing session. */
+    public static void validateNewPassword(String newPassword, String currentPassword) {
+        if (newPassword == null
+                || newPassword.isBlank()
+                || newPassword.length() < 6
+                || newPassword.length() > 16)
+            throw new IllegalArgumentException(
+                    "New password must be 6..16 characters (RFC 5730 pwType)");
+        if (newPassword.equals(currentPassword))
+            throw new IllegalArgumentException("New password equals the current one");
     }
 
     public <R> EppReply<R> execute(EppCommand<R> command) throws IOException {
@@ -164,6 +187,7 @@ public final class EppClient implements AutoCloseable {
         if (command instanceof ContactCreate create) {
             commands().contactRules().validate(create.residenceDetails());
         }
+        commands().validate(command);
     }
 
     public EppReply<Void> logout() throws IOException {
@@ -190,7 +214,7 @@ public final class EppClient implements AutoCloseable {
     }
 
     private <T> EppReply<T> accept(EppReply<T> reply) throws IOException {
-        if (reply.result().endsSession()) close();
+        if (reply.endsSession()) close();
         return reply;
     }
 

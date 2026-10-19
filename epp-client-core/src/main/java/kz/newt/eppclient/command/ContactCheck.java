@@ -14,7 +14,10 @@ public record ContactCheck(ProfileId profileId, List<String> ids)
         implements EppCommand<CheckResult> {
     public ContactCheck {
         profileId = profile(profileId);
-        ids = identifiers(ids, "contact IDs");
+        ids =
+                identifiers(ids, "contact IDs").stream()
+                        .map(v -> CommandValidation.clientIdentifier(v, "contact ID"))
+                        .toList();
     }
 
     public static final class Builder {

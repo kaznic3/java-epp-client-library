@@ -2,7 +2,7 @@ package kz.newt.eppclient;
 
 import java.util.List;
 
-/** One primary EPP result code, its server text and the elements the server rejected. */
+/** One EPP result code, its server text and the elements the server rejected. */
 public record EppResult(int code, String message, List<EppExtendedError> details) {
     public EppResult {
         message = message == null ? "" : message;

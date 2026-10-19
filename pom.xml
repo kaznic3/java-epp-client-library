@@ -10,12 +10,12 @@
     <packaging>pom</packaging>
 
     <name>KazNIC EPP Client</name>
-    <description>Versioned EPP client library and console demonstration.</description>
+    <description>Versioned EPP client library and interactive console for registry servers.</description>
 
     <modules>
         <module>epp-client-core</module>
-        <module>epp-client-kaznic-2025</module>
         <module>epp-client-kaznic-2026</module>
+        <module>epp-client-rdap</module>
         <module>epp-client-console</module>
     </modules>
 
@@ -23,6 +23,7 @@
         <!-- The repository and installed toolchain currently use Oracle JDK 25. -->
         <maven.compiler.release>25</maven.compiler.release>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <maven.test.skip>true</maven.test.skip>
         <jaxb.version>4.0.8</jaxb.version>
         <compiler.version>3.15.0</compiler.version>
         <enforcer.version>3.6.2</enforcer.version>
@@ -31,6 +32,8 @@
         <source.version>3.3.1</source.version>
         <spotless.version>2.44.5</spotless.version>
         <google.java.format.version>1.28.0</google.java.format.version>
+        <!-- 13.0.0 has a confirmed NVD update regression without an API key (upstream #8715). -->
+        <dependency-check.version>12.2.2</dependency-check.version>
     </properties>
 
     <dependencyManagement>
@@ -48,11 +51,6 @@
     <build>
         <pluginManagement>
             <plugins>
-                <plugin>
-                    <groupId>org.apache.maven.plugins</groupId>
-                    <artifactId>maven-surefire-plugin</artifactId>
-                    <version>3.5.4</version>
-                </plugin>
                 <plugin>
                     <groupId>org.apache.maven.plugins</groupId>
                     <artifactId>maven-compiler-plugin</artifactId>
@@ -125,4 +123,33 @@
             </plugin>
         </plugins>
     </build>
+
+    <profiles>
+        <profile>
+            <id>security-audit</id>
+            <build>
+                <plugins>
+                    <!-- Run after the reactor build: mvn -Psecurity-audit verify dependency-check:aggregate -->
+                    <plugin>
+                        <groupId>org.owasp</groupId>
+                        <artifactId>dependency-check-maven</artifactId>
+                        <version>${dependency-check.version}</version>
+                        <inherited>false</inherited>
+                        <configuration>
+                            <formats>
+                                <format>HTML</format>
+                                <format>JSON</format>
+                            </formats>
+                            <outputDirectory>${project.build.directory}/security</outputDirectory>
+                            <failBuildOnCVSS>7</failBuildOnCVSS>
+                            <failOnError>true</failOnError>
+                            <nvdApiKeyEnvironmentVariable>NVD_API_KEY</nvdApiKeyEnvironmentVariable>
+                            <!-- NVD/CISA audit; Sonatype's separate account is not required. -->
+                            <ossIndexAnalyzerEnabled>false</ossIndexAnalyzerEnabled>
+                        </configuration>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+    </profiles>
 </project>

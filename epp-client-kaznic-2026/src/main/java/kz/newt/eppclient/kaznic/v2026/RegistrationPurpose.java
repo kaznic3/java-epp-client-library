@@ -1,0 +1,15 @@
+package kz.newt.eppclient.kaznic.v2026;
+
+import kz.newt.eppclient.command.CommandExtension;
+
+/**
+ * kz-law-ext registration-purpose for domain:create and domain:update: the intended use of the
+ * domain required by the Rules of registration of domain names in the Kazakhstan segment.
+ */
+public record RegistrationPurpose(String text) implements CommandExtension {
+    public RegistrationPurpose {
+        if (text == null || text.isBlank())
+            throw new IllegalArgumentException("registration-purpose must not be blank");
+        text = text.trim().replaceAll("\\s+", " ");
+    }
+}

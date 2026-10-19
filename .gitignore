@@ -1,0 +1,28 @@
+# Local connection settings and credentials. Keep the distributable example.
+private-input/
+*.properties
+!config/epp-client.example.properties
+.env
+.env.*
+
+# Key material, detached signatures and generated identity documents.
+*.key
+*.pem
+*.der
+*.p12
+*.pfx
+*.jks
+*.keystore
+*.p7s
+*.p7m
+*.cms
+*.sig
+*-identity.txt
+
+# Build output and local diagnostics.
+target/
+*.class
+*.log
+hs_err_pid*
+.idea/
+nbproject/private/

@@ -14,7 +14,7 @@ public record ProfilePreference(ProfileId pinned) {
     public static ProfilePreference parse(String value) {
         if (value == null || value.isBlank() || "auto".equalsIgnoreCase(value.trim())) {
             throw new IllegalArgumentException(
-                    "server.profile is required: use v1, v2, or an exact ID such as kaznic:2026");
+                    "server.profile is required: use v1 or an exact ID such as kaznic:2026");
         }
         String requested = value.trim();
         if (requested.matches("(?i)v[1-9][0-9]*")) {

@@ -4,9 +4,17 @@ import java.util.Set;
 import org.w3c.dom.Document;
 import org.w3c.dom.Node;
 
-/** Removes credentials and object authInfo from diagnostic XML. */
+/** Removes credentials, identity identifiers and signatures from diagnostic XML. */
 public final class XmlRedactor {
-    private static final Set<String> SECRET_ELEMENTS = Set.of("clPW", "pw", "password");
+    private static final Set<String> SECRET_ELEMENTS =
+            Set.of(
+                    "clPW",
+                    "pw",
+                    "newPW",
+                    "password",
+                    "externalIdValue",
+                    "signatureValue",
+                    "signatureHash");
 
     private XmlRedactor() {}
 

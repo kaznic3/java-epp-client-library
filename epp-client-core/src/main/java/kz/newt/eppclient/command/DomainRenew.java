@@ -1,7 +1,6 @@
 package kz.newt.eppclient.command;
 
 import static kz.newt.eppclient.command.CommandValidation.profile;
-import static kz.newt.eppclient.command.CommandValidation.required;
 
 import java.time.LocalDate;
 import java.util.Objects;
@@ -14,10 +13,10 @@ public record DomainRenew(
         implements EppCommand<DomainRenewResult> {
     public DomainRenew {
         profileId = profile(profileId);
-        name = required(name, "domain name");
+        name = DomainNames.normalize(name, "domain name");
         currentExpiration = Objects.requireNonNull(currentExpiration, "currentExpiration");
-        if (years != null && years < 1)
-            throw new IllegalArgumentException("years must be positive");
+        if (years != null && (years < 1 || years > 99))
+            throw new IllegalArgumentException("years must be 1..99 (RFC 5731 pLimitType)");
     }
 
     public static final class Builder {

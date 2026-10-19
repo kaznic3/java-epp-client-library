@@ -5,6 +5,13 @@ import java.util.List;
 import kz.newt.eppclient.profile.ProfileId;
 import kz.newt.eppclient.response.ContactCreateResult;
 
+/**
+ * RFC 5733 contact:create. The {@code int} postal data comes from the flat builder fields; an
+ * optional {@code loc} form can be added with {@link Builder#localPostalInfo(PostalInfo)}. RFC 5733
+ * requires {@code name}; registries that classify legal entities by {@code org} (KazNIC) may accept
+ * an organization without a personal name, so this class demands at least one of the two and leaves
+ * the stricter rule to the profile's validation.
+ */
 @EppOperation("contact:create")
 public final class ContactCreate implements EppCommand<ContactCreateResult> {
     private final ProfileId profileId;
@@ -16,30 +23,47 @@ public final class ContactCreate implements EppCommand<ContactCreateResult> {
     private final String province;
     private final String postalCode;
     private final String country;
+    private final PostalInfo localPostalInfo;
     private final String voice;
     private final String fax;
     private final String email;
     private final String authInfo;
+    private final Disclose disclose;
     private final ResidenceDetails residenceDetails;
+    private final List<CommandExtension> extensions;
 
     private ContactCreate(Builder builder) {
         profileId = builder.profileId;
-        id = required(builder.id, "contact id");
-        name = required(builder.name, "name");
-        organization = optional(builder.organization);
-        streets = List.copyOf(builder.streets);
-        if (streets.isEmpty() || streets.size() > 3)
-            throw new IllegalArgumentException("One to three streets are required");
-        city = required(builder.city, "city");
-        province = optional(builder.province);
-        postalCode = required(builder.postalCode, "postalCode");
-        country = country(builder.country);
-        voice = optional(builder.voice);
-        fax = optional(builder.fax);
-        email = required(builder.email, "email");
+        id = CommandValidation.clientIdentifier(builder.id, "contact id");
+        name = CommandValidation.postalLine(builder.name, "name");
+        organization = CommandValidation.postalLine(builder.organization, "org");
+        if (name.isEmpty() && organization.isEmpty())
+            throw new IllegalArgumentException("name or org is required");
+        streets =
+                builder.streets.stream()
+                        .map(value -> CommandValidation.postalLine(value, "street"))
+                        .toList();
+        if (streets.size() > 3)
+            throw new IllegalArgumentException("At most three streets are allowed");
+        city = required(CommandValidation.postalLine(builder.city, "city"), "city");
+        province = CommandValidation.postalLine(builder.province, "sp");
+        postalCode = CommandValidation.postalCode(builder.postalCode);
+        country = CommandValidation.country(builder.country, "country");
+        localPostalInfo = builder.localPostalInfo;
+        if (localPostalInfo != null) {
+            if (!"loc".equals(localPostalInfo.type()))
+                throw new IllegalArgumentException("Additional postalInfo must have type loc");
+            if (!localPostalInfo.hasAddress())
+                throw new IllegalArgumentException("loc postalInfo requires an address");
+        }
+        voice = CommandValidation.phone(builder.voice, "voice");
+        fax = CommandValidation.phone(builder.fax, "fax");
+        email = CommandValidation.email(builder.email);
         required(builder.authInfo, "authInfo");
         authInfo = builder.authInfo;
+        disclose = builder.disclose;
         residenceDetails = builder.residenceDetails;
+        extensions = CommandValidation.extensions(builder.extensions);
         builder.rules.validate(residenceDetails);
     }
 
@@ -51,6 +75,7 @@ public final class ContactCreate implements EppCommand<ContactCreateResult> {
         return id;
     }
 
+    /** Personal name of the int postalInfo; empty when only an organization was given. */
     public String name() {
         return name;
     }
@@ -79,6 +104,11 @@ public final class ContactCreate implements EppCommand<ContactCreateResult> {
         return country;
     }
 
+    /** Optional localized ({@code loc}) postal data; null when not provided. */
+    public PostalInfo localPostalInfo() {
+        return localPostalInfo;
+    }
+
     public String voice() {
         return voice;
     }
@@ -95,8 +125,22 @@ public final class ContactCreate implements EppCommand<ContactCreateResult> {
         return authInfo;
     }
 
+    /** Null when the server default disclosure policy applies. */
+    public Disclose disclose() {
+        return disclose;
+    }
+
     public ResidenceDetails residenceDetails() {
         return residenceDetails;
+    }
+
+    public List<CommandExtension> extensions() {
+        return extensions;
+    }
+
+    @Override
+    public String toString() {
+        return "ContactCreate[profileId=" + profileId + ", id=" + id + ", authInfo=***]";
     }
 
     public static final class Builder {
@@ -110,11 +154,14 @@ public final class ContactCreate implements EppCommand<ContactCreateResult> {
         private String province;
         private String postalCode;
         private String country;
+        private PostalInfo localPostalInfo;
         private String voice;
         private String fax;
         private String email;
         private String authInfo;
+        private Disclose disclose;
         private ResidenceDetails residenceDetails;
+        private final List<CommandExtension> extensions = new ArrayList<>();
 
         public Builder(ProfileId profileId, ContactRules rules) {
             this.profileId = java.util.Objects.requireNonNull(profileId, "profileId");
@@ -161,6 +208,11 @@ public final class ContactCreate implements EppCommand<ContactCreateResult> {
             return this;
         }
 
+        public Builder localPostalInfo(PostalInfo value) {
+            localPostalInfo = value;
+            return this;
+        }
+
         public Builder voice(String value) {
             voice = value;
             return this;
@@ -181,8 +233,18 @@ public final class ContactCreate implements EppCommand<ContactCreateResult> {
             return this;
         }
 
+        public Builder disclose(Disclose value) {
+            disclose = value;
+            return this;
+        }
+
         public Builder residenceDetails(ResidenceDetails value) {
             residenceDetails = value;
+            return this;
+        }
+
+        public Builder extension(CommandExtension value) {
+            extensions.add(java.util.Objects.requireNonNull(value, "extension"));
             return this;
         }
 
@@ -192,19 +254,6 @@ public final class ContactCreate implements EppCommand<ContactCreateResult> {
     }
 
     static String required(String value, String name) {
-        if (value == null || value.isBlank())
-            throw new IllegalArgumentException(name + " is required");
-        return value.trim();
-    }
-
-    private static String optional(String value) {
-        return value == null ? "" : value.trim();
-    }
-
-    private static String country(String value) {
-        String result = required(value, "country").toUpperCase(java.util.Locale.ROOT);
-        if (!result.matches("[A-Z]{2}"))
-            throw new IllegalArgumentException("Country must be ISO-2");
-        return result;
+        return CommandValidation.required(value, name);
     }
 }

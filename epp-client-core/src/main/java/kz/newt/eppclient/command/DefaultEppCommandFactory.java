@@ -70,6 +70,13 @@ public final class DefaultEppCommandFactory implements EppCommandFactory {
         return OPERATIONS;
     }
 
+    /** RFC 5733 2.4: every postalInfo carries a personal or role name. */
+    @Override
+    public void validate(EppCommand<?> command) {
+        if (command instanceof ContactCreate create && create.name().isEmpty())
+            throw new IllegalArgumentException("contact name is required (RFC 5733 postalInfo)");
+    }
+
     @Override
     public DomainInfo.Builder domainInfo() {
         return new DomainInfo.Builder(profileId);
