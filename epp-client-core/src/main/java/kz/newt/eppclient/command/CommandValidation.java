@@ -64,9 +64,10 @@ final class CommandValidation {
     /** RFC 5733 contact:e164StringType {@code +CC.NUMBER}, at most 17 characters. */
     static String phone(String value, String name) {
         String result = optional(value);
-        if (!result.isEmpty() && !result.matches("\\+[0-9]{1,3}\\.[0-9]{1,14}")) {
+        if (!result.isEmpty()
+                && (result.length() > 17 || !result.matches("\\+[0-9]{1,3}\\.[0-9]{1,14}"))) {
             throw new IllegalArgumentException(
-                    name + " must have E.164 form +CC.NUMBER, for example +7.7012345678");
+                    name + " must have E.164 form +CC.NUMBER and at most 17 characters");
         }
         return result;
     }

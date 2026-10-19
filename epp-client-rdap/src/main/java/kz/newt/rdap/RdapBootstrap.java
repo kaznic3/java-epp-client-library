@@ -8,7 +8,7 @@ import java.util.Map;
 
 /**
  * RFC 7484 bootstrap registry for domain names ({@code dns.json} published by IANA). The longest
- * matching label suffix wins; https URLs are preferred over http (RFC 7484 section 3).
+ * matching label suffix wins. Only HTTPS services are eligible under the client's security policy.
  */
 public final class RdapBootstrap {
     public static final URI IANA_DNS = URI.create("https://data.iana.org/rdap/dns.json");
@@ -34,15 +34,13 @@ public final class RdapBootstrap {
                             .toList();
             List<URI> urls = new ArrayList<>();
             for (Object url : Json.array(pair.get(1))) {
-                String text = Json.string(url);
-                urls.add(URI.create(text.endsWith("/") ? text : text + "/"));
+                try {
+                    urls.add(RdapClient.serviceBase(URI.create(Json.string(url))));
+                } catch (IllegalArgumentException exception) {
+                    // Ignore an insecure or malformed endpoint; never fall back to plaintext.
+                }
             }
-            urls.sort(
-                    (a, b) ->
-                            Boolean.compare(
-                                    !"https".equals(a.getScheme()),
-                                    !"https".equals(b.getScheme())));
-            services.add(new Service(labels, urls));
+            services.add(new Service(labels, List.copyOf(urls)));
         }
         return new RdapBootstrap(services);
     }

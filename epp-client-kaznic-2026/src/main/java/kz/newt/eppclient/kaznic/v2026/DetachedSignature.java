@@ -15,6 +15,9 @@ import java.util.HexFormat;
  * no GOST 34.10 provider and the registrant's key never belongs on the registrar's side.
  */
 public final class DetachedSignature {
+    public static final int MAX_FILE_BYTES = 1024 * 1024;
+    private static final int MAX_BASE64_CHARS = 4 * ((MAX_FILE_BYTES + 2) / 3);
+
     private DetachedSignature() {}
 
     /**
@@ -22,9 +25,17 @@ public final class DetachedSignature {
      * plain Base64 and returns the canonical Base64 text for kz-law-ext:signatureValue.
      */
     public static String readBase64(Path file) throws IOException {
-        byte[] bytes = Files.readAllBytes(file);
+        if (Files.size(file) > MAX_FILE_BYTES)
+            throw new IOException("CMS signature file exceeds 1 MiB");
+        byte[] bytes;
+        try (var input = Files.newInputStream(file)) {
+            // Recheck during the read: the file may have grown after Files.size().
+            bytes = input.readNBytes(MAX_FILE_BYTES + 1);
+        }
+        if (bytes.length > MAX_FILE_BYTES)
+            throw new IOException("CMS signature file exceeds 1 MiB");
         if (bytes.length > 0 && (bytes[0] & 0xFF) == 0x30) {
-            return Base64.getEncoder().encodeToString(bytes);
+            return normalizeBase64(Base64.getEncoder().encodeToString(bytes));
         }
         String text = new String(bytes, StandardCharsets.US_ASCII);
         String body = text.replaceAll("-----(BEGIN|END) [A-Z0-9 ]+-----", "");
@@ -33,6 +44,8 @@ public final class DetachedSignature {
 
     /** Removes whitespace and checks that the value is Base64 of a DER structure (SEQUENCE). */
     public static String normalizeBase64(String value) {
+        if (value != null && value.length() > MAX_BASE64_CHARS)
+            throw new IllegalArgumentException("signatureValue exceeds the 1 MiB CMS limit");
         if (value == null || value.isBlank())
             throw new IllegalArgumentException("signatureValue must not be empty");
         String compact = value.replaceAll("\\s", "");
@@ -42,6 +55,8 @@ public final class DetachedSignature {
         } catch (IllegalArgumentException exception) {
             throw new IllegalArgumentException("signatureValue must be Base64", exception);
         }
+        if (decoded.length > MAX_FILE_BYTES)
+            throw new IllegalArgumentException("signatureValue exceeds the 1 MiB CMS limit");
         if (decoded.length < 16 || (decoded[0] & 0xFF) != 0x30)
             throw new IllegalArgumentException(
                     "signatureValue is not a DER-encoded CMS SignedData structure");

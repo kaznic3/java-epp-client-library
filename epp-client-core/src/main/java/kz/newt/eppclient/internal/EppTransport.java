@@ -62,9 +62,7 @@ public final class EppTransport implements AutoCloseable {
                             context.getSocketFactory()
                                     .createSocket(raw, config.host(), config.port(), true);
             SSLParameters parameters = socket.getSSLParameters();
-            if (config.tlsConfig().verifyHostname()) {
-                parameters.setEndpointIdentificationAlgorithm("HTTPS");
-            }
+            parameters.setEndpointIdentificationAlgorithm("HTTPS");
             socket.setSSLParameters(parameters);
             socket.setSoTimeout(Math.toIntExact(config.readTimeout().toMillis()));
             socket.startHandshake();
@@ -80,28 +78,34 @@ public final class EppTransport implements AutoCloseable {
         if (config.keyStore() == null) return null;
         KeyStore store = KeyStore.getInstance(config.keyStoreType());
         char[] password = config.keyStorePassword().toCharArray();
-        try (var input = Files.newInputStream(config.keyStore())) {
-            store.load(input, password);
+        try {
+            try (var input = Files.newInputStream(config.keyStore())) {
+                store.load(input, password);
+            }
+            KeyManagerFactory factory =
+                    KeyManagerFactory.getInstance(KeyManagerFactory.getDefaultAlgorithm());
+            factory.init(store, password);
+            return factory.getKeyManagers();
+        } finally {
+            java.util.Arrays.fill(password, '\0');
         }
-        KeyManagerFactory factory =
-                KeyManagerFactory.getInstance(KeyManagerFactory.getDefaultAlgorithm());
-        factory.init(store, password);
-        java.util.Arrays.fill(password, '\0');
-        return factory.getKeyManagers();
     }
 
     private static TrustManager[] trustManagers(EppClientConfig.TlsConfig config) throws Exception {
         if (config.trustStore() == null) return null;
         KeyStore store = KeyStore.getInstance(config.trustStoreType());
         char[] password = config.trustStorePassword().toCharArray();
-        try (var input = Files.newInputStream(config.trustStore())) {
-            store.load(input, password);
+        try {
+            try (var input = Files.newInputStream(config.trustStore())) {
+                store.load(input, password);
+            }
+            TrustManagerFactory factory =
+                    TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm());
+            factory.init(store);
+            return factory.getTrustManagers();
+        } finally {
+            java.util.Arrays.fill(password, '\0');
         }
-        TrustManagerFactory factory =
-                TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm());
-        factory.init(store);
-        java.util.Arrays.fill(password, '\0');
-        return factory.getTrustManagers();
     }
 
     @Override

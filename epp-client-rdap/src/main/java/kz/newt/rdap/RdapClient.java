@@ -8,6 +8,7 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
 import kz.newt.eppclient.command.DomainNames;
@@ -20,6 +21,8 @@ import kz.newt.eppclient.command.DomainNames;
  */
 public final class RdapClient {
     public static final String MEDIA_TYPE = "application/rdap+json";
+    public static final int MAX_RESPONSE_BYTES = 8 * 1024 * 1024;
+    public static final int MAX_REDIRECTS = 5;
 
     private final HttpClient http;
     private final URI baseUrl;
@@ -31,11 +34,11 @@ public final class RdapClient {
      */
     public RdapClient(URI baseUrl, Duration timeout) {
         this.timeout = Objects.requireNonNull(timeout, "timeout");
-        this.baseUrl = baseUrl == null ? null : withSlash(baseUrl);
+        this.baseUrl = baseUrl == null ? null : serviceBase(baseUrl);
         http =
                 HttpClient.newBuilder()
                         .connectTimeout(timeout)
-                        .followRedirects(HttpClient.Redirect.NORMAL)
+                        .followRedirects(HttpClient.Redirect.NEVER)
                         .build();
     }
 
@@ -84,31 +87,59 @@ public final class RdapClient {
     }
 
     private Response get(URI base, String relative) throws IOException, InterruptedException {
-        URI uri = base.resolve(relative);
-        HttpRequest request =
-                HttpRequest.newBuilder(uri)
-                        .timeout(timeout)
-                        .header("Accept", MEDIA_TYPE)
-                        .GET()
-                        .build();
-        HttpResponse<String> response =
-                http.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+        HttpResponse<String> response = request(base.resolve(relative));
         Object json;
         try {
             json = response.body().isBlank() ? null : Json.parse(response.body());
         } catch (IllegalArgumentException exception) {
             json = null;
         }
-        return new Response(uri, response.statusCode(), json, response.body());
+        return new Response(response.uri(), response.statusCode(), json, response.body());
+    }
+
+    /** All HTTP paths, including bootstrap and redirect bodies, share the same byte limit. */
+    private HttpResponse<String> request(URI initial) throws IOException, InterruptedException {
+        URI uri = requireHttps(initial);
+        var visited = new HashSet<URI>();
+        for (int redirects = 0; ; redirects++) {
+            if (!visited.add(uri)) throw new IOException("RDAP redirect loop");
+            HttpRequest request =
+                    HttpRequest.newBuilder(uri)
+                            .timeout(timeout)
+                            .header("Accept", MEDIA_TYPE + ", application/json")
+                            .header("Accept-Encoding", "identity")
+                            .GET()
+                            .build();
+            HttpResponse<String> response = http.send(request, ignored -> limitedBody());
+            if (!isRedirect(response.statusCode())) return response;
+            if (redirects >= MAX_REDIRECTS)
+                throw new IOException("RDAP exceeded " + MAX_REDIRECTS + " redirects");
+            String location =
+                    response.headers()
+                            .firstValue("Location")
+                            .orElseThrow(() -> new IOException("RDAP redirect has no Location"));
+            try {
+                uri = requireHttps(uri.resolve(location));
+            } catch (IllegalArgumentException exception) {
+                throw new IOException("RDAP redirect must use a valid HTTPS URL", exception);
+            }
+        }
+    }
+
+    private static HttpResponse.BodySubscriber<String> limitedBody() {
+        // Enforce while receiving bytes, before ofString can accumulate an oversized response.
+        return HttpResponse.BodySubscribers.limiting(
+                HttpResponse.BodySubscribers.ofString(StandardCharsets.UTF_8), MAX_RESPONSE_BYTES);
+    }
+
+    private static boolean isRedirect(int status) {
+        return status == 301 || status == 302 || status == 303 || status == 307 || status == 308;
     }
 
     private URI base(String asciiName) throws IOException, InterruptedException {
         if (baseUrl != null) return baseUrl;
         if (bootstrap == null) {
-            HttpRequest request =
-                    HttpRequest.newBuilder(RdapBootstrap.IANA_DNS).timeout(timeout).GET().build();
-            HttpResponse<String> response =
-                    http.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+            HttpResponse<String> response = request(RdapBootstrap.IANA_DNS);
             if (response.statusCode() != 200)
                 throw new IOException("IANA RDAP bootstrap returned HTTP " + response.statusCode());
             bootstrap = RdapBootstrap.parse(response.body());
@@ -116,7 +147,7 @@ public final class RdapClient {
         List<URI> urls = bootstrap.baseUrls(asciiName);
         if (urls.isEmpty())
             throw new IOException(
-                    "IANA bootstrap has no RDAP service for "
+                    "IANA bootstrap has no HTTPS RDAP service for "
                             + asciiName
                             + "; set rdap.baseUrl to the registry RDAP address");
         return urls.getFirst();
@@ -141,7 +172,23 @@ public final class RdapClient {
         return URLEncoder.encode(text, StandardCharsets.UTF_8).replace("%2A", "*");
     }
 
-    private static URI withSlash(URI uri) {
+    static URI requireHttps(URI uri) {
+        Objects.requireNonNull(uri, "RDAP URL");
+        if (!"https".equalsIgnoreCase(uri.getScheme())
+                || uri.getHost() == null
+                || uri.getRawUserInfo() != null
+                || uri.getRawFragment() != null
+                || uri.getPort() == 0
+                || uri.getPort() > 65_535)
+            throw new IllegalArgumentException(
+                    "RDAP requires an absolute HTTPS URL without user info or fragment");
+        return uri;
+    }
+
+    static URI serviceBase(URI uri) {
+        requireHttps(uri);
+        if (uri.getRawQuery() != null)
+            throw new IllegalArgumentException("RDAP base URL must not contain a query");
         String text = uri.toString();
         return text.endsWith("/") ? uri : URI.create(text + "/");
     }

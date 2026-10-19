@@ -10,7 +10,7 @@
         <relativePath>../pom.xml</relativePath>
     </parent>
     <artifactId>epp-client-kaznic-2026</artifactId>
-    <name>KazNIC EPP Test Profile 2026</name>
+    <name>KazNIC EPP Profile 2026</name>
     <dependencies>
         <dependency>
             <groupId>${project.groupId}</groupId>

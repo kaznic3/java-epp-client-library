@@ -39,6 +39,11 @@ public final class Kaznic2026Codec extends AbstractEppCodec {
     }
 
     @Override
+    protected boolean contactIdentifiersIgnoreCase() {
+        return true;
+    }
+
+    @Override
     protected Object createExtension(ContactCreate command) {
         ResidenceDetails source = command.residenceDetails();
         if (source == null) return null;

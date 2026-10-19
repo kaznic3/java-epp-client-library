@@ -1,6 +1,10 @@
 package kz.newt.eppclient.kaznic.v2026;
 
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
 import java.util.Locale;
 import java.util.Objects;
 import kz.newt.eppclient.command.ResidenceDetails;
@@ -126,6 +130,11 @@ public record RegistrantIdentityDocument(
     /** UTF-8 bytes without BOM: exactly what has to be signed. */
     public byte[] bytes() {
         return text().getBytes(StandardCharsets.UTF_8);
+    }
+
+    /** Creates a new document; an existing file or symbolic link is never overwritten. */
+    public void writeNew(Path file) throws IOException {
+        Files.write(file, bytes(), StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE);
     }
 
     private static String required(String value, String name) {

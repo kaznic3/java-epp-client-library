@@ -77,6 +77,11 @@ public abstract class AbstractEppCodec implements EppCodec {
         binding = new EppXmlBinding(extensionTypes);
     }
 
+    /** Whether this registry compares contact handles without regard to letter case. */
+    protected boolean contactIdentifiersIgnoreCase() {
+        return false;
+    }
+
     @Override
     public final ProfileId profileId() {
         return profileId;
@@ -206,11 +211,13 @@ public abstract class AbstractEppCodec implements EppCodec {
         requireProfile(command);
         try {
             EppWire.Response response = response(xml, inboundAliases());
-            EppResult result = result(response);
+            List<EppResult> results = results(response);
+            EppResult result = results.getFirst();
             Object data = result.success() ? readData(response, command, result.code(), xml) : null;
             @SuppressWarnings("unchecked")
             R typed = (R) data;
-            return new EppReply<>(result, typed, XmlRedactor.redact(xml));
+            return new EppReply<>(
+                    result, typed, XmlRedactor.redact(xml), results.subList(1, results.size()));
         } catch (EppClientException exception) {
             throw exception;
         } catch (RuntimeException exception) {
@@ -222,7 +229,12 @@ public abstract class AbstractEppCodec implements EppCodec {
     @Override
     public final EppReply<Void> unmarshalSession(String xml) throws EppClientException {
         EppWire.Response response = response(xml, Map.of());
-        return new EppReply<>(result(response), null, XmlRedactor.redact(xml));
+        List<EppResult> results = results(response);
+        return new EppReply<>(
+                results.getFirst(),
+                null,
+                XmlRedactor.redact(xml),
+                results.subList(1, results.size()));
     }
 
     protected Object createExtension(ContactCreate command) {
@@ -573,15 +585,19 @@ public abstract class AbstractEppCodec implements EppCodec {
         return envelope.response;
     }
 
-    private static EppResult result(EppWire.Response response) throws EppClientException {
+    private static List<EppResult> results(EppWire.Response response) throws EppClientException {
         if (response.result == null || response.result.isEmpty()) {
             throw new EppClientException("EPP response has no result code");
         }
-        EppWire.Result primary = response.result.getFirst();
-        if (primary.code < 1000 || primary.code >= 3000) {
-            throw new EppClientException("Invalid EPP result code");
+        List<EppResult> results = new ArrayList<>();
+        for (EppWire.Result value : response.result) {
+            if (value.code < 1000 || value.code >= 3000)
+                throw new EppClientException("Invalid EPP result code");
+            results.add(new EppResult(value.code, value.msg, extendedErrors(value.unknown)));
         }
-        return new EppResult(primary.code, primary.msg, extendedErrors(primary.unknown));
+        if (results.size() > 1 && results.stream().anyMatch(EppResult::success))
+            throw new EppClientException("A successful EPP response must have one result");
+        return List.copyOf(results);
     }
 
     /**
@@ -669,12 +685,12 @@ public abstract class AbstractEppCodec implements EppCodec {
             case HostCheck check -> hostCheckResult(response, check);
             case ContactCreate create -> {
                 var data = createResult(response);
-                verifyIdentifier(create.id(), data.id(), false);
+                verifyIdentifier(create.id(), data.id(), contactIdentifiersIgnoreCase());
                 yield data;
             }
             case ContactInfo info -> {
                 var data = infoResult(response);
-                verifyIdentifier(info.id(), data.id(), false);
+                verifyIdentifier(info.id(), data.id(), contactIdentifiersIgnoreCase());
                 yield data;
             }
             case DomainInfo info -> {
@@ -736,7 +752,7 @@ public abstract class AbstractEppCodec implements EppCodec {
         };
     }
 
-    private static CheckResult contactCheckResult(EppWire.Response response, ContactCheck command)
+    private CheckResult contactCheckResult(EppWire.Response response, ContactCheck command)
             throws EppClientException {
         var data = requiredData(response, ContactWire.CheckData.class);
         List<Availability> items = new ArrayList<>();
@@ -748,7 +764,7 @@ public abstract class AbstractEppCodec implements EppCodec {
                             availability(item.id.available),
                             text(item.reason)));
         }
-        return checked(items, command.ids(), false);
+        return checked(items, command.ids(), contactIdentifiersIgnoreCase());
     }
 
     private static CheckResult domainCheckResult(EppWire.Response response, DomainCheck command)
