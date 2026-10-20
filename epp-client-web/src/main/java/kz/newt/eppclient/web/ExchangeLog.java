@@ -19,6 +19,7 @@ final class ExchangeLog extends Div {
     private final Div empty = new Div();
     private Div pending;
     private Span lastRequestMeta;
+    private NativeDetails openResponse;
     private boolean dated;
 
     ExchangeLog() {
@@ -61,7 +62,7 @@ final class ExchangeLog extends Div {
         head.add(new Span(title));
         bubble.add(head);
         if (summary != null && !summary.isBlank()) bubble.add(text(summary));
-        if (raw != null && !raw.isBlank()) bubble.add(details(rawLabel, raw));
+        if (raw != null && !raw.isBlank()) bubble.add(latestResponse(rawLabel, raw));
         bubble.add(meta(now()));
         append(bubble);
         return bubble;
@@ -74,7 +75,7 @@ final class ExchangeLog extends Div {
         head.addClassName("tg-bubble-title");
         head.add(code(FAILED), new Span("Запрос не выполнен"));
         bubble.add(head, text(message));
-        if (raw != null && !raw.isBlank()) bubble.add(details("XML ответа", raw));
+        if (raw != null && !raw.isBlank()) bubble.add(latestResponse("XML ответа", raw));
         bubble.add(meta(now()));
         append(bubble);
     }
@@ -83,6 +84,7 @@ final class ExchangeLog extends Div {
         removeAll();
         pending = null;
         lastRequestMeta = null;
+        openResponse = null;
         dated = false;
         add(empty);
     }
@@ -142,6 +144,14 @@ final class ExchangeLog extends Div {
         if (first == '2' || value.equals(FAILED)) code.addClassName("fail");
         else if (first != '1') code.addClassName("note");
         return code;
+    }
+
+    /** The newest full response stays expanded under its summary; older ones fold away. */
+    private NativeDetails latestResponse(String label, String content) {
+        if (openResponse != null) openResponse.setOpen(false);
+        openResponse = details(label, content);
+        openResponse.setOpen(true);
+        return openResponse;
     }
 
     private static NativeDetails details(String label, String content) {
