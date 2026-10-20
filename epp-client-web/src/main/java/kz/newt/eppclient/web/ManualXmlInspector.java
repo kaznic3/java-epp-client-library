@@ -1,0 +1,95 @@
+package kz.newt.eppclient.web;
+
+import kz.newt.eppclient.EppClient;
+import kz.newt.eppclient.xml.ContactWire;
+import kz.newt.eppclient.xml.DomainWire;
+import kz.newt.eppclient.xml.EppWire;
+import kz.newt.eppclient.xml.HostWire;
+import kz.newt.eppclient.xml.SecureXml;
+import org.w3c.dom.Element;
+import org.w3c.dom.Node;
+
+/** Classifies an XML draft before the UI asks for confirmation. */
+final class ManualXmlInspector {
+    record Inspection(String action, boolean readOnlyDomain) {}
+
+    private ManualXmlInspector() {}
+
+    static Inspection inspect(String xml) {
+        if (xml == null || xml.isBlank()) throw new IllegalArgumentException("Введите XML-запрос");
+        // Coarse pre-parse guard: a UTF-8 request is never shorter in bytes than in chars.
+        if (xml.length() > EppClient.MAX_REQUEST_XML_BYTES)
+            throw new IllegalArgumentException("XML-запрос слишком большой");
+        Element root;
+        try {
+            root = SecureXml.parse(xml).getDocumentElement();
+        } catch (RuntimeException exception) {
+            throw new IllegalArgumentException(
+                    "XML отклонён до отправки: он некорректен или содержит DOCTYPE/внешние сущности",
+                    exception);
+        }
+        if (!is(root, EppWire.EPP, "epp")) throw invalid();
+        Element command = null;
+        for (Node node = root.getFirstChild(); node != null; node = node.getNextSibling()) {
+            if (node instanceof Element element) {
+                if (command != null || !is(element, EppWire.EPP, "command")) throw invalid();
+                command = element;
+            }
+        }
+        if (command == null) throw invalid();
+        Element operation = null;
+        boolean extension = false;
+        for (Node node = command.getFirstChild(); node != null; node = node.getNextSibling()) {
+            if (!(node instanceof Element element)) continue;
+            if (is(element, EppWire.EPP, "clTRID")) continue;
+            if (is(element, EppWire.EPP, "extension")) {
+                extension = true;
+                continue;
+            }
+            if (operation != null) throw invalid();
+            operation = element;
+        }
+        if (operation == null || !EppWire.EPP.equals(operation.getNamespaceURI())) throw invalid();
+        if ("login".equals(operation.getLocalName()))
+            throw new IllegalArgumentException(
+                    "login отправляется только через подключение; пароль меняйте в разделе «Сеанс»");
+        Element object = null;
+        for (Node node = operation.getFirstChild(); node != null; node = node.getNextSibling()) {
+            if (node instanceof Element element) {
+                object = element;
+                break;
+            }
+        }
+        String group =
+                object == null
+                        ? "epp"
+                        : switch (object.getNamespaceURI() == null
+                                ? ""
+                                : object.getNamespaceURI()) {
+                            case EppWire.EPP -> "epp";
+                            case DomainWire.DOMAIN -> "domain";
+                            case ContactWire.CONTACT -> "contact";
+                            case HostWire.HOST -> "host";
+                            default ->
+                                    object.getPrefix() == null ? "extension" : object.getPrefix();
+                        };
+        String action = group + ':' + operation.getLocalName();
+        boolean readOnlyDomain =
+                !extension
+                        && EppWire.EPP.equals(operation.getNamespaceURI())
+                        && ("check".equals(operation.getLocalName())
+                                || "info".equals(operation.getLocalName()))
+                        && object != null
+                        && is(object, DomainWire.DOMAIN, operation.getLocalName());
+        return new Inspection(action, readOnlyDomain);
+    }
+
+    private static boolean is(Element value, String namespace, String localName) {
+        return namespace.equals(value.getNamespaceURI()) && localName.equals(value.getLocalName());
+    }
+
+    private static IllegalArgumentException invalid() {
+        return new IllegalArgumentException(
+                "Ожидается один XML-элемент epp/command с одной операцией");
+    }
+}

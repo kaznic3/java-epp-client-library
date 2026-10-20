@@ -18,6 +18,9 @@ import kz.newt.eppclient.EppClientConfig;
 
 /** RFC 5734 length-prefixed blocking transport. */
 public final class EppTransport implements AutoCloseable {
+    /** Largest UTF-8 XML request accepted by {@link #exchange}. */
+    public static final int MAX_PAYLOAD_LENGTH = EppFrameChannel.MAX_PAYLOAD_LENGTH;
+
     private final Socket socket;
     private final EppFrameChannel frames;
 

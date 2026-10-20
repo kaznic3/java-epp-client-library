@@ -34,6 +34,13 @@ public final class DetachedSignature {
         }
         if (bytes.length > MAX_FILE_BYTES)
             throw new IOException("CMS signature file exceeds 1 MiB");
+        return readBase64(bytes);
+    }
+
+    /** Accepts the bytes of an uploaded DER, PEM or plain Base64 CMS file. */
+    public static String readBase64(byte[] bytes) {
+        if (bytes == null || bytes.length > MAX_FILE_BYTES)
+            throw new IllegalArgumentException("CMS signature exceeds 1 MiB");
         if (bytes.length > 0 && (bytes[0] & 0xFF) == 0x30) {
             return normalizeBase64(Base64.getEncoder().encodeToString(bytes));
         }

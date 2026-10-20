@@ -17,6 +17,7 @@
         <module>epp-client-kaznic-2026</module>
         <module>epp-client-rdap</module>
         <module>epp-client-console</module>
+        <module>epp-client-web</module>
     </modules>
 
     <properties>

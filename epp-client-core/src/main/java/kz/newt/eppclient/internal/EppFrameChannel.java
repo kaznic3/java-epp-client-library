@@ -14,6 +14,9 @@ final class EppFrameChannel {
     private static final int HEADER_LENGTH = Integer.BYTES;
     private static final int MAX_FRAME_LENGTH = 16 * 1024 * 1024;
 
+    /** Largest UTF-8 XML payload that fits into one frame together with its length header. */
+    static final int MAX_PAYLOAD_LENGTH = MAX_FRAME_LENGTH - HEADER_LENGTH;
+
     private final DataInputStream input;
     private final DataOutputStream output;
 
@@ -29,7 +32,7 @@ final class EppFrameChannel {
 
     void write(String xml) throws IOException {
         byte[] payload = xml.getBytes(StandardCharsets.UTF_8);
-        if (payload.length > MAX_FRAME_LENGTH - HEADER_LENGTH) {
+        if (payload.length > MAX_PAYLOAD_LENGTH) {
             throw new IOException("EPP frame is too large");
         }
         output.writeInt(payload.length + HEADER_LENGTH);

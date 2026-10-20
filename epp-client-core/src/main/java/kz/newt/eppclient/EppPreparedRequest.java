@@ -1,0 +1,39 @@
+package kz.newt.eppclient;
+
+import java.util.Objects;
+import kz.newt.eppclient.command.EppCommand;
+
+/** One XML request prepared for a specific authenticated EPP session. */
+public final class EppPreparedRequest<R> {
+    private final EppClient owner;
+    private final EppCommand<R> command;
+    private final String xml;
+    private boolean sent;
+
+    EppPreparedRequest(EppClient owner, EppCommand<R> command, String xml) {
+        this.owner = Objects.requireNonNull(owner, "owner");
+        this.command = Objects.requireNonNull(command, "command");
+        this.xml = Objects.requireNonNull(xml, "xml");
+    }
+
+    /** Exact, unredacted XML that will be sent. Keep it in memory and out of logs. */
+    public String xml() {
+        return xml;
+    }
+
+    EppCommand<R> command() {
+        return command;
+    }
+
+    void claim(EppClient client) {
+        if (owner != client)
+            throw new IllegalArgumentException("Request belongs to another session");
+        if (sent) throw new IllegalStateException("Prepared request has already been sent");
+        sent = true;
+    }
+
+    @Override
+    public String toString() {
+        return "EppPreparedRequest[operation=" + command.operation() + ", xml=<sensitive>]";
+    }
+}
