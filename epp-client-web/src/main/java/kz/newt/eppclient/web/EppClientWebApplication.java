@@ -8,9 +8,13 @@ import com.vaadin.flow.theme.aura.Aura;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 
-/** Vaadin 25 applies no theme by default; Aura in dark mode keeps labels readable. */
+/**
+ * Vaadin 25 applies no theme by default; Aura in dark mode keeps labels readable, and styles.css
+ * retunes it into the messenger-like look of the workbench.
+ */
 @Push
 @StyleSheet(Aura.STYLESHEET)
+@StyleSheet("styles.css")
 @ColorScheme(ColorScheme.Value.DARK)
 @SpringBootApplication
 public class EppClientWebApplication implements AppShellConfigurator {

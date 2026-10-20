@@ -1,0 +1,673 @@
+/*
+ * Dark messenger-style look for the local EPP workbench: floating rounded panels, a violet
+ * accent and a chat-like XML view. Loaded after Aura, so it only retunes Aura variables and
+ * styles the application's own classes.
+ */
+:root {
+    --tg-bg: #0e0e10;
+    --tg-surface: #212121;
+    --tg-surface-2: #2c2c2c;
+    --tg-surface-3: #353535;
+    --tg-line: rgba(255, 255, 255, 0.07);
+    --tg-text: #ffffff;
+    --tg-text-2: #aaaaaa;
+    --tg-accent: #8774e1;
+    --tg-accent-strong: #766ac8;
+    --tg-accent-soft: rgba(135, 116, 225, 0.16);
+    --tg-out: #766ac8;
+    --tg-in: #212121;
+    --tg-ok: #5fd39a;
+    --tg-warn: #f2ba72;
+    --tg-danger: #ff595a;
+    --tg-radius: 16px;
+    --tg-font: Roboto, "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+    --tg-mono: "JetBrains Mono", "Cascadia Mono", Consolas, "Courier New", monospace;
+
+    --aura-accent-color-dark: var(--tg-accent);
+    --aura-accent-color-light: var(--tg-accent);
+    --aura-background-color-dark: #181818;
+    --aura-app-background: var(--tg-bg);
+    --aura-font-family: var(--tg-font);
+    --vaadin-text-color: var(--tg-text);
+    --vaadin-text-color-secondary: var(--tg-text-2);
+    --vaadin-input-field-background: var(--tg-surface-2);
+    --vaadin-input-field-border-width: 0px;
+    --vaadin-focus-ring-color: var(--tg-accent);
+    --vaadin-radius-m: 10px;
+    --vaadin-radius-l: 14px;
+    --vaadin-overlay-background: var(--tg-surface);
+    --vaadin-dialog-background: var(--tg-surface);
+    color-scheme: dark;
+}
+
+html,
+body {
+    height: 100%;
+    margin: 0;
+    background: var(--tg-bg);
+    color: var(--tg-text);
+    font-family: var(--tg-font);
+}
+
+/* ---------- page frame ---------- */
+
+.tg-app {
+    box-sizing: border-box;
+    height: 100vh;
+    padding: 12px;
+    gap: 12px;
+    display: flex;
+    flex-direction: column;
+    background: var(--tg-bg);
+}
+
+.tg-topbar {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 16px;
+    min-height: 56px;
+    box-sizing: border-box;
+    background: var(--tg-surface);
+    border-radius: var(--tg-radius);
+}
+
+.tg-titles {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.25;
+    min-width: 0;
+}
+
+.tg-title {
+    font-size: 17px;
+    font-weight: 600;
+    color: var(--tg-text);
+}
+
+.tg-subtitle {
+    font-size: 14px;
+    color: var(--tg-text-2);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.tg-subtitle.online {
+    color: var(--tg-accent);
+}
+
+.tg-workspace {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: 280px minmax(320px, 400px) minmax(0, 1fr);
+    gap: 12px;
+}
+
+.tg-panel {
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    background: var(--tg-surface);
+    border-radius: var(--tg-radius);
+    overflow: hidden;
+}
+
+/* ---------- avatars ---------- */
+
+.tg-avatar {
+    flex: none;
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    color: #fff;
+    font-weight: 600;
+    background: linear-gradient(135deg, #a695e7, #7b6fe0);
+}
+
+.tg-avatar vaadin-icon {
+    width: 20px;
+    height: 20px;
+    color: #fff;
+}
+
+.tg-avatar.small {
+    width: 40px;
+    height: 40px;
+}
+
+.tg-avatar.c-contact { background: linear-gradient(135deg, #ff885e, #ff516a); }
+.tg-avatar.c-domain { background: linear-gradient(135deg, #a695e7, #7b6fe0); }
+.tg-avatar.c-host { background: linear-gradient(135deg, #72d5fd, #2a9ef1); }
+.tg-avatar.c-poll { background: linear-gradient(135deg, #a0de7e, #54cb68); }
+.tg-avatar.c-account { background: linear-gradient(135deg, #ffcd6a, #ffa85c); }
+.tg-avatar.c-tools { background: linear-gradient(135deg, #53edd6, #28c9b7); }
+.tg-avatar.c-session { background: linear-gradient(135deg, #e0a2f3, #d669ed); }
+.tg-avatar.c-logout { background: linear-gradient(135deg, #8a8a8a, #5f5f5f); }
+.tg-avatar.c-exit { background: linear-gradient(135deg, #ff7b7b, #e04a4a); }
+
+/* ---------- left navigation (chat list) ---------- */
+
+.tg-nav {
+    padding: 8px;
+    gap: 2px;
+    overflow-y: auto;
+}
+
+.tg-nav-caption {
+    padding: 6px 10px 8px;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--tg-accent);
+}
+
+.tg-nav-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 10px;
+    border-radius: 12px;
+    cursor: pointer;
+    user-select: none;
+    transition: background-color 0.12s ease;
+}
+
+.tg-nav-item:hover {
+    background: var(--tg-surface-2);
+}
+
+.tg-nav-item.active {
+    background: var(--tg-accent-strong);
+}
+
+.tg-nav-item:focus-visible {
+    outline: 2px solid var(--tg-accent);
+    outline-offset: -2px;
+}
+
+.tg-nav-text {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.tg-nav-row {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+}
+
+.tg-nav-name {
+    flex: 1;
+    font-weight: 600;
+    font-size: 16px;
+    color: var(--tg-text);
+}
+
+.tg-nav-meta {
+    font-size: 12px;
+    color: var(--tg-text-2);
+}
+
+.tg-nav-sub {
+    font-size: 14px;
+    color: var(--tg-text-2);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.tg-nav-item.active .tg-nav-sub,
+.tg-nav-item.active .tg-nav-meta {
+    color: rgba(255, 255, 255, 0.82);
+}
+
+.tg-nav-spacer {
+    flex: 1;
+    min-height: 12px;
+}
+
+/* ---------- form panel ---------- */
+
+.tg-panel-head {
+    flex: none;
+    padding: 14px 16px 4px;
+}
+
+.tg-pills {
+    flex: none;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 8px 14px 12px;
+    border-bottom: 1px solid var(--tg-line);
+}
+
+.tg-pill {
+    border: none;
+    border-radius: 999px;
+    padding: 6px 13px;
+    background: var(--tg-surface-2);
+    color: var(--tg-text-2);
+    font: 500 14px var(--tg-font);
+    cursor: pointer;
+    transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.tg-pill:hover {
+    color: var(--tg-text);
+}
+
+.tg-pill.active {
+    background: var(--tg-accent-soft);
+    color: var(--tg-accent);
+}
+
+.tg-pill:focus-visible {
+    outline: 2px solid var(--tg-accent);
+    outline-offset: 1px;
+}
+
+.tg-form-body {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 8px 16px 16px;
+    box-sizing: border-box;
+}
+
+.tg-form-body > vaadin-vertical-layout,
+.tg-form-body vaadin-text-field,
+.tg-form-body vaadin-password-field,
+.tg-form-body vaadin-text-area,
+.tg-form-body vaadin-select,
+.tg-form-body vaadin-combo-box {
+    width: 100%;
+}
+
+.tg-hint {
+    display: block;
+    padding: 8px 12px;
+    border-radius: 10px;
+    background: rgba(242, 186, 114, 0.1);
+    color: var(--tg-warn);
+    font-size: 13px;
+    line-height: 1.4;
+}
+
+.tg-footer {
+    flex: none;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 16px;
+    border-top: 1px solid var(--tg-line);
+}
+
+.tg-note {
+    flex: 1;
+    min-width: 0;
+    font-size: 13px;
+    color: var(--tg-text-2);
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+}
+
+/* In the form footer a note takes its own line above the buttons. */
+.tg-footer .tg-note {
+    flex: 1 1 100%;
+}
+
+.tg-footer .tg-note:empty {
+    display: none;
+}
+
+.tg-note.error {
+    color: var(--tg-danger);
+}
+
+.tg-note.edited {
+    color: var(--tg-warn);
+}
+
+vaadin-button.tg-ok {
+    --vaadin-button-background: var(--tg-accent);
+    --vaadin-button-text-color: #fff;
+    --vaadin-button-border-width: 0px;
+    min-width: 92px;
+    border-radius: 999px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+}
+
+vaadin-button.tg-ok[disabled] {
+    --vaadin-button-background: var(--tg-surface-3);
+    --vaadin-button-text-color: var(--tg-text-2);
+}
+
+vaadin-button.tg-ghost {
+    --vaadin-button-background: var(--tg-surface-2);
+    --vaadin-button-text-color: var(--tg-text);
+    --vaadin-button-border-width: 0px;
+    border-radius: 999px;
+}
+
+/* ---------- XML view (chat) ---------- */
+
+.tg-chat {
+    position: relative;
+    background-color: #0f0f12;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160'%3E%3Cg fill='none' stroke='%23ffffff' stroke-opacity='0.045' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M22 18l-10 10 10 10M40 18l10 10-10 10M34 14l-6 28'/%3E%3Ccircle cx='118' cy='30' r='9'/%3E%3Cpath d='M96 96l-10 10 10 10M128 96l10 10-10 10M106 120l14-28'/%3E%3Crect x='20' y='98' width='26' height='20' rx='5'/%3E%3Cpath d='M26 105h14M26 111h9'/%3E%3Cpath d='M70 60c6-8 16-8 22 0M66 70c10-12 30-12 40 0'/%3E%3Ccircle cx='144' cy='140' r='4'/%3E%3Ccircle cx='70' cy='142' r='3'/%3E%3C/g%3E%3C/svg%3E");
+    background-size: 160px 160px;
+}
+
+.tg-chat-head {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 10px 10px 0;
+    padding: 8px 14px;
+    background: var(--tg-surface);
+    border-radius: 14px;
+}
+
+.tg-composer {
+    flex: none;
+    margin: 10px 10px 0;
+    padding: 10px 12px 8px;
+    background: var(--tg-surface);
+    border-radius: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.tg-composer vaadin-text-area {
+    width: 100%;
+    --vaadin-input-field-background: #181818;
+    --vaadin-input-field-value-font-size: 12.5px;
+}
+
+.tg-composer vaadin-text-area::part(input-field) {
+    font-family: var(--tg-mono);
+}
+
+.tg-composer textarea {
+    font-family: var(--tg-mono);
+    white-space: pre;
+    overflow-wrap: normal;
+    overflow-x: auto;
+}
+
+.tg-composer-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+vaadin-button.tg-send {
+    --vaadin-button-background: var(--tg-accent);
+    --vaadin-button-text-color: #fff;
+    --vaadin-button-border-width: 0px;
+    border-radius: 999px;
+    min-width: 92px;
+    font-weight: 600;
+}
+
+vaadin-button.tg-send[disabled] {
+    --vaadin-button-background: var(--tg-surface-3);
+    --vaadin-button-text-color: var(--tg-text-2);
+}
+
+.tg-log {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 12px 16px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.tg-chip {
+    align-self: center;
+    margin: 6px 0;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: rgba(0, 0, 0, 0.45);
+    color: #fff;
+    font-size: 13px;
+    font-weight: 500;
+}
+
+.tg-empty {
+    margin: auto;
+    max-width: 320px;
+    padding: 14px 18px;
+    border-radius: 14px;
+    background: rgba(0, 0, 0, 0.45);
+    color: #fff;
+    text-align: center;
+    font-size: 14px;
+    line-height: 1.45;
+}
+
+.tg-bubble {
+    position: relative;
+    max-width: min(78%, 760px);
+    padding: 7px 10px 6px;
+    border-radius: 14px;
+    font-size: 14.5px;
+    line-height: 1.38;
+    word-break: break-word;
+    box-shadow: 0 1px 1px rgba(0, 0, 0, 0.25);
+}
+
+.tg-bubble.out {
+    align-self: flex-end;
+    background: var(--tg-out);
+    color: #fff;
+    border-bottom-right-radius: 4px;
+}
+
+.tg-bubble.in {
+    align-self: flex-start;
+    background: var(--tg-in);
+    color: var(--tg-text);
+    border-bottom-left-radius: 4px;
+}
+
+.tg-bubble.in.error {
+    box-shadow: inset 3px 0 0 var(--tg-danger), 0 1px 1px rgba(0, 0, 0, 0.25);
+}
+
+.tg-bubble.in.waiting {
+    color: var(--tg-text-2);
+    font-style: italic;
+}
+
+.tg-bubble-title {
+    font-weight: 600;
+    margin-bottom: 2px;
+}
+
+.tg-bubble.in .tg-bubble-title {
+    color: var(--tg-accent);
+}
+
+.tg-bubble-text {
+    white-space: pre-wrap;
+}
+
+.tg-bubble-meta {
+    float: right;
+    margin: 6px 0 -2px 12px;
+    font-size: 12px;
+    opacity: 0.7;
+    white-space: nowrap;
+}
+
+.tg-code {
+    display: inline-block;
+    margin-right: 6px;
+    padding: 0 7px;
+    border-radius: 6px;
+    font: 600 12.5px var(--tg-mono);
+    background: rgba(95, 211, 154, 0.16);
+    color: var(--tg-ok);
+}
+
+.tg-code.fail {
+    background: rgba(255, 89, 90, 0.16);
+    color: var(--tg-danger);
+}
+
+.tg-code.note {
+    background: rgba(242, 186, 114, 0.16);
+    color: var(--tg-warn);
+}
+
+.tg-bubble details {
+    margin-top: 6px;
+}
+
+.tg-bubble summary {
+    cursor: pointer;
+    font-size: 13px;
+    opacity: 0.85;
+    user-select: none;
+}
+
+.tg-bubble.in summary {
+    color: var(--tg-accent);
+    opacity: 1;
+}
+
+.tg-bubble pre {
+    margin: 6px 0 0;
+    max-height: 340px;
+    overflow: auto;
+    padding: 8px 10px;
+    border-radius: 10px;
+    background: rgba(0, 0, 0, 0.28);
+    font: 12px/1.45 var(--tg-mono);
+    white-space: pre;
+}
+
+.tg-bubble a {
+    color: inherit;
+    font-weight: 600;
+}
+
+/* ---------- login screen ---------- */
+
+.tg-login {
+    flex: 1;
+    display: grid;
+    place-items: center;
+    min-height: 0;
+    overflow-y: auto;
+}
+
+.tg-login-card {
+    width: min(420px, 100%);
+    box-sizing: border-box;
+    padding: 28px 28px 24px;
+    background: var(--tg-surface);
+    border-radius: 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+}
+
+.tg-login-card .tg-avatar {
+    align-self: center;
+    width: 96px;
+    height: 96px;
+    font-size: 30px;
+}
+
+.tg-login-card .tg-avatar vaadin-icon {
+    width: 40px;
+    height: 40px;
+}
+
+.tg-login-title {
+    text-align: center;
+    font-size: 22px;
+    font-weight: 600;
+}
+
+.tg-login-text {
+    text-align: center;
+    color: var(--tg-text-2);
+    font-size: 14px;
+    line-height: 1.45;
+}
+
+.tg-login-card vaadin-combo-box {
+    width: 100%;
+}
+
+.tg-login-status {
+    text-align: center;
+    min-height: 1.4em;
+    font-size: 14px;
+    color: var(--tg-accent);
+}
+
+.tg-login-actions {
+    display: flex;
+    gap: 8px;
+}
+
+.tg-login-actions vaadin-button {
+    flex: 1;
+}
+
+/* ---------- narrow windows ---------- */
+
+@media (max-width: 1100px) {
+    .tg-workspace {
+        grid-template-columns: 220px minmax(300px, 360px) minmax(0, 1fr);
+    }
+    .tg-nav-sub {
+        display: none;
+    }
+}
+
+@media (max-width: 860px) {
+    .tg-app {
+        height: auto;
+        min-height: 100vh;
+    }
+    .tg-workspace {
+        grid-template-columns: 1fr;
+    }
+    .tg-nav {
+        flex-direction: row;
+        flex-wrap: wrap;
+    }
+    .tg-nav-caption,
+    .tg-nav-spacer,
+    .tg-nav-text {
+        display: none;
+    }
+    .tg-nav-item {
+        padding: 6px;
+    }
+    .tg-form,
+    .tg-chat {
+        min-height: 70vh;
+    }
+}
