@@ -30,6 +30,8 @@ if errorlevel 1 exit /b 1
 "%JPACKAGE_BIN%" --type app-image --name KazNIC-EPP --app-version 0.1.0 --input "%STAGING%" --main-jar epp-client-web-0.1.0-SNAPSHOT.jar --dest "%OUTPUT%" --java-options "-Depp.packageRoot=$ROOTDIR" --add-launcher "KazNIC-EPP-Debug=%MODULE_DIR%package\debug-launcher.properties"
 if errorlevel 1 exit /b 1
 
+rem jpackage marks the image read-only, which makes a later "mvn clean" fail.
+attrib -R "%OUTPUT%\KazNIC-EPP\*" /S /D >nul
 if not exist "%OUTPUT%\KazNIC-EPP\private-input" mkdir "%OUTPUT%\KazNIC-EPP\private-input"
 echo Ready: %OUTPUT%\KazNIC-EPP\KazNIC-EPP.exe
 echo Copy only your own .properties and key material to private-input before connecting.
