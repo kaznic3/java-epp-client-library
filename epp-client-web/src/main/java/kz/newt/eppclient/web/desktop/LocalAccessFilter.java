@@ -10,6 +10,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.SecureRandom;
 import java.util.Base64;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpHeaders;
@@ -25,6 +26,19 @@ public final class LocalAccessFilter extends OncePerRequestFilter {
 
     private final String bootstrapToken = randomToken();
     private final String sessionToken = randomToken();
+    private final ApplicationEventPublisher events;
+
+    public LocalAccessFilter(ApplicationEventPublisher events) {
+        this.events = events;
+    }
+
+    /** Published when a second launch asks this running app to open its window again. */
+    record ReopenRequested() {}
+
+    /** Published by the page's unload beacon; Vaadin itself notices a closed tab much later. */
+    record WindowClosed(String uiId) {}
+
+    static final String WINDOW_CLOSED_PATH = "/local/window-closed";
 
     String bootstrapPath() {
         return "/open/" + bootstrapToken;
@@ -52,10 +66,29 @@ public final class LocalAccessFilter extends OncePerRequestFilter {
             response.sendRedirect(contextPath + '/');
             return;
         }
+        if (path.equals(SingleInstance.REOPEN_PATH)) {
+            // Only a local launcher sends this: browsers add Origin and preflight custom headers.
+            if ("POST".equals(request.getMethod())
+                    && request.getHeader(SingleInstance.REOPEN_HEADER) != null
+                    && request.getHeader(HttpHeaders.ORIGIN) == null) {
+                events.publishEvent(new ReopenRequested());
+                response.setStatus(HttpServletResponse.SC_NO_CONTENT);
+            } else {
+                response.setStatus(HttpServletResponse.SC_FORBIDDEN);
+            }
+            return;
+        }
         if (!authenticated(request)) {
             response.setStatus(HttpServletResponse.SC_FORBIDDEN);
             response.setContentType("text/plain;charset=UTF-8");
             response.getWriter().write("Open this application with the local launcher.");
+            return;
+        }
+        if (path.equals(WINDOW_CLOSED_PATH)) {
+            String uiId = request.getParameter("ui");
+            if ("POST".equals(request.getMethod()) && uiId != null && uiId.matches("\\d{1,9}"))
+                events.publishEvent(new WindowClosed(uiId));
+            response.setStatus(HttpServletResponse.SC_NO_CONTENT);
             return;
         }
         chain.doFilter(request, response);

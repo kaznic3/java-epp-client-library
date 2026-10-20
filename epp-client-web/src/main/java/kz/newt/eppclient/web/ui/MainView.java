@@ -9,8 +9,8 @@ import com.vaadin.flow.router.Route;
 import java.nio.file.Path;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
+import kz.newt.eppclient.web.desktop.ApplicationShutdown;
 import kz.newt.eppclient.web.session.EppConnectionService;
-import org.springframework.context.ConfigurableApplicationContext;
 
 /**
  * Application shell: the top bar, then either the login card or the connected workbench. Work
@@ -20,14 +20,14 @@ import org.springframework.context.ConfigurableApplicationContext;
 @PageTitle("EPP Client")
 public final class MainView extends Div {
     private final EppConnectionService connections;
-    private final ConfigurableApplicationContext application;
+    private final ApplicationShutdown shutdown;
     private final Span topSubtitle = new Span();
     private final LoginScreen login;
     private final Workbench workbench;
 
-    public MainView(EppConnectionService connections, ConfigurableApplicationContext application) {
+    public MainView(EppConnectionService connections, ApplicationShutdown shutdown) {
         this.connections = connections;
-        this.application = application;
+        this.shutdown = shutdown;
         addClassName("tg-app");
         login = new LoginScreen(connections, this::connect);
         workbench = new Workbench(connections, this::refreshStatus, this::logout, this::exit);
@@ -35,12 +35,25 @@ public final class MainView extends Div {
         workbench.selectGroup("domain");
         refreshStatus();
         addAttachListener(
-                event ->
-                        connections
-                                .startup()
-                                .whenComplete(
-                                        (status, error) ->
-                                                event.getUI().access(this::refreshStatus)));
+                event -> {
+                    UI ui = event.getUI();
+                    String windowId = String.valueOf(ui.getUIId());
+                    shutdown.windowOpened(
+                            windowId, () -> ui.getInternals().getLastHeartbeatTimestamp());
+                    // Closing the last browser window ends the app, like closing a desktop
+                    // program. The beacon reports it at once; Vaadin's detach is the fallback.
+                    getElement()
+                            .executeJs(
+                                    "const id = $0;"
+                                            + "window.addEventListener('pagehide', () =>"
+                                            + " navigator.sendBeacon('/local/window-closed?ui=' + id));",
+                                    windowId);
+                    connections
+                            .startup()
+                            .whenComplete(
+                                    (status, error) -> event.getUI().access(this::refreshStatus));
+                });
+        addDetachListener(event -> shutdown.windowClosed(String.valueOf(event.getUI().getUIId())));
     }
 
     private Div topBar() {
@@ -88,17 +101,7 @@ public final class MainView extends Div {
         login.setVisible(false);
         topSubtitle.setText("Приложение закрыто. Вкладку можно закрыть.");
         topSubtitle.removeClassName("online");
-        connections
-                .logout()
-                .whenComplete(
-                        (ignored, failure) ->
-                                new Thread(
-                                                () -> {
-                                                    application.close();
-                                                    System.exit(0);
-                                                },
-                                                "epp-application-exit")
-                                        .start());
+        shutdown.exit();
     }
 
     /** Connection calls: failures land on the login card instead of the XML view. */

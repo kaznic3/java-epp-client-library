@@ -5,6 +5,7 @@ import com.vaadin.flow.component.page.AppShellConfigurator;
 import com.vaadin.flow.component.page.ColorScheme;
 import com.vaadin.flow.component.page.Push;
 import com.vaadin.flow.theme.aura.Aura;
+import kz.newt.eppclient.web.desktop.SingleInstance;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 
@@ -19,6 +20,13 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 @SpringBootApplication
 public class EppClientWebApplication implements AppShellConfigurator {
     public static void main(String[] args) {
-        SpringApplication.run(EppClientWebApplication.class, args);
+        switch (SingleInstance.handOver(args)) {
+            case REOPENED -> {}
+            case PORT_BUSY -> {
+                SingleInstance.reportBusyPort(args);
+                System.exit(1);
+            }
+            case FREE -> SpringApplication.run(EppClientWebApplication.class, args);
+        }
     }
 }
