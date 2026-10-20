@@ -1,4 +1,4 @@
-package kz.newt.eppclient.web;
+package kz.newt.eppclient.web.session;
 
 import java.util.Arrays;
 import java.util.List;

@@ -1,4 +1,4 @@
-package kz.newt.eppclient.web;
+package kz.newt.eppclient.web.session;
 
 import kz.newt.eppclient.EppClient;
 import kz.newt.eppclient.xml.ContactWire;
@@ -10,12 +10,12 @@ import org.w3c.dom.Element;
 import org.w3c.dom.Node;
 
 /** Classifies an XML draft before the UI asks for confirmation. */
-final class ManualXmlInspector {
-    record Inspection(String action, boolean readOnlyDomain) {}
+public final class ManualXmlInspector {
+    public record Inspection(String action, boolean readOnlyDomain) {}
 
     private ManualXmlInspector() {}
 
-    static Inspection inspect(String xml) {
+    public static Inspection inspect(String xml) {
         if (xml == null || xml.isBlank()) throw new IllegalArgumentException("Введите XML-запрос");
         // Coarse pre-parse guard: a UTF-8 request is never shorter in bytes than in chars.
         if (xml.length() > EppClient.MAX_REQUEST_XML_BYTES)

@@ -76,16 +76,6 @@ public final class RdapClient {
         return get(configuredBase(), "domains?name=" + query(pattern));
     }
 
-    /** RFC 7482 3.2.2 nameserver search by name pattern. */
-    public Response searchNameservers(String pattern) throws IOException, InterruptedException {
-        return get(configuredBase(), "nameservers?name=" + query(pattern));
-    }
-
-    /** RFC 7482 3.2.3 entity search by full name pattern. */
-    public Response searchEntities(String fullName) throws IOException, InterruptedException {
-        return get(configuredBase(), "entities?fn=" + query(fullName));
-    }
-
     private Response get(URI base, String relative) throws IOException, InterruptedException {
         HttpResponse<String> response = request(base.resolve(relative));
         Object json;

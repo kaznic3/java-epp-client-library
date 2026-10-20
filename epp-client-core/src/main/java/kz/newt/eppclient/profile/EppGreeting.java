@@ -1,6 +1,5 @@
 package kz.newt.eppclient.profile;
 
-import java.util.List;
 import java.util.Set;
 
 /** Capabilities advertised by the server before login. */
@@ -16,9 +15,5 @@ public record EppGreeting(
         languages = Set.copyOf(languages);
         objectUris = Set.copyOf(objectUris);
         extensionUris = Set.copyOf(extensionUris);
-    }
-
-    public List<String> allUris() {
-        return java.util.stream.Stream.concat(objectUris.stream(), extensionUris.stream()).toList();
     }
 }

@@ -89,12 +89,6 @@ public record DomainCreate(
             return this;
         }
 
-        public Builder months(int value) {
-            years = value;
-            periodUnit = "m";
-            return this;
-        }
-
         public Builder nameserver(String value) {
             nameservers.add(required(value, "nameserver"));
             return this;

@@ -1,6 +1,5 @@
 package kz.newt.eppclient.command;
 
-import java.util.HexFormat;
 import java.util.Locale;
 
 /**
@@ -31,9 +30,5 @@ public record DsData(int keyTag, int algorithm, int digestType, String digest, K
 
     public DsData(int keyTag, int algorithm, int digestType, String digest) {
         this(keyTag, algorithm, digestType, digest, null);
-    }
-
-    public byte[] digestBytes() {
-        return HexFormat.of().parseHex(digest);
     }
 }

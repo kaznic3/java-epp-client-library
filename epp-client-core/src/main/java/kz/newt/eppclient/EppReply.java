@@ -2,7 +2,6 @@ package kz.newt.eppclient;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
 
 /** Typed response with redacted diagnostic XML only. */
 public record EppReply<T>(
@@ -35,9 +34,5 @@ public record EppReply<T>(
 
     public boolean isSuccess() {
         return result.success();
-    }
-
-    public Optional<T> dataOptional() {
-        return Optional.ofNullable(data);
     }
 }

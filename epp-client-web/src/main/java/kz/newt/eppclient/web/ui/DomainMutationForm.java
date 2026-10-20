@@ -1,4 +1,4 @@
-package kz.newt.eppclient.web;
+package kz.newt.eppclient.web.ui;
 
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.html.Span;

@@ -1,4 +1,4 @@
-package kz.newt.eppclient.web;
+package kz.newt.eppclient.web.session;
 
 import kz.newt.eppclient.command.EppCommand;
 import kz.newt.eppclient.command.EppCommandFactory;

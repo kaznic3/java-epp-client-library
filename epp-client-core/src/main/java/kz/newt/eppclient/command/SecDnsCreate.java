@@ -19,8 +19,4 @@ public record SecDnsCreate(Integer maxSigLife, List<DsData> dsData, List<KeyData
     public static SecDnsCreate ds(DsData... values) {
         return new SecDnsCreate(null, List.of(values), List.of());
     }
-
-    public static SecDnsCreate keys(KeyData... values) {
-        return new SecDnsCreate(null, List.of(), List.of(values));
-    }
 }

@@ -1,4 +1,4 @@
-package kz.newt.eppclient.web;
+package kz.newt.eppclient.web.desktop;
 
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;

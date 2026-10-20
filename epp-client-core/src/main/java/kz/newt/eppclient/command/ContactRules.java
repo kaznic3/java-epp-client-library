@@ -12,10 +12,6 @@ public record ContactRules(boolean residenceAllowed, boolean residenceRequired) 
         return new ContactRules(false, false);
     }
 
-    public static ContactRules withRequiredResidence() {
-        return new ContactRules(true, true);
-    }
-
     public void validate(ResidenceDetails residence) {
         if (!residenceAllowed && residence != null) {
             throw new IllegalArgumentException(

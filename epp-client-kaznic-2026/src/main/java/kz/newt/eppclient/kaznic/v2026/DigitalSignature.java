@@ -62,15 +62,6 @@ public record DigitalSignature(
         base64Cms = DetachedSignature.normalizeBase64(base64Cms);
     }
 
-    /** Registrant identity confirmation signed by the current registrant (the usual case). */
-    public static DigitalSignature registrantConfirmation(String base64Cms) {
-        return new DigitalSignature(
-                ActionType.REGISTRANT_IDENTITY_VERIFICATION,
-                DocSpec.REGISTRANT_IDENTITY_CONFIRMATION_V1,
-                SignerRole.CURRENT_REGISTRANT,
-                base64Cms);
-    }
-
     /** SHA-256 of the CMS bytes as hex; domain:info returns it as signatureHash. */
     public String sha256() {
         return DetachedSignature.sha256Hex(Base64.getDecoder().decode(base64Cms));

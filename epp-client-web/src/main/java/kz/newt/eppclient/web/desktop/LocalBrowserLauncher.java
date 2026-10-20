@@ -1,4 +1,4 @@
-package kz.newt.eppclient.web;
+package kz.newt.eppclient.web.desktop;
 
 import java.awt.Desktop;
 import java.io.IOException;

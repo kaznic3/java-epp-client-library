@@ -10,7 +10,7 @@
     <packaging>pom</packaging>
 
     <name>KazNIC EPP Client</name>
-    <description>Versioned EPP client library and interactive console for registry servers.</description>
+    <description>EPP client library, KazNIC profile and the local desktop application for registry servers.</description>
 
     <modules>
         <module>epp-client-core</module>
