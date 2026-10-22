@@ -6,7 +6,7 @@
     <parent>
         <groupId>kz.nic</groupId>
         <artifactId>epp-client-parent</artifactId>
-        <version>0.1.1</version>
+        <version>0.1.2</version>
         <relativePath>../pom.xml</relativePath>
     </parent>
     <artifactId>epp-client-rdap</artifactId>
