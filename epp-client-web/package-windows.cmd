@@ -2,7 +2,7 @@
 setlocal
 
 set "MODULE_DIR=%~dp0"
-set "APP_JAR=%MODULE_DIR%target\epp-client-web-0.1.0-SNAPSHOT.jar"
+set "APP_JAR=%MODULE_DIR%target\epp-client-web-0.1.0.jar"
 set "STAGING=%MODULE_DIR%target\jpackage-input"
 set "OUTPUT=%MODULE_DIR%target\windows-image"
 
@@ -24,10 +24,10 @@ if defined JAVA_HOME (
 
 if not exist "%STAGING%" mkdir "%STAGING%"
 if not exist "%OUTPUT%" mkdir "%OUTPUT%"
-copy /Y "%APP_JAR%" "%STAGING%\epp-client-web-0.1.0-SNAPSHOT.jar" >nul
+copy /Y "%APP_JAR%" "%STAGING%\epp-client-web-0.1.0.jar" >nul
 if errorlevel 1 exit /b 1
 
-"%JPACKAGE_BIN%" --type app-image --name KazNIC-EPP --app-version 0.1.0 --input "%STAGING%" --main-jar epp-client-web-0.1.0-SNAPSHOT.jar --dest "%OUTPUT%" --java-options "-Depp.packageRoot=$ROOTDIR" --add-launcher "KazNIC-EPP-Debug=%MODULE_DIR%package\debug-launcher.properties"
+"%JPACKAGE_BIN%" --type app-image --name KazNIC-EPP --app-version 0.1.0 --input "%STAGING%" --main-jar epp-client-web-0.1.0.jar --dest "%OUTPUT%" --java-options "-Depp.packageRoot=$ROOTDIR" --add-launcher "KazNIC-EPP-Debug=%MODULE_DIR%package\debug-launcher.properties"
 if errorlevel 1 exit /b 1
 
 rem jpackage marks the image read-only, which makes a later "mvn clean" fail.

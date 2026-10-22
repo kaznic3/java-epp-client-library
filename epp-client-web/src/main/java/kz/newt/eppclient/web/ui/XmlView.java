@@ -6,6 +6,7 @@ import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.data.value.ValueChangeMode;
+import kz.newt.eppclient.EppClient;
 
 /**
  * Right panel: the exact request XML with its own OK button, above the exchange history. While the
@@ -38,8 +39,9 @@ final class XmlView extends Div {
 
         editor.setPlaceholder("XML запроса или свой <epp>…</epp>");
         editor.setHeight("210px");
-        editor.setValueChangeMode(ValueChangeMode.LAZY);
-        editor.setValueChangeTimeout(250);
+        // The server must see the latest edit before either OK button can send this XML.
+        editor.setValueChangeMode(ValueChangeMode.EAGER);
+        editor.setMaxLength(EppClient.MAX_REQUEST_XML_BYTES);
         editor.addValueChangeListener(event -> refresh());
         editor.getElement().setAttribute("spellcheck", "false");
         note.addClassName("tg-note");

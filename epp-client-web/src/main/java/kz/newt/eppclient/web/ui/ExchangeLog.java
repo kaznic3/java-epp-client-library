@@ -7,6 +7,9 @@ import com.vaadin.flow.component.html.Pre;
 import com.vaadin.flow.component.html.Span;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayDeque;
+import java.util.Deque;
+import java.util.Iterator;
 
 /**
  * Chat-like history of requests and replies on this page. It lives in page memory only and is
@@ -15,12 +18,19 @@ import java.time.format.DateTimeFormatter;
 final class ExchangeLog extends Div {
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm");
     private static final String FAILED = "ошибка";
+    private static final int MAX_MESSAGES = 80;
+    private static final long MAX_HISTORY_CHARACTERS = 4L * 1024 * 1024;
+
+    private record Entry(Component component, int characters) {}
 
     private final Div empty = new Div();
+    private final Deque<Entry> entries = new ArrayDeque<>();
     private Div pending;
     private Span lastRequestMeta;
     private NativeDetails openResponse;
+    private long historyCharacters;
     private boolean dated;
+    private boolean trimmed;
 
     ExchangeLog() {
         addClassName("tg-log");
@@ -38,14 +48,14 @@ final class ExchangeLog extends Div {
         if (xml != null && !xml.isBlank()) bubble.add(details(detailsLabel, xml));
         lastRequestMeta = meta(now() + " ✓");
         bubble.add(lastRequestMeta);
-        append(bubble);
+        append(bubble, xml == null ? 0 : xml.length());
     }
 
     void waiting(String text) {
         dropPending();
         pending = bubble("in", "waiting");
         pending.add(text(text));
-        append(pending);
+        append(pending, text.length());
     }
 
     /**
@@ -64,7 +74,7 @@ final class ExchangeLog extends Div {
         if (summary != null && !summary.isBlank()) bubble.add(text(summary));
         if (raw != null && !raw.isBlank()) bubble.add(latestResponse(rawLabel, raw));
         bubble.add(meta(now()));
-        append(bubble);
+        append(bubble, (summary == null ? 0 : summary.length()) + (raw == null ? 0 : raw.length()));
         return bubble;
     }
 
@@ -77,7 +87,7 @@ final class ExchangeLog extends Div {
         bubble.add(head, text(message));
         if (raw != null && !raw.isBlank()) bubble.add(latestResponse("XML ответа", raw));
         bubble.add(meta(now()));
-        append(bubble);
+        append(bubble, message.length() + (raw == null ? 0 : raw.length()));
     }
 
     void clear() {
@@ -85,11 +95,14 @@ final class ExchangeLog extends Div {
         pending = null;
         lastRequestMeta = null;
         openResponse = null;
+        entries.clear();
+        historyCharacters = 0;
         dated = false;
+        trimmed = false;
         add(empty);
     }
 
-    private void append(Component bubble) {
+    private void append(Component bubble, int characters) {
         if (empty.getParent().isPresent()) remove(empty);
         if (!dated) {
             Span chip = new Span("Сегодня");
@@ -98,13 +111,43 @@ final class ExchangeLog extends Div {
             dated = true;
         }
         add(bubble);
+        entries.addLast(new Entry(bubble, characters));
+        historyCharacters += characters;
+        trimHistory();
         getElement()
                 .executeJs("requestAnimationFrame(() => { this.scrollTop = this.scrollHeight; })");
+    }
+
+    /** Keep the current exchange in full while older, possibly very large XML is released. */
+    private void trimHistory() {
+        while (entries.size() > 3
+                && (entries.size() > MAX_MESSAGES || historyCharacters > MAX_HISTORY_CHARACTERS)) {
+            Entry oldest = entries.removeFirst();
+            historyCharacters -= oldest.characters();
+            if (openResponse != null && openResponse.getParent().orElse(null) == oldest.component())
+                openResponse = null;
+            if (oldest.component().getParent().orElse(null) == this) remove(oldest.component());
+            if (oldest.component() == pending) pending = null;
+            if (!trimmed) {
+                Span notice = new Span("Старые обмены скрыты для экономии памяти");
+                notice.addClassName("tg-chip");
+                addComponentAtIndex(1, notice);
+                trimmed = true;
+            }
+        }
     }
 
     private void dropPending() {
         if (pending != null) {
             remove(pending);
+            for (Iterator<Entry> iterator = entries.iterator(); iterator.hasNext(); ) {
+                Entry entry = iterator.next();
+                if (entry.component() == pending) {
+                    historyCharacters -= entry.characters();
+                    iterator.remove();
+                    break;
+                }
+            }
             pending = null;
         }
     }

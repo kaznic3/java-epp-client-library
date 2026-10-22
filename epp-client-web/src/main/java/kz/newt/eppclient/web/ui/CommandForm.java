@@ -71,6 +71,9 @@ final class CommandForm extends Div {
     private String operation = "check";
     private boolean changing;
     private String signatureCms = "";
+    private volatile long signatureUploadVersion;
+    private volatile String signatureUploadName;
+    private volatile long signatureUploadSize = -1;
 
     /**
      * {@code onChange} fires after any user edit or command switch; {@code onSend} and {@code
@@ -142,11 +145,30 @@ final class CommandForm extends Div {
         signatureUpload.setMaxFiles(1);
         signatureUpload.setMaxFileSize(DetachedSignature.MAX_FILE_BYTES);
         signatureUpload.setWidthFull();
+        signatureUpload.addStartedListener(
+                event -> {
+                    signatureUploadVersion++;
+                    signatureUploadName = event.getFileName();
+                    signatureUploadSize = event.getContentLength();
+                    signatureCms = "";
+                    signatureInfo.setText("Проверяю CMS-файл…");
+                    changed();
+                });
         signatureUpload.addFileRejectedListener(
-                event -> signatureInfo.setText("Файл отклонён: " + event.getErrorMessage()));
+                event -> {
+                    forgetSignatureUpload();
+                    signatureInfo.setText("Файл отклонён: " + event.getErrorMessage());
+                    changed();
+                });
+        signatureUpload.addFailedListener(
+                event -> {
+                    forgetSignatureUpload();
+                    signatureInfo.setText("Загрузка CMS-файла не завершилась");
+                    changed();
+                });
         signatureUpload.addFileRemovedListener(
                 event -> {
-                    signatureCms = "";
+                    forgetSignatureUpload();
                     signatureInfo.setText(SIGNATURE_PROMPT);
                     changed();
                 });
@@ -198,6 +220,7 @@ final class CommandForm extends Div {
         return new Upload(
                 UploadHandler.inMemory(
                         (metadata, bytes) -> {
+                            long uploadVersion = signatureUploadVersion;
                             String normalized;
                             try {
                                 normalized = DetachedSignature.readBase64(bytes);
@@ -205,11 +228,20 @@ final class CommandForm extends Div {
                                 getUI().ifPresent(
                                                 ui ->
                                                         ui.access(
-                                                                () ->
-                                                                        signatureInfo.setText(
-                                                                                "CMS отклонён: "
-                                                                                        + exception
-                                                                                                .getMessage())));
+                                                                () -> {
+                                                                    if (!currentSignatureUpload(
+                                                                            uploadVersion,
+                                                                            metadata.fileName(),
+                                                                            metadata
+                                                                                    .contentLength()))
+                                                                        return;
+                                                                    forgetSignatureUpload();
+                                                                    signatureInfo.setText(
+                                                                            "CMS отклонён: "
+                                                                                    + exception
+                                                                                            .getMessage());
+                                                                    changed();
+                                                                }));
                                 return;
                             }
                             String sha256 =
@@ -219,7 +251,12 @@ final class CommandForm extends Div {
                                             ui ->
                                                     ui.access(
                                                             () -> {
-                                                                if (!"tools:sign-send"
+                                                                if (!currentSignatureUpload(
+                                                                                uploadVersion,
+                                                                                metadata.fileName(),
+                                                                                metadata
+                                                                                        .contentLength())
+                                                                        || !"tools:sign-send"
                                                                                 .equals(command())
                                                                         || !connected
                                                                                 .getAsBoolean())
@@ -234,6 +271,20 @@ final class CommandForm extends Div {
                                                                 changed();
                                                             }));
                         }));
+    }
+
+    private boolean currentSignatureUpload(long version, String fileName, long fileSize) {
+        return signatureUploadName != null
+                && signatureUploadVersion == version
+                && signatureUploadName.equals(fileName)
+                && (signatureUploadSize < 0 || fileSize < 0 || signatureUploadSize == fileSize);
+    }
+
+    private void forgetSignatureUpload() {
+        signatureUploadVersion++;
+        signatureUploadName = null;
+        signatureUploadSize = -1;
+        signatureCms = "";
     }
 
     /** Field listeners stay quiet while the form itself rearranges fields. */
@@ -634,7 +685,7 @@ final class CommandForm extends Div {
         transliterationResult.clear();
         rdapType.setValue("domain");
         rdapBaseUrl.clear();
-        signatureCms = "";
+        forgetSignatureUpload();
         if (signatureUpload.isUploading()) signatureUpload.interruptUpload();
         signatureUpload.clearFileList();
         signatureInfo.setText(SIGNATURE_PROMPT);

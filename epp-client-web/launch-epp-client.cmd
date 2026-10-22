@@ -1,6 +1,6 @@
 @echo off
 setlocal
-set "APP_JAR=%~dp0target\epp-client-web-0.1.0-SNAPSHOT.jar"
+set "APP_JAR=%~dp0target\epp-client-web-0.1.0.jar"
 if not exist "%APP_JAR%" (
     echo The web client has not been built yet.
     echo From the source directory run: mvn -pl epp-client-web -am package

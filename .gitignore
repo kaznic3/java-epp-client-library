@@ -1,14 +1,55 @@
-# Local connection settings and credentials. Keep the distributable example.
+# Publish only source modules, their build files and codebase documentation.
+/*
+!/.gitignore
+!/README.md
+!/pom.xml
+!/.github/
+!/config/
+!/epp-client-core/
+!/epp-client-kaznic-2026/
+!/epp-client-rdap/
+!/epp-client-console/
+!/epp-client-web/
+
+/.github/*
+!/.github/workflows/
+/config/*
+!/config/epp-client.example.properties
+
+/epp-client-core/*
+!/epp-client-core/pom.xml
+!/epp-client-core/src/
+/epp-client-kaznic-2026/*
+!/epp-client-kaznic-2026/pom.xml
+!/epp-client-kaznic-2026/src/
+/epp-client-rdap/*
+!/epp-client-rdap/pom.xml
+!/epp-client-rdap/src/
+/epp-client-console/*
+!/epp-client-console/pom.xml
+!/epp-client-console/src/
+/epp-client-web/*
+!/epp-client-web/pom.xml
+!/epp-client-web/README.md
+!/epp-client-web/src/
+!/epp-client-web/launch-epp-client.cmd
+!/epp-client-web/package-windows.cmd
+!/epp-client-web/package/
+/epp-client-web/package/*
+!/epp-client-web/package/debug-launcher.properties
+
+# Only application sources; local checks and training exercises stay outside Git.
+/epp-client-*/src/*
+!/epp-client-*/src/main/
+
+# Credentials, key material and generated identity documents.
 private-input/
 *.properties
-!config/epp-client.example.properties
-# Public Spring settings belong in Git; EPP accounts stay in private-input/.
-!epp-client-web/src/main/resources/application.properties
-!epp-client-web/package/debug-launcher.properties
+!/config/epp-client.example.properties
+!/epp-client-web/src/main/resources/application.properties
+!/epp-client-web/package/debug-launcher.properties
 .env
 .env.*
-# The project README is kept locally and not published.
-/README.md
 
 # Key material, detached signatures and generated identity documents.
 *.key
@@ -24,12 +65,15 @@ private-input/
 *.sig
 *-identity.txt
 
-# Build output and local diagnostics.
+# Generated files and local IDE state.
 target/
-epp-client-web/node_modules/
-epp-client-web/src/main/frontend/generated/
+node_modules/
+/epp-client-web/src/main/frontend/generated/
 *.class
+*.jar
+*.exe
+*.zip
 *.log
 hs_err_pid*
 .idea/
-nbproject/private/
+nbproject/

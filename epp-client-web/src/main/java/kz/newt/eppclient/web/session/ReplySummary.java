@@ -4,6 +4,7 @@ import kz.newt.eppclient.EppResult;
 import kz.newt.eppclient.EppWireExchange;
 import kz.newt.eppclient.EppWireGreeting;
 import kz.newt.eppclient.kaznic.v2026.AccountInfoResult;
+import kz.newt.eppclient.kaznic.v2026.ServerLocation;
 import kz.newt.eppclient.response.CheckResult;
 import kz.newt.eppclient.response.ContactCreateResult;
 import kz.newt.eppclient.response.ContactInfoResult;
@@ -64,10 +65,61 @@ public final class ReplySummary {
             text.append("ROID: ").append(info.roid()).append('\n');
             text.append("Статусы: ").append(String.join(", ", info.statuses())).append('\n');
             text.append("Регистрант: ").append(info.registrant()).append('\n');
+            info.contacts()
+                    .forEach(
+                            contact ->
+                                    text.append("Контакт ")
+                                            .append(contact.type())
+                                            .append(": ")
+                                            .append(contact.id())
+                                            .append('\n'));
             text.append("Регистратор: ").append(info.sponsoringClientId()).append('\n');
             text.append("NS: ").append(String.join(", ", info.nameservers())).append('\n');
+            if (!info.subordinateHosts().isEmpty())
+                text.append("Дочерние хосты: ")
+                        .append(String.join(", ", info.subordinateHosts()))
+                        .append('\n');
+            if (!info.createdAtText().isBlank())
+                text.append("Создан: ").append(info.createdAtText()).append('\n');
+            else if (info.createdAt() != null)
+                text.append("Создан: ").append(info.createdAt()).append('\n');
+            if (info.updatedAt() != null)
+                text.append("Обновлён: ").append(info.updatedAt()).append('\n');
             if (info.expiresAt() != null)
                 text.append("Срок действия: ").append(info.expiresAt()).append('\n');
+            if (info.legalInfo() != null) {
+                if (!info.legalInfo().registrationPurpose().isBlank())
+                    text.append("Назначение: ")
+                            .append(info.legalInfo().registrationPurpose())
+                            .append('\n');
+                info.legalInfo()
+                        .signatures()
+                        .forEach(
+                                signature ->
+                                        text.append("Подпись ")
+                                                .append(signature.signerRole())
+                                                .append(": SHA-256 ")
+                                                .append(signature.sha256())
+                                                .append('\n'));
+            }
+            info.extension(ServerLocation.class)
+                    .ifPresent(
+                            location ->
+                                    text.append("Расположение сервера: ")
+                                            .append(location.street())
+                                            .append(", ")
+                                            .append(location.city())
+                                            .append(", ")
+                                            .append(location.province())
+                                            .append('\n'));
+            if (info.secDns() != null)
+                text.append("DNSSEC: DS ")
+                        .append(info.secDns().dsData().size())
+                        .append(", DNSKEY ")
+                        .append(info.secDns().keyData().size())
+                        .append('\n');
+            if (!info.rgpStatuses().isEmpty())
+                text.append("RGP: ").append(String.join(", ", info.rgpStatuses())).append('\n');
         } else if (data instanceof ContactInfoResult info) {
             text.append("Контакт: ").append(info.id()).append('\n');
             text.append("ROID: ").append(info.roid()).append('\n');
@@ -79,14 +131,30 @@ public final class ReplySummary {
                     .append(String.join(", ", info.streets()))
                     .append(", ")
                     .append(info.city())
+                    .append(
+                            info.province() == null || info.province().isBlank()
+                                    ? ""
+                                    : ", " + info.province())
+                    .append(
+                            info.postalCode() == null || info.postalCode().isBlank()
+                                    ? ""
+                                    : ", " + info.postalCode())
                     .append(", ")
                     .append(info.country())
                     .append('\n');
             text.append("Телефон: ").append(info.voice()).append('\n');
+            if (info.fax() != null && !info.fax().isBlank())
+                text.append("Факс: ").append(info.fax()).append('\n');
             text.append("Email: ").append(info.email()).append('\n');
             text.append("Регистратор: ").append(info.sponsoringClientId()).append('\n');
             if (info.residenceDetails() != null)
-                text.append("Residence Details: ").append(info.residenceDetails()).append('\n');
+                text.append("Residence Details: ")
+                        .append(info.residenceDetails().country())
+                        .append(' ')
+                        .append(info.residenceDetails().externalIdType())
+                        .append(' ')
+                        .append(info.residenceDetails().externalIdValue())
+                        .append('\n');
         } else if (data instanceof HostInfoResult info) {
             text.append("Хост: ").append(info.name()).append('\n');
             text.append("ROID: ").append(info.roid()).append('\n');
@@ -100,6 +168,10 @@ public final class ReplySummary {
                                             .append(address.address())
                                             .append('\n'));
             text.append("Регистратор: ").append(info.sponsoringClient()).append('\n');
+            if (info.createdAt() != null)
+                text.append("Создан: ").append(info.createdAt()).append('\n');
+            if (info.updatedAt() != null)
+                text.append("Обновлён: ").append(info.updatedAt()).append('\n');
         } else if (data instanceof PollResult poll) {
             text.append("Сообщений в очереди: ").append(poll.count()).append('\n');
             if (poll.messageId() != null && !poll.messageId().isBlank()) {

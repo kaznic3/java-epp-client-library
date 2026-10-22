@@ -11,7 +11,7 @@ import org.w3c.dom.Node;
 
 /** Classifies an XML draft before the UI asks for confirmation. */
 public final class ManualXmlInspector {
-    public record Inspection(String action, boolean readOnlyDomain) {}
+    public record Inspection(String action, boolean readOnlyObject) {}
 
     private ManualXmlInspector() {}
 
@@ -74,14 +74,17 @@ public final class ManualXmlInspector {
                                     object.getPrefix() == null ? "extension" : object.getPrefix();
                         };
         String action = group + ':' + operation.getLocalName();
-        boolean readOnlyDomain =
+        boolean readOnlyObject =
                 !extension
                         && EppWire.EPP.equals(operation.getNamespaceURI())
                         && ("check".equals(operation.getLocalName())
                                 || "info".equals(operation.getLocalName()))
                         && object != null
-                        && is(object, DomainWire.DOMAIN, operation.getLocalName());
-        return new Inspection(action, readOnlyDomain);
+                        && operation.getLocalName().equals(object.getLocalName())
+                        && (DomainWire.DOMAIN.equals(object.getNamespaceURI())
+                                || ContactWire.CONTACT.equals(object.getNamespaceURI())
+                                || HostWire.HOST.equals(object.getNamespaceURI()));
+        return new Inspection(action, readOnlyObject);
     }
 
     private static boolean is(Element value, String namespace, String localName) {

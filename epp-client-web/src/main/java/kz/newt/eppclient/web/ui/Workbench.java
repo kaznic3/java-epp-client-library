@@ -33,6 +33,7 @@ final class Workbench extends Div {
     private final XmlView xml;
 
     private EppPreparedRequest<?> prepared;
+    private EppConnectionService.Status preparedSession;
     private long previewRevision;
     private boolean busy;
 
@@ -71,6 +72,7 @@ final class Workbench extends Div {
     void clear() {
         ++previewRevision;
         prepared = null;
+        preparedSession = null;
         busy = false;
         form.clear();
         xml.setRequest("", false);
@@ -84,6 +86,7 @@ final class Workbench extends Div {
     private void requestPreview() {
         long revision = ++previewRevision;
         prepared = null;
+        preparedSession = null;
         formReady(false);
         xml.setXmlCommand(form.xmlCommand());
         xml.setRequest("", false);
@@ -94,7 +97,8 @@ final class Workbench extends Div {
             form.showTransliteration();
             return;
         }
-        if (!connections.status().connected()) return;
+        EppConnectionService.Status previewSession = connections.status();
+        if (!previewSession.connected()) return;
         String missing = form.missingInput();
         if (!missing.isEmpty()) {
             form.note(missing);
@@ -111,6 +115,11 @@ final class Workbench extends Div {
                             ui.access(
                                     () -> {
                                         if (revision != previewRevision) return;
+                                        if (previewSession != connections.status()) {
+                                            form.error(
+                                                    "EPP-сеанс изменился. Подготовьте запрос заново.");
+                                            return;
+                                        }
                                         if (error != null) {
                                             form.error("Ошибка: " + message(unwrap(error)));
                                             return;
@@ -137,11 +146,17 @@ final class Workbench extends Div {
                                 ui.access(
                                         () -> {
                                             if (revision != previewRevision) return;
+                                            if (previewSession != connections.status()) {
+                                                form.error(
+                                                        "EPP-сеанс изменился. Подготовьте запрос заново.");
+                                                return;
+                                            }
                                             if (error != null) {
                                                 form.error("Ошибка: " + message(unwrap(error)));
                                                 return;
                                             }
                                             prepared = value;
+                                            preparedSession = previewSession;
                                             xml.setRequest(value.xml(), false);
                                             formReady(!busy);
                                         }));
@@ -182,9 +197,18 @@ final class Workbench extends Div {
 
     private void sendPrepared(String command) {
         EppPreparedRequest<?> selected = prepared;
-        if (selected == null) return;
+        EppConnectionService.Status selectedSession = preparedSession;
+        if (selected == null || selectedSession == null) return;
+        if (selectedSession != connections.status()) {
+            prepared = null;
+            preparedSession = null;
+            formReady(false);
+            form.error("EPP-сеанс изменился. Подготовьте запрос заново.");
+            onStatusChange.run();
+            return;
+        }
         if (!needsConfirmation(command)) {
-            submitPrepared(selected);
+            submitPrepared(selected, selectedSession);
             return;
         }
         confirm(
@@ -196,7 +220,8 @@ final class Workbench extends Div {
                         + ". Проверьте XML: операция изменит данные реестра.",
                 "Отправить команду",
                 () -> {
-                    if (prepared == selected) submitPrepared(selected);
+                    if (prepared == selected && preparedSession == selectedSession)
+                        submitPrepared(selected, selectedSession);
                 });
     }
 
@@ -225,15 +250,27 @@ final class Workbench extends Div {
         };
     }
 
-    private void submitPrepared(EppPreparedRequest<?> selected) {
+    private void submitPrepared(
+            EppPreparedRequest<?> selected, EppConnectionService.Status selectedSession) {
+        if (connections.status() != selectedSession) {
+            prepared = null;
+            preparedSession = null;
+            formReady(false);
+            form.error("EPP-сеанс изменился. Подготовьте запрос заново.");
+            onStatusChange.run();
+            return;
+        }
         String identifier = form.identifier();
         String title = identifier.isBlank() ? form.command() : form.command() + " · " + identifier;
         prepared = null;
+        preparedSession = null;
         formReady(false);
         xml.setRequest(selected.xml(), true);
         xml.log().request(title, selected.xml(), "XML запроса");
         xml.log().waiting("Ожидание ответа сервера…");
-        run(connections.execute(selected), exchange -> showExchange(title, exchange));
+        run(
+                connections.execute(selected, selectedSession),
+                exchange -> showExchange(title, exchange));
     }
 
     private void hello() {
@@ -270,17 +307,25 @@ final class Workbench extends Div {
                         + state.host()
                         + " с новым паролем. После успеха пароль будет записан в файл аккаунта.",
                 "Сменить пароль",
-                () -> submitPasswordChange(password));
+                () -> {
+                    if (connections.status() != state) {
+                        form.error("EPP-сеанс изменился. Подготовьте смену пароля заново.");
+                        onStatusChange.run();
+                        return;
+                    }
+                    submitPasswordChange(password, state);
+                });
     }
 
-    private void submitPasswordChange(String password) {
+    private void submitPasswordChange(
+            String password, EppConnectionService.Status selectedSession) {
         ++previewRevision;
         formReady(false);
         form.clearPasswords();
         xml.log().request("session:passwd", xml.text(), "XML запроса (пароли скрыты)");
         xml.log().waiting("Смена пароля…");
         run(
-                connections.changePassword(password),
+                connections.changePassword(password, selectedSession),
                 result -> {
                     xml.setRequest(result.exchange().requestXml(), true);
                     StringBuilder text = new StringBuilder(ReplySummary.of(result.exchange()));
@@ -399,28 +444,44 @@ final class Workbench extends Div {
             xml.error(exception.getMessage());
             return;
         }
-        if (inspection.readOnlyDomain()) {
+        if (inspection.readOnlyObject()) {
             submitManual(draft, inspection.action());
             return;
         }
+        EppConnectionService.Status confirmedSession = connections.status();
         confirm(
                 "Отправить " + inspection.action() + "?",
                 "XML будет отправлен на "
-                        + connections.status().host()
+                        + confirmedSession.host()
                         + " без изменений. Проверьте запрос: он может изменить данные реестра.",
                 "Отправить XML",
-                () -> submitManual(draft, inspection.action()));
+                () -> {
+                    if (!draft.equals(xml.text()) || confirmedSession != connections.status()) {
+                        xml.error("XML или сеанс изменились. Проверьте запрос и нажмите OK снова.");
+                        return;
+                    }
+                    submitManual(draft, inspection.action());
+                });
     }
 
     private void submitManual(String draft, String action) {
+        EppConnectionService.Status selectedSession = connections.status();
+        if (!selectedSession.connected()) {
+            xml.error("Нет активного EPP-сеанса. Подключитесь снова.");
+            onStatusChange.run();
+            return;
+        }
         String title = "XML · " + action;
         ++previewRevision;
         prepared = null;
+        preparedSession = null;
         formReady(false);
         xml.setRequest(draft, true);
         xml.log().request(title, draft, "XML запроса");
         xml.log().waiting("Ожидание ответа сервера…");
-        run(connections.executeXml(draft), exchange -> showExchange(title, exchange));
+        run(
+                connections.executeXml(draft, selectedSession),
+                exchange -> showExchange(title, exchange));
     }
 
     private void showExchange(String title, EppWireExchange<?> exchange) {
