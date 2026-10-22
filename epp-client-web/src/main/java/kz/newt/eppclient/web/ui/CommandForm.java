@@ -1,9 +1,13 @@
 package kz.newt.eppclient.web.ui;
 
+import com.vaadin.flow.component.HasSize;
 import com.vaadin.flow.component.button.Button;
-import com.vaadin.flow.component.html.Div;
-import com.vaadin.flow.component.html.NativeButton;
+import com.vaadin.flow.component.button.ButtonVariant;
+import com.vaadin.flow.component.html.H3;
 import com.vaadin.flow.component.html.Span;
+import com.vaadin.flow.component.orderedlayout.FlexLayout;
+import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
+import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.select.Select;
 import com.vaadin.flow.component.textfield.PasswordField;
 import com.vaadin.flow.component.textfield.TextArea;
@@ -26,17 +30,17 @@ import kz.newt.eppclient.kaznic.v2026.Transliterator;
  * Middle panel: command pills of the selected group, the fields of the selected command and the OK
  * footer. It knows which inputs a command needs but never talks to the server.
  */
-final class CommandForm extends Div {
+final class CommandForm extends VerticalLayout {
     private static final String SIGNATURE_PROMPT =
             "Загрузите CMS-файл (DER, PEM или Base64; до 1 МиБ)";
 
     private final Runnable onChange;
     private final BooleanSupplier connected;
 
-    private final Span title = new Span("Домен");
+    private final H3 title = new H3("Домен");
     private final Span subtitle = new Span("Форма");
-    private final Div pills = new Div();
-    private final Map<String, NativeButton> pillButtons = new LinkedHashMap<>();
+    private final FlexLayout pills = new FlexLayout();
+    private final Map<String, Button> pillButtons = new LinkedHashMap<>();
     private final TextField identifier = new TextField("Имя домена");
     private final TextField addStatus = new TextField("Добавить статусы (через запятую)");
     private final TextField removeStatus = new TextField("Снять статусы (через запятую)");
@@ -86,12 +90,13 @@ final class CommandForm extends Div {
             BooleanSupplier connected) {
         this.onChange = onChange;
         this.connected = connected;
-        addClassNames("tg-panel", "tg-form");
-        title.addClassName("tg-title");
-        subtitle.addClassName("tg-subtitle");
-        Div head = new Div(title, new Div(subtitle));
-        head.addClassName("tg-panel-head");
-        pills.addClassName("tg-pills");
+        setWidthFull();
+        setMinWidth("18rem");
+        VerticalLayout head = new VerticalLayout(title, subtitle);
+        head.setPadding(false);
+        head.setSpacing(false);
+        pills.setWidthFull();
+        pills.setFlexWrap(FlexLayout.FlexWrap.WRAP);
 
         identifier.setPlaceholder("example.kz");
         identifier.setValueChangeMode(ValueChangeMode.EAGER);
@@ -172,10 +177,9 @@ final class CommandForm extends Div {
                     signatureInfo.setText(SIGNATURE_PROMPT);
                     changed();
                 });
-        hint.addClassName("tg-hint");
 
-        Div body =
-                new Div(
+        VerticalLayout body =
+                new VerticalLayout(
                         identifier,
                         addStatus,
                         removeStatus,
@@ -202,18 +206,19 @@ final class CommandForm extends Div {
                         signatureUpload,
                         signatureInfo,
                         hint);
-        body.addClassName("tg-form-body");
+        body.setPadding(false);
+        body.getChildren()
+                .filter(HasSize.class::isInstance)
+                .forEach(component -> ((HasSize) component).setWidthFull());
 
-        note.addClassName("tg-note");
-        send.addClassName("tg-ok");
+        note.getElement().setAttribute("aria-live", "polite");
+        send.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
         send.setEnabled(false);
         send.addClickListener(event -> onSend.run());
-        prepareAgain.addClassName("tg-ghost");
         prepareAgain.setTooltipText("Сформировать запрос заново с новым clTRID");
         prepareAgain.addClickListener(event -> onPrepareAgain.run());
-        Div footer = new Div(note, prepareAgain, send);
-        footer.addClassName("tg-footer");
-        add(head, pills, body, footer);
+        HorizontalLayout footer = new HorizontalLayout(prepareAgain, send);
+        add(head, pills, body, note, footer);
     }
 
     private Upload createSignatureUpload() {
@@ -371,8 +376,7 @@ final class CommandForm extends Div {
         pills.removeAll();
         pillButtons.clear();
         for (String value : operationsFor(group)) {
-            NativeButton pill = new NativeButton(value, event -> selectOperation(value));
-            pill.addClassName("tg-pill");
+            Button pill = new Button(value, event -> selectOperation(value));
             pillButtons.put(value, pill);
             pills.add(pill);
         }
@@ -380,7 +384,13 @@ final class CommandForm extends Div {
     }
 
     private void markPills() {
-        pillButtons.forEach((value, pill) -> pill.setClassName("active", value.equals(operation)));
+        pillButtons.forEach(
+                (value, pill) -> {
+                    if (value.equals(operation)) pill.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
+                    else pill.removeThemeVariants(ButtonVariant.LUMO_PRIMARY);
+                    pill.getElement()
+                            .setAttribute("aria-pressed", String.valueOf(value.equals(operation)));
+                });
         subtitle.setText("Форма · " + command());
     }
 
@@ -638,12 +648,12 @@ final class CommandForm extends Div {
 
     void note(String text) {
         note.setText(text);
-        note.removeClassName("error");
+        note.getElement().removeAttribute("role");
     }
 
     void error(String text) {
         note.setText(text);
-        note.addClassName("error");
+        note.getElement().setAttribute("role", "alert");
     }
 
     void setSendEnabled(boolean enabled) {

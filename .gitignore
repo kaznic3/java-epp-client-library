@@ -32,11 +32,10 @@
 !/epp-client-web/pom.xml
 !/epp-client-web/README.md
 !/epp-client-web/src/
-!/epp-client-web/launch-epp-client.cmd
-!/epp-client-web/package-windows.cmd
 !/epp-client-web/package/
 /epp-client-web/package/*
 !/epp-client-web/package/debug-launcher.properties
+!/epp-client-web/package/WindowsPackage.java
 
 # Only application sources; local checks and training exercises stay outside Git.
 /epp-client-*/src/*

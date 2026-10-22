@@ -48,7 +48,6 @@ final class ContactMutationForm extends VerticalLayout {
         this.changed = changed;
         setPadding(false);
         setWidthFull();
-        hint.getStyle().set("color", "#f2ba72");
         for (TextField field : fields()) {
             field.setWidthFull();
             field.setValueChangeMode(ValueChangeMode.EAGER);

@@ -7,7 +7,7 @@
     <parent>
         <groupId>kz.nic</groupId>
         <artifactId>epp-client-parent</artifactId>
-        <version>0.1.0</version>
+        <version>0.1.1</version>
     </parent>
 
     <artifactId>epp-client-web</artifactId>
@@ -17,6 +17,7 @@
     <properties>
         <spring-boot.version>4.1.1</spring-boot.version>
         <vaadin.version>25.3.2</vaadin.version>
+        <windows.package.directory>${project.build.directory}/windows-image</windows.package.directory>
         <!-- The Boot and Vaadin BOMs pin versions on purpose (e.g. Jackson below Flow's request);
              convergence stays enforced for the library modules. -->
         <enforcer.skip>true</enforcer.skip>
@@ -72,6 +73,18 @@
     <build>
         <plugins>
             <plugin>
+                <groupId>com.diffplug.spotless</groupId>
+                <artifactId>spotless-maven-plugin</artifactId>
+                <configuration>
+                    <java>
+                        <includes>
+                            <include>src/main/java/**/*.java</include>
+                            <include>package/*.java</include>
+                        </includes>
+                    </java>
+                </configuration>
+            </plugin>
+            <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-compiler-plugin</artifactId>
                 <configuration>
@@ -103,4 +116,36 @@
             </plugin>
         </plugins>
     </build>
+    <profiles>
+        <profile>
+            <id>windows-package</id>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.codehaus.mojo</groupId>
+                        <artifactId>exec-maven-plugin</artifactId>
+                        <version>3.6.3</version>
+                        <executions>
+                            <execution>
+                                <id>windows-image</id>
+                                <phase>package</phase>
+                                <goals><goal>exec</goal></goals>
+                                <configuration>
+                                    <executable>${java.home}/bin/java</executable>
+                                    <arguments>
+                                        <argument>${project.basedir}/package/WindowsPackage.java</argument>
+                                        <argument>${project.build.directory}</argument>
+                                        <argument>${windows.package.directory}</argument>
+                                        <argument>${project.build.finalName}</argument>
+                                        <argument>${project.version}</argument>
+                                        <argument>${project.basedir}/package/debug-launcher.properties</argument>
+                                    </arguments>
+                                </configuration>
+                            </execution>
+                        </executions>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+    </profiles>
 </project>

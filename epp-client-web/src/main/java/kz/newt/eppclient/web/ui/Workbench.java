@@ -4,6 +4,9 @@ import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.confirmdialog.ConfirmDialog;
 import com.vaadin.flow.component.html.Anchor;
 import com.vaadin.flow.component.html.Div;
+import com.vaadin.flow.component.orderedlayout.Scroller;
+import com.vaadin.flow.component.orderedlayout.VerticalLayout;
+import com.vaadin.flow.component.splitlayout.SplitLayout;
 import com.vaadin.flow.server.streams.DownloadHandler;
 import com.vaadin.flow.server.streams.DownloadResponse;
 import java.io.ByteArrayInputStream;
@@ -25,7 +28,7 @@ import kz.newt.eppclient.web.session.ReplySummary;
  * The connected workspace: navigation, form and XML view. It turns form input into a previewed
  * request, sends it once, and routes the reply to the exchange log and the navigation marks.
  */
-final class Workbench extends Div {
+final class Workbench extends SplitLayout {
     private final EppConnectionService connections;
     private final Runnable onStatusChange;
     private final NavigationPanel navigation;
@@ -45,7 +48,8 @@ final class Workbench extends Div {
             Runnable onExit) {
         this.connections = connections;
         this.onStatusChange = onStatusChange;
-        addClassName("tg-workspace");
+        setSizeFull();
+        setMinHeight("0");
         navigation = new NavigationPanel(this::selectGroup, onLogout, onExit);
         form =
                 new CommandForm(
@@ -54,7 +58,14 @@ final class Workbench extends Div {
                         this::requestPreview,
                         () -> connections.status().connected());
         xml = new XmlView(this::sendXml);
-        add(navigation, form, xml);
+        Scroller formScroller = new Scroller(form);
+        formScroller.setSizeFull();
+        SplitLayout content = new SplitLayout(formScroller, xml);
+        content.setSizeFull();
+        content.setSplitterPosition(40);
+        addToPrimary(navigation);
+        addToSecondary(content);
+        setSplitterPosition(18);
     }
 
     void selectGroup(String group) {
@@ -378,7 +389,7 @@ final class Workbench extends Div {
                                     + "\n\ncontact:info\n"
                                     + result.contactInfo().responseXml();
                     byte[] bytes = result.document().bytes();
-                    Div bubble =
+                    VerticalLayout bubble =
                             xml.log()
                                     .reply(
                                             "Документ для подписи",

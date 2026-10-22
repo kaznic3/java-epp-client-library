@@ -1,43 +1,36 @@
 package kz.newt.eppclient.web.ui;
 
-import com.vaadin.flow.component.html.Div;
-import com.vaadin.flow.component.html.Span;
+import com.vaadin.flow.component.button.Button;
+import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.icon.VaadinIcon;
 
-/** One row of the left navigation, drawn like a chat list entry. */
-final class NavItem extends Div {
-    private final Span meta = new Span();
+/** A standard Vaadin button with the group's last result in its caption. */
+final class NavItem extends Button {
+    private final String name;
 
-    NavItem(String key, VaadinIcon icon, String name, String subtitle, Runnable action) {
-        addClassName("tg-nav-item");
-        getElement().setAttribute("role", "button");
-        getElement().setAttribute("tabindex", "0");
-        getElement().setAttribute("title", name);
-        Div avatar = new Div(icon.create());
-        avatar.addClassNames("tg-avatar", "c-" + key);
-        Span title = new Span(name);
-        title.addClassName("tg-nav-name");
-        meta.addClassName("tg-nav-meta");
-        Div row = new Div(title, meta);
-        row.addClassName("tg-nav-row");
-        Span sub = new Span(subtitle);
-        sub.addClassName("tg-nav-sub");
-        Div text = new Div(row, sub);
-        text.addClassName("tg-nav-text");
-        add(avatar, text);
+    NavItem(VaadinIcon icon, String name, String subtitle, Runnable action) {
+        super(name, icon.create());
+        this.name = name;
+        setWidthFull();
+        setTooltipText(subtitle);
+        addThemeVariants(ButtonVariant.LUMO_TERTIARY);
         addClickListener(event -> action.run());
-        getElement()
-                .addEventListener("keydown", event -> action.run())
-                .setFilter("event.key === 'Enter' || event.key === ' '")
-                .preventDefault();
     }
 
     void setActive(boolean active) {
-        setClassName("active", active);
+        if (active) {
+            removeThemeVariants(ButtonVariant.LUMO_TERTIARY);
+            addThemeVariants(ButtonVariant.LUMO_PRIMARY);
+            getElement().setAttribute("aria-current", "page");
+        } else {
+            removeThemeVariants(ButtonVariant.LUMO_PRIMARY);
+            addThemeVariants(ButtonVariant.LUMO_TERTIARY);
+            getElement().removeAttribute("aria-current");
+        }
     }
 
     /** Short right-aligned marker, e.g. the last EPP result code of this group. */
     void setMeta(String text) {
-        meta.setText(text);
+        setText(text.isBlank() ? name : name + " · " + text);
     }
 }

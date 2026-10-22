@@ -1,10 +1,12 @@
 package kz.newt.eppclient.web.ui;
 
 import com.vaadin.flow.component.Component;
-import com.vaadin.flow.component.html.Div;
-import com.vaadin.flow.component.html.NativeDetails;
-import com.vaadin.flow.component.html.Pre;
+import com.vaadin.flow.component.details.Details;
+import com.vaadin.flow.component.html.H4;
 import com.vaadin.flow.component.html.Span;
+import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
+import com.vaadin.flow.component.orderedlayout.VerticalLayout;
+import com.vaadin.flow.component.textfield.TextArea;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayDeque;
@@ -12,10 +14,9 @@ import java.util.Deque;
 import java.util.Iterator;
 
 /**
- * Chat-like history of requests and replies on this page. It lives in page memory only and is
- * cleared on logout, like the rest of the XML.
+ * Bounded history of requests and replies. Content lives in page memory and is cleared on logout.
  */
-final class ExchangeLog extends Div {
+final class ExchangeLog extends VerticalLayout {
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm");
     private static final String FAILED = "ошибка";
     private static final int MAX_MESSAGES = 80;
@@ -23,18 +24,18 @@ final class ExchangeLog extends Div {
 
     private record Entry(Component component, int characters) {}
 
-    private final Div empty = new Div();
+    private final Span empty = new Span();
     private final Deque<Entry> entries = new ArrayDeque<>();
-    private Div pending;
+    private VerticalLayout pending;
     private Span lastRequestMeta;
-    private NativeDetails openResponse;
+    private Details openResponse;
     private long historyCharacters;
     private boolean dated;
     private boolean trimmed;
 
     ExchangeLog() {
-        addClassName("tg-log");
-        empty.addClassName("tg-empty");
+        setWidthFull();
+        setPadding(false);
         empty.setText(
                 "Здесь появятся отправленные запросы и ответы сервера. "
                         + "XML хранится только на этой странице и очищается при выходе.");
@@ -43,7 +44,7 @@ final class ExchangeLog extends Div {
 
     /** Outgoing bubble with the exact request; the meta gets a second tick on reply. */
     void request(String title, String xml, String detailsLabel) {
-        Div bubble = bubble("out");
+        VerticalLayout bubble = bubble();
         bubble.add(title(title));
         if (xml != null && !xml.isBlank()) bubble.add(details(detailsLabel, xml));
         lastRequestMeta = meta(now() + " ✓");
@@ -53,7 +54,7 @@ final class ExchangeLog extends Div {
 
     void waiting(String text) {
         dropPending();
-        pending = bubble("in", "waiting");
+        pending = bubble();
         pending.add(text(text));
         append(pending, text.length());
     }
@@ -62,12 +63,11 @@ final class ExchangeLog extends Div {
      * Incoming bubble. {@code code} is shown as a chip: 1xxx success, 2xxx failure; a blank code
      * hides the chip. Returns the bubble so callers can attach extra content such as a download.
      */
-    Div reply(String title, String code, String summary, String raw, String rawLabel) {
+    VerticalLayout reply(String title, String code, String summary, String raw, String rawLabel) {
         dropPending();
         delivered();
-        Div bubble = bubble("in");
-        Div head = new Div();
-        head.addClassName("tg-bubble-title");
+        VerticalLayout bubble = bubble();
+        HorizontalLayout head = new HorizontalLayout();
         if (code != null && !code.isBlank()) head.add(code(code));
         head.add(new Span(title));
         bubble.add(head);
@@ -80,9 +80,8 @@ final class ExchangeLog extends Div {
 
     void failure(String message, String raw) {
         dropPending();
-        Div bubble = bubble("in", "error");
-        Div head = new Div();
-        head.addClassName("tg-bubble-title");
+        VerticalLayout bubble = bubble();
+        HorizontalLayout head = new HorizontalLayout();
         head.add(code(FAILED), new Span("Запрос не выполнен"));
         bubble.add(head, text(message));
         if (raw != null && !raw.isBlank()) bubble.add(latestResponse("XML ответа", raw));
@@ -106,7 +105,6 @@ final class ExchangeLog extends Div {
         if (empty.getParent().isPresent()) remove(empty);
         if (!dated) {
             Span chip = new Span("Сегодня");
-            chip.addClassName("tg-chip");
             add(chip);
             dated = true;
         }
@@ -114,8 +112,7 @@ final class ExchangeLog extends Div {
         entries.addLast(new Entry(bubble, characters));
         historyCharacters += characters;
         trimHistory();
-        getElement()
-                .executeJs("requestAnimationFrame(() => { this.scrollTop = this.scrollHeight; })");
+        bubble.getElement().executeJs("this.scrollIntoView({block: 'nearest'});");
     }
 
     /** Keep the current exchange in full while older, possibly very large XML is released. */
@@ -130,7 +127,6 @@ final class ExchangeLog extends Div {
             if (oldest.component() == pending) pending = null;
             if (!trimmed) {
                 Span notice = new Span("Старые обмены скрыты для экономии памяти");
-                notice.addClassName("tg-chip");
                 addComponentAtIndex(1, notice);
                 trimmed = true;
             }
@@ -159,52 +155,55 @@ final class ExchangeLog extends Div {
         }
     }
 
-    private static Div bubble(String... classes) {
-        Div bubble = new Div();
-        bubble.addClassName("tg-bubble");
-        bubble.addClassNames(classes);
+    private static VerticalLayout bubble() {
+        VerticalLayout bubble = new VerticalLayout();
+        bubble.setWidthFull();
         return bubble;
     }
 
-    private static Div title(String value) {
-        Div title = new Div(new Span(value));
-        title.addClassName("tg-bubble-title");
-        return title;
+    private static H4 title(String value) {
+        return new H4(value);
     }
 
-    private static Div text(String value) {
-        Div text = new Div();
-        text.addClassName("tg-bubble-text");
-        text.setText(value);
+    private static TextArea text(String value) {
+        TextArea text = new TextArea("Результат");
+        text.setWidthFull();
+        text.setMinHeight("5rem");
+        text.setMaxHeight("18rem");
+        text.setReadOnly(true);
+        text.setValue(value);
         return text;
     }
 
-    /** EPP 1xxx is success and 2xxx failure; any other label is a neutral note. */
+    /** Keep the result code visible independently of the selected theme. */
     private static Span code(String value) {
-        Span code = new Span(value);
-        code.addClassName("tg-code");
-        char first = value.isEmpty() ? ' ' : value.charAt(0);
-        if (first == '2' || value.equals(FAILED)) code.addClassName("fail");
-        else if (first != '1') code.addClassName("note");
-        return code;
+        return new Span("Код: " + value);
     }
 
     /** The newest full response stays expanded under its summary; older ones fold away. */
-    private NativeDetails latestResponse(String label, String content) {
-        if (openResponse != null) openResponse.setOpen(false);
+    private Details latestResponse(String label, String content) {
+        if (openResponse != null) openResponse.setOpened(false);
         openResponse = details(label, content);
-        openResponse.setOpen(true);
+        openResponse.setOpened(true);
         return openResponse;
     }
 
-    private static NativeDetails details(String label, String content) {
-        return new NativeDetails(label, new Pre(content));
+    private static Details details(String label, String content) {
+        TextArea raw = new TextArea();
+        raw.setWidthFull();
+        raw.setMinHeight("12rem");
+        raw.setMaxHeight("28rem");
+        raw.setReadOnly(true);
+        raw.setValue(content);
+        raw.getElement().setAttribute("aria-label", label);
+        raw.getElement().setAttribute("spellcheck", "false");
+        Details details = new Details(label, raw);
+        details.setWidthFull();
+        return details;
     }
 
     private static Span meta(String value) {
-        Span meta = new Span(value);
-        meta.addClassName("tg-bubble-meta");
-        return meta;
+        return new Span(value);
     }
 
     private static String now() {

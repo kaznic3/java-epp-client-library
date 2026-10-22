@@ -1,9 +1,11 @@
 package kz.newt.eppclient.web.ui;
 
 import com.vaadin.flow.component.UI;
-import com.vaadin.flow.component.html.Div;
+import com.vaadin.flow.component.html.H2;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.icon.VaadinIcon;
+import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
+import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
 import java.nio.file.Path;
@@ -18,7 +20,7 @@ import kz.newt.eppclient.web.session.EppConnectionService;
  */
 @Route("")
 @PageTitle("EPP Client")
-public final class MainView extends Div {
+public final class MainView extends VerticalLayout {
     private final EppConnectionService connections;
     private final ApplicationShutdown shutdown;
     private final Span topSubtitle = new Span();
@@ -28,10 +30,13 @@ public final class MainView extends Div {
     public MainView(EppConnectionService connections, ApplicationShutdown shutdown) {
         this.connections = connections;
         this.shutdown = shutdown;
-        addClassName("tg-app");
+        setSizeFull();
+        setPadding(false);
+        setSpacing(false);
         login = new LoginScreen(connections, this::connect);
         workbench = new Workbench(connections, this::refreshStatus, this::logout, this::exit);
         add(topBar(), login, workbench);
+        setFlexGrow(1, login, workbench);
         workbench.selectGroup("domain");
         refreshStatus();
         addAttachListener(
@@ -56,16 +61,14 @@ public final class MainView extends Div {
         addDetachListener(event -> shutdown.windowClosed(String.valueOf(event.getUI().getUIId())));
     }
 
-    private Div topBar() {
-        Div avatar = new Div(VaadinIcon.CODE.create());
-        avatar.addClassNames("tg-avatar", "small", "c-domain");
-        Span title = new Span("EPP Client");
-        title.addClassName("tg-title");
-        topSubtitle.addClassName("tg-subtitle");
-        Div titles = new Div(title, topSubtitle);
-        titles.addClassName("tg-titles");
-        Div bar = new Div(avatar, titles);
-        bar.addClassName("tg-topbar");
+    private HorizontalLayout topBar() {
+        VerticalLayout titles = new VerticalLayout(new H2("EPP Client"), topSubtitle);
+        titles.setPadding(false);
+        titles.setSpacing(false);
+        HorizontalLayout bar = new HorizontalLayout(VaadinIcon.CODE.create(), titles);
+        bar.setWidthFull();
+        bar.setPadding(true);
+        bar.setAlignItems(Alignment.CENTER);
         return bar;
     }
 
@@ -79,7 +82,6 @@ public final class MainView extends Div {
                 state.connected()
                         ? state.login() + " · " + state.host() + " · " + state.profile()
                         : state.message());
-        topSubtitle.setClassName("online", state.connected());
         workbench.setHost(state.connected() ? state.host() + " · в сети" : "нет сеанса");
     }
 
@@ -100,7 +102,6 @@ public final class MainView extends Div {
         workbench.setVisible(false);
         login.setVisible(false);
         topSubtitle.setText("Приложение закрыто. Вкладку можно закрыть.");
-        topSubtitle.removeClassName("online");
         shutdown.exit();
     }
 
