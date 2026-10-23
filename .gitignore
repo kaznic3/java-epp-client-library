@@ -64,15 +64,26 @@ private-input/
 *.sig
 *-identity.txt
 
-# Generated files and local IDE state.
+# Build artifacts and generated Vaadin files.
 target/
 node_modules/
 /epp-client-web/src/main/frontend/generated/
 *.class
 *.jar
 *.exe
+*.msi
 *.zip
 *.log
 hs_err_pid*
+
+# Local IDE and operating-system state.
 .idea/
+.vscode/
+.settings/
 nbproject/
+nbactions.xml
+.classpath
+.project
+*.iml
+.DS_Store
+Thumbs.db

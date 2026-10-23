@@ -314,7 +314,12 @@ final class CommandForm extends VerticalLayout {
     /** Commands whose request view is not an EPP command the XML view could resend as is. */
     boolean xmlCommand() {
         return switch (command()) {
-            case "tools:translit", "tools:rdap", "tools:sign-doc", "session:passwd" -> false;
+            case "tools:translit",
+                    "tools:rdap",
+                    "tools:sign-doc",
+                    "session:hello",
+                    "session:passwd" ->
+                    false;
             default -> true;
         };
     }
@@ -474,7 +479,7 @@ final class CommandForm extends VerticalLayout {
                         "aria-label",
                         "OK".equals(send.getText()) ? "Отправить форму" : send.getText());
         send.setVisible(!"tools:translit".equals(command));
-        prepareAgain.setVisible(xmlCommand() && !"session:hello".equals(command));
+        prepareAgain.setVisible(xmlCommand());
         if ("domain:renew".equals(command)) years.setValue("1");
         if ("domain:transfer".equals(command)) years.setValue("0");
         hint.setText(hintFor(command));

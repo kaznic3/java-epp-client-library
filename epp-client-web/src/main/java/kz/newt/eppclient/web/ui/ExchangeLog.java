@@ -1,10 +1,14 @@
 package kz.newt.eppclient.web.ui;
 
 import com.vaadin.flow.component.Component;
+import com.vaadin.flow.component.badge.Badge;
+import com.vaadin.flow.component.badge.BadgeVariant;
+import com.vaadin.flow.component.card.Card;
+import com.vaadin.flow.component.card.CardVariant;
 import com.vaadin.flow.component.details.Details;
 import com.vaadin.flow.component.html.H4;
 import com.vaadin.flow.component.html.Span;
-import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
+import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.textfield.TextArea;
 import java.time.LocalTime;
@@ -18,7 +22,6 @@ import java.util.Iterator;
  */
 final class ExchangeLog extends VerticalLayout {
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm");
-    private static final String FAILED = "ошибка";
     private static final int MAX_MESSAGES = 80;
     private static final long MAX_HISTORY_CHARACTERS = 4L * 1024 * 1024;
 
@@ -26,16 +29,19 @@ final class ExchangeLog extends VerticalLayout {
 
     private final Span empty = new Span();
     private final Deque<Entry> entries = new ArrayDeque<>();
-    private VerticalLayout pending;
+    private Card pending;
     private Span lastRequestMeta;
     private Details openResponse;
+    private Card openResponseCard;
     private long historyCharacters;
     private boolean dated;
     private boolean trimmed;
 
     ExchangeLog() {
         setWidthFull();
-        setPadding(false);
+        setPadding(true);
+        getElement().setAttribute("role", "log");
+        getElement().setAttribute("aria-label", "Журнал обмена с сервером");
         empty.setText(
                 "Здесь появятся отправленные запросы и ответы сервера. "
                         + "XML хранится только на этой странице и очищается при выходе.");
@@ -49,14 +55,14 @@ final class ExchangeLog extends VerticalLayout {
         if (xml != null && !xml.isBlank()) bubble.add(details(detailsLabel, xml));
         lastRequestMeta = meta(now() + " ✓");
         bubble.add(lastRequestMeta);
-        append(bubble, xml == null ? 0 : xml.length());
+        append(bubble, xml == null ? 0 : xml.length(), true);
     }
 
     void waiting(String text) {
         dropPending();
-        pending = bubble();
-        pending.add(text(text));
-        append(pending, text.length());
+        VerticalLayout bubble = bubble();
+        bubble.add(new Badge("Ожидание"), new Span(text));
+        pending = append(bubble, text.length(), false);
     }
 
     /**
@@ -67,26 +73,30 @@ final class ExchangeLog extends VerticalLayout {
         dropPending();
         delivered();
         VerticalLayout bubble = bubble();
-        HorizontalLayout head = new HorizontalLayout();
-        if (code != null && !code.isBlank()) head.add(code(code));
-        head.add(new Span(title));
-        bubble.add(head);
+        if (code != null && !code.isBlank()) bubble.add(code(code));
+        bubble.add(title(title));
         if (summary != null && !summary.isBlank()) bubble.add(text(summary));
         if (raw != null && !raw.isBlank()) bubble.add(latestResponse(rawLabel, raw));
         bubble.add(meta(now()));
-        append(bubble, (summary == null ? 0 : summary.length()) + (raw == null ? 0 : raw.length()));
+        Card card =
+                append(
+                        bubble,
+                        (summary == null ? 0 : summary.length()) + (raw == null ? 0 : raw.length()),
+                        false);
+        if (raw != null && !raw.isBlank()) openResponseCard = card;
         return bubble;
     }
 
     void failure(String message, String raw) {
         dropPending();
         VerticalLayout bubble = bubble();
-        HorizontalLayout head = new HorizontalLayout();
-        head.add(code(FAILED), new Span("Запрос не выполнен"));
-        bubble.add(head, text(message));
+        Badge status = new Badge("Ошибка", VaadinIcon.CLOSE.create());
+        status.addThemeVariants(BadgeVariant.ERROR);
+        bubble.add(status, title("Запрос не выполнен"), text(message));
         if (raw != null && !raw.isBlank()) bubble.add(latestResponse("XML ответа", raw));
         bubble.add(meta(now()));
-        append(bubble, message.length() + (raw == null ? 0 : raw.length()));
+        Card card = append(bubble, message.length() + (raw == null ? 0 : raw.length()), false);
+        if (raw != null && !raw.isBlank()) openResponseCard = card;
     }
 
     void clear() {
@@ -94,6 +104,7 @@ final class ExchangeLog extends VerticalLayout {
         pending = null;
         lastRequestMeta = null;
         openResponse = null;
+        openResponseCard = null;
         entries.clear();
         historyCharacters = 0;
         dated = false;
@@ -101,18 +112,27 @@ final class ExchangeLog extends VerticalLayout {
         add(empty);
     }
 
-    private void append(Component bubble, int characters) {
+    private Card append(VerticalLayout bubble, int characters, boolean outgoing) {
         if (empty.getParent().isPresent()) remove(empty);
         if (!dated) {
             Span chip = new Span("Сегодня");
             add(chip);
+            setAlignSelf(Alignment.CENTER, chip);
             dated = true;
         }
-        add(bubble);
-        entries.addLast(new Entry(bubble, characters));
+
+        Card card = new Card();
+        card.addThemeVariants(outgoing ? CardVariant.OUTLINED : CardVariant.ELEVATED);
+        card.setWidthFull();
+        card.setMaxWidth("48rem");
+        card.add(bubble);
+        add(card);
+        setAlignSelf(outgoing ? Alignment.END : Alignment.START, card);
+        entries.addLast(new Entry(card, characters));
         historyCharacters += characters;
         trimHistory();
-        bubble.getElement().executeJs("this.scrollIntoView({block: 'nearest'});");
+        card.getElement().executeJs("this.scrollIntoView({block: 'nearest'});");
+        return card;
     }
 
     /** Keep the current exchange in full while older, possibly very large XML is released. */
@@ -121,13 +141,16 @@ final class ExchangeLog extends VerticalLayout {
                 && (entries.size() > MAX_MESSAGES || historyCharacters > MAX_HISTORY_CHARACTERS)) {
             Entry oldest = entries.removeFirst();
             historyCharacters -= oldest.characters();
-            if (openResponse != null && openResponse.getParent().orElse(null) == oldest.component())
+            if (oldest.component() == openResponseCard) {
                 openResponse = null;
+                openResponseCard = null;
+            }
             if (oldest.component().getParent().orElse(null) == this) remove(oldest.component());
             if (oldest.component() == pending) pending = null;
             if (!trimmed) {
                 Span notice = new Span("Старые обмены скрыты для экономии памяти");
                 addComponentAtIndex(1, notice);
+                setAlignSelf(Alignment.CENTER, notice);
                 trimmed = true;
             }
         }
@@ -158,6 +181,7 @@ final class ExchangeLog extends VerticalLayout {
     private static VerticalLayout bubble() {
         VerticalLayout bubble = new VerticalLayout();
         bubble.setWidthFull();
+        bubble.setPadding(false);
         return bubble;
     }
 
@@ -175,16 +199,45 @@ final class ExchangeLog extends VerticalLayout {
         return text;
     }
 
-    /** Keep the result code visible independently of the selected theme. */
-    private static Span code(String value) {
-        return new Span("Код: " + value);
+    /** EPP 1xxx codes and HTTP 2xx are successful; failures keep their code visible. */
+    private static Badge code(String value) {
+        boolean success =
+                value.matches("1\\d{3}")
+                        || "greeting".equals(value)
+                        || "doc".equals(value)
+                        || httpStatus(value, 200, 299);
+        boolean failure = value.matches("2\\d{3}") || httpStatus(value, 400, 599);
+        Badge badge;
+        if (success) {
+            String label =
+                    "greeting".equals(value) || "doc".equals(value) ? "Успех" : "Успех · " + value;
+            badge = new Badge(label, VaadinIcon.CHECK.create());
+            badge.addThemeVariants(BadgeVariant.SUCCESS);
+        } else if (failure) {
+            badge = new Badge("Ошибка · " + value, VaadinIcon.CLOSE.create());
+            badge.addThemeVariants(BadgeVariant.ERROR);
+        } else {
+            badge = new Badge("Код: " + value);
+        }
+        return badge;
     }
 
-    /** The newest full response stays expanded under its summary; older ones fold away. */
+    private static boolean httpStatus(String value, int first, int last) {
+        if (!value.startsWith("HTTP ")) return false;
+        try {
+            int status = Integer.parseInt(value.substring(5).trim());
+            return status >= first && status <= last;
+        } catch (NumberFormatException ignored) {
+            return false;
+        }
+    }
+
+    /** Raw XML stays available on demand without taking over the journal. */
     private Details latestResponse(String label, String content) {
         if (openResponse != null) openResponse.setOpened(false);
         openResponse = details(label, content);
-        openResponse.setOpened(true);
+        openResponseCard = null;
+        openResponse.setOpened(false);
         return openResponse;
     }
 

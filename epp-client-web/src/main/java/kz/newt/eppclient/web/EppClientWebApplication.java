@@ -15,6 +15,7 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 @ColorScheme(ColorScheme.Value.DARK)
 @SpringBootApplication
 public class EppClientWebApplication implements AppShellConfigurator {
+
     public static void main(String[] args) {
         switch (SingleInstance.handOver(args)) {
             case REOPENED -> {}

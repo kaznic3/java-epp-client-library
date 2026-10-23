@@ -5,6 +5,7 @@ import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.select.Select;
 import com.vaadin.flow.component.textfield.PasswordField;
+import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.data.value.ValueChangeMode;
 import java.security.SecureRandom;
@@ -40,6 +41,16 @@ final class DomainMutationForm extends VerticalLayout {
     private final TextField dsAlgorithm = new TextField("DNSSEC DS: algorithm");
     private final TextField dsDigestType = new TextField("DNSSEC DS: digestType");
     private final TextField dsDigest = new TextField("DNSSEC DS: digest (hex)");
+    private final Select<String> restoreAction = new Select<>();
+    private final TextArea restorePreData = new TextArea("Данные до удаления (preData)");
+    private final TextArea restorePostData = new TextArea("Данные после восстановления (postData)");
+    private final TextField restoreDeletedAt = new TextField("Время удаления (delTime, UTC)");
+    private final TextField restoreRestoredAt =
+            new TextField("Время восстановления (resTime, UTC)");
+    private final TextField restoreReason = new TextField("Причина восстановления (resReason)");
+    private final TextArea restoreStatement1 = new TextArea("Заявление 1 (statement)");
+    private final TextArea restoreStatement2 = new TextArea("Заявление 2 (необязательно)");
+    private final TextArea restoreOther = new TextArea("Дополнительно (other, необязательно)");
 
     private boolean configuring;
     private String operation = "";
@@ -74,6 +85,24 @@ final class DomainMutationForm extends VerticalLayout {
                     updateDnssecVisibility();
                     notifyChanged();
                 });
+        restoreAction.setLabel("Действие RGP");
+        restoreAction.setItems("request", "report");
+        restoreAction.setItemLabelGenerator(
+                value -> "report".equals(value) ? "Отчёт после запроса" : "Запрос восстановления");
+        restoreAction.setValue("request");
+        restoreAction.setWidthFull();
+        restoreAction.addValueChangeListener(
+                event -> {
+                    updateRestoreVisibility();
+                    notifyChanged();
+                });
+        restoreDeletedAt.setPlaceholder("2026-10-23T09:00:00Z");
+        restoreRestoredAt.setPlaceholder("2026-10-23T10:00:00Z");
+        for (TextArea field : reportAreas()) {
+            field.setWidthFull();
+            field.setValueChangeMode(ValueChangeMode.EAGER);
+            field.addValueChangeListener(event -> notifyChanged());
+        }
         nameservers.setPlaceholder("ns1.example.kz, ns2.example.kz");
         addContacts.setPlaceholder("admin=CONTACT1, tech=CONTACT2");
         removeContacts.setPlaceholder("billing=CONTACT3");
@@ -99,7 +128,16 @@ final class DomainMutationForm extends VerticalLayout {
                 dsKeyTag,
                 dsAlgorithm,
                 dsDigestType,
-                dsDigest);
+                dsDigest,
+                restoreAction,
+                restorePreData,
+                restorePostData,
+                restoreDeletedAt,
+                restoreRestoredAt,
+                restoreReason,
+                restoreStatement1,
+                restoreStatement2,
+                restoreOther);
         configure("");
     }
 
@@ -130,6 +168,7 @@ final class DomainMutationForm extends VerticalLayout {
         srvCity.setVisible(create || update);
         srvProvince.setVisible(create || update);
         dnssecAction.setVisible(update);
+        restoreAction.setVisible(restore);
         if (create) years.setValue("1");
         if (create || update) {
             dsAlgorithm.setValue("13");
@@ -142,10 +181,11 @@ final class DomainMutationForm extends VerticalLayout {
                     case "domain:update" ->
                             "Укажите только изменения. Контакты вводите как type=id; для srvloc заполните все три поля.";
                     case "domain:restore" ->
-                            "RGP restore request применим к домену в redemptionPeriod, если сервер поддерживает RGP.";
+                            "Сначала отправьте request для домена в redemptionPeriod. После перехода в pendingRestore отправьте report; время укажите в UTC, например 2026-10-23T10:00:00Z.";
                     default -> "";
                 });
         updateDnssecVisibility();
+        updateRestoreVisibility();
         configuring = false;
     }
 
@@ -164,7 +204,14 @@ final class DomainMutationForm extends VerticalLayout {
                             || !srvCity.isEmpty()
                             || !srvProvince.isEmpty()
                             || !"keep".equals(dnssecAction.getValue());
-            case "domain:restore" -> true;
+            case "domain:restore" ->
+                    !"report".equals(restoreAction.getValue())
+                            || (!restorePreData.isEmpty()
+                                    && !restorePostData.isEmpty()
+                                    && !restoreDeletedAt.isEmpty()
+                                    && !restoreRestoredAt.isEmpty()
+                                    && !restoreReason.isEmpty()
+                                    && !restoreStatement1.isEmpty());
             default -> false;
         };
     }
@@ -191,6 +238,15 @@ final class DomainMutationForm extends VerticalLayout {
         result.put("domainDsAlgorithm", dsAlgorithm.getValue());
         result.put("domainDsDigestType", dsDigestType.getValue());
         result.put("domainDsDigest", dsDigest.getValue());
+        result.put("domainRestoreAction", restoreAction.getValue());
+        result.put("domainRestorePreData", restorePreData.getValue());
+        result.put("domainRestorePostData", restorePostData.getValue());
+        result.put("domainRestoreDeletedAt", restoreDeletedAt.getValue());
+        result.put("domainRestoreRestoredAt", restoreRestoredAt.getValue());
+        result.put("domainRestoreReason", restoreReason.getValue());
+        result.put("domainRestoreStatement1", restoreStatement1.getValue());
+        result.put("domainRestoreStatement2", restoreStatement2.getValue());
+        result.put("domainRestoreOther", restoreOther.getValue());
         return result;
     }
 
@@ -200,8 +256,10 @@ final class DomainMutationForm extends VerticalLayout {
 
     private void clearFields() {
         for (TextField field : fields()) field.clear();
+        for (TextArea field : reportAreas()) field.clear();
         authInfo.clear();
         dnssecAction.setValue("keep");
+        restoreAction.setValue("request");
     }
 
     private void updateDnssecVisibility() {
@@ -214,6 +272,21 @@ final class DomainMutationForm extends VerticalLayout {
         dsAlgorithm.setVisible(visible);
         dsDigestType.setVisible(visible);
         dsDigest.setVisible(visible);
+    }
+
+    private void updateRestoreVisibility() {
+        boolean report =
+                "domain:restore".equals(operation) && "report".equals(restoreAction.getValue());
+        for (TextArea field : reportAreas()) field.setVisible(report);
+        restoreDeletedAt.setVisible(report);
+        restoreRestoredAt.setVisible(report);
+        restoreReason.setVisible(report);
+    }
+
+    private TextArea[] reportAreas() {
+        return new TextArea[] {
+            restorePreData, restorePostData, restoreStatement1, restoreStatement2, restoreOther
+        };
     }
 
     private void notifyChanged() {
@@ -239,7 +312,10 @@ final class DomainMutationForm extends VerticalLayout {
             dsKeyTag,
             dsAlgorithm,
             dsDigestType,
-            dsDigest
+            dsDigest,
+            restoreDeletedAt,
+            restoreRestoredAt,
+            restoreReason
         };
     }
 

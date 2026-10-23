@@ -11,6 +11,7 @@ import com.vaadin.flow.router.Route;
 import java.nio.file.Path;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
+import kz.newt.eppclient.EppClientConfig;
 import kz.newt.eppclient.web.desktop.ApplicationShutdown;
 import kz.newt.eppclient.web.session.EppConnectionService;
 
@@ -21,19 +22,25 @@ import kz.newt.eppclient.web.session.EppConnectionService;
 @Route("")
 @PageTitle("EPP Client")
 public final class MainView extends VerticalLayout {
+
     private final EppConnectionService connections;
+
     private final ApplicationShutdown shutdown;
+
     private final Span topSubtitle = new Span();
+
     private final LoginScreen login;
+
     private final Workbench workbench;
 
     public MainView(EppConnectionService connections, ApplicationShutdown shutdown) {
         this.connections = connections;
+
         this.shutdown = shutdown;
         setSizeFull();
         setPadding(false);
         setSpacing(false);
-        login = new LoginScreen(connections, this::connect);
+        login = new LoginScreen(connections, this::connect, this::connectManual);
         workbench = new Workbench(connections, this::refreshStatus, this::logout, this::exit);
         add(topBar(), login, workbench);
         setFlexGrow(1, login, workbench);
@@ -45,8 +52,6 @@ public final class MainView extends VerticalLayout {
                     String windowId = String.valueOf(ui.getUIId());
                     shutdown.windowOpened(
                             windowId, () -> ui.getInternals().getLastHeartbeatTimestamp());
-                    // Closing the last browser window ends the app, like closing a desktop
-                    // program. The beacon reports it at once; Vaadin's detach is the fallback.
                     getElement()
                             .executeJs(
                                     "const id = $0;"
@@ -89,6 +94,12 @@ public final class MainView extends VerticalLayout {
         workbench.clear();
         login.connecting();
         withUi(connections.connect(file), ignored -> refreshStatus());
+    }
+
+    private void connectManual(EppClientConfig config) {
+        workbench.clear();
+        login.connecting();
+        withUi(connections.connectManual(config), ignored -> refreshStatus());
     }
 
     private void logout() {

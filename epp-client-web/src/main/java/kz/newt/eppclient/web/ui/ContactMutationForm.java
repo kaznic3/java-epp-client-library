@@ -31,8 +31,10 @@ final class ContactMutationForm extends VerticalLayout {
     private final TextField country = new TextField("Страна (ISO-2)");
     private final TextField voice = new TextField("Телефон (+7.7011234567)");
     private final TextField fax = new TextField("Факс");
+    private final Checkbox clearFax = new Checkbox("Удалить факс");
     private final TextField email = new TextField("Email");
     private final PasswordField authInfo = new PasswordField("authInfo контакта");
+    private final Checkbox clearAuthInfo = new Checkbox("Удалить authInfo (contact:null)");
     private final Button generateAuthInfo = new Button("Сгенерировать authInfo");
     private final Select<String> transliteration = new Select<>();
     private final Checkbox preserveLocal = new Checkbox("Сохранить кириллицу в postalInfo loc");
@@ -57,6 +59,19 @@ final class ContactMutationForm extends VerticalLayout {
         authInfo.setValueChangeMode(ValueChangeMode.EAGER);
         authInfo.addValueChangeListener(event -> notifyChanged());
         generateAuthInfo.addClickListener(event -> authInfo.setValue(generatePassword()));
+        clearFax.addValueChangeListener(
+                event -> {
+                    fax.setEnabled(!event.getValue());
+                    if (event.getValue()) fax.clear();
+                    notifyChanged();
+                });
+        clearAuthInfo.addValueChangeListener(
+                event -> {
+                    authInfo.setEnabled(!event.getValue());
+                    generateAuthInfo.setEnabled(!event.getValue());
+                    if (event.getValue()) authInfo.clear();
+                    notifyChanged();
+                });
         transliteration.setLabel("Транслитерация int");
         transliteration.setItems("AUTO", "RU", "KK");
         transliteration.setItemLabelGenerator(
@@ -84,8 +99,10 @@ final class ContactMutationForm extends VerticalLayout {
                 country,
                 voice,
                 fax,
+                clearFax,
                 email,
                 authInfo,
+                clearAuthInfo,
                 generateAuthInfo,
                 transliteration,
                 preserveLocal,
@@ -103,6 +120,8 @@ final class ContactMutationForm extends VerticalLayout {
         boolean create = "contact:create".equals(command);
         boolean update = "contact:update".equals(command);
         setVisible(create || update);
+        clearFax.setVisible(update);
+        clearAuthInfo.setVisible(update);
         authInfo.setLabel(create ? "authInfo контакта" : "Новый authInfo (пусто = оставить)");
         country.setLabel(create ? "Страна (ISO-2)" : "Страна (при изменении postalInfo)");
         hint.setText(
@@ -140,8 +159,10 @@ final class ContactMutationForm extends VerticalLayout {
                             || !postalCode.isEmpty()
                             || !voice.isEmpty()
                             || !fax.isEmpty()
+                            || clearFax.getValue()
                             || !email.isEmpty()
                             || !authInfo.isEmpty()
+                            || clearAuthInfo.getValue()
                             || !residenceValue.isEmpty()
                             || hideVoiceEmail.getValue();
             default -> false;
@@ -161,8 +182,10 @@ final class ContactMutationForm extends VerticalLayout {
         result.put("contactCountry", country.getValue());
         result.put("contactVoice", voice.getValue());
         result.put("contactFax", fax.getValue());
+        result.put("contactClearFax", Boolean.toString(clearFax.getValue()));
         result.put("contactEmail", email.getValue());
         result.put("contactAuthInfo", authInfo.getValue());
+        result.put("contactClearAuthInfo", Boolean.toString(clearAuthInfo.getValue()));
         result.put("contactTransliteration", transliteration.getValue());
         result.put("contactPreserveLocal", Boolean.toString(preserveLocal.getValue()));
         result.put("contactResidenceCountry", residenceCountry.getValue());
@@ -179,6 +202,8 @@ final class ContactMutationForm extends VerticalLayout {
     private void clearFields() {
         for (TextField field : fields()) field.clear();
         authInfo.clear();
+        clearFax.setValue(false);
+        clearAuthInfo.setValue(false);
         hideVoiceEmail.setValue(false);
     }
 

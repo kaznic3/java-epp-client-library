@@ -1,5 +1,7 @@
 package kz.newt.eppclient.web.session;
 
+import java.time.Instant;
+import java.time.format.DateTimeParseException;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
@@ -59,8 +61,37 @@ final class DomainMutationCommands {
         return builder.build();
     }
 
-    static DomainUpdate restore(EppCommandFactory factory, String name) {
-        return factory.domainUpdate().name(name).extension(RgpRestore.request()).build();
+    static DomainUpdate restore(
+            EppCommandFactory factory, String name, Map<String, String> values) {
+        RgpRestore extension =
+                switch (values.getOrDefault("domainRestoreAction", "request")) {
+                    case "request" -> RgpRestore.request();
+                    case "report" -> RgpRestore.report(restoreReport(values));
+                    default -> throw new IllegalArgumentException("Неизвестное действие RGP");
+                };
+        return factory.domainUpdate().name(name).extension(extension).build();
+    }
+
+    private static RgpRestore.Report restoreReport(Map<String, String> values) {
+        String first = required(values, "domainRestoreStatement1", "Укажите первое заявление RGP");
+        String second = values.getOrDefault("domainRestoreStatement2", "").trim();
+        return new RgpRestore.Report(
+                required(values, "domainRestorePreData", "Укажите preData"),
+                required(values, "domainRestorePostData", "Укажите postData"),
+                instant(values, "domainRestoreDeletedAt", "delTime"),
+                instant(values, "domainRestoreRestoredAt", "resTime"),
+                required(values, "domainRestoreReason", "Укажите resReason"),
+                second.isEmpty() ? List.of(first) : List.of(first, second),
+                values.getOrDefault("domainRestoreOther", ""));
+    }
+
+    private static Instant instant(Map<String, String> values, String key, String label) {
+        try {
+            return Instant.parse(required(values, key, "Укажите " + label));
+        } catch (DateTimeParseException exception) {
+            throw new IllegalArgumentException(
+                    label + " укажите в UTC, например 2026-10-23T10:00:00Z", exception);
+        }
     }
 
     private static void addCreateExtensions(

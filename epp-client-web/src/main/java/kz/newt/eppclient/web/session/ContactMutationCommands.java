@@ -62,9 +62,11 @@ final class ContactMutationCommands {
             if (localPostal(values)) builder.postalInfo(postal(values, "loc", false));
         }
         optional(value(values, "contactVoice"), builder::voice);
-        optional(value(values, "contactFax"), builder::fax);
+        if ("true".equals(value(values, "contactClearFax"))) builder.fax("");
+        else optional(value(values, "contactFax"), builder::fax);
         optional(value(values, "contactEmail"), builder::email);
-        optional(value(values, "contactAuthInfo"), builder::authInfo);
+        if ("true".equals(value(values, "contactClearAuthInfo"))) builder.authInfo("");
+        else optional(value(values, "contactAuthInfo"), builder::authInfo);
         ResidenceDetails residence = residence(values);
         if (residence != null) builder.residenceDetails(residence);
         if ("true".equals(value(values, "contactHideVoiceEmail")))

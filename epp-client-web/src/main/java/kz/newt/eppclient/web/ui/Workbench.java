@@ -57,11 +57,15 @@ final class Workbench extends SplitLayout {
                         this::sendForm,
                         this::requestPreview,
                         () -> connections.status().connected());
+
         xml = new XmlView(this::sendXml);
         Scroller formScroller = new Scroller(form);
         formScroller.setSizeFull();
+        formScroller.setMinHeight("0");
+        formScroller.setScrollDirection(Scroller.ScrollDirection.VERTICAL);
         SplitLayout content = new SplitLayout(formScroller, xml);
         content.setSizeFull();
+        content.setMinHeight("0");
         content.setSplitterPosition(40);
         addToPrimary(navigation);
         addToSecondary(content);
