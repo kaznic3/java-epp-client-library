@@ -6,7 +6,7 @@
 
     <groupId>kz.nic</groupId>
     <artifactId>epp-client-parent</artifactId>
-    <version>0.1.2</version>
+    <version>0.1.3</version>
     <packaging>pom</packaging>
 
     <name>KazNIC EPP Client</name>
@@ -132,7 +132,7 @@
                 <repository>
                     <id>github</id>
                     <name>GitHub Packages</name>
-                    <url>https://maven.pkg.github.com/b1t1ng/epp-client-nic</url>
+                    <url>https://maven.pkg.github.com/${env.GITHUB_REPOSITORY}</url>
                 </repository>
             </distributionManagement>
             <build>
