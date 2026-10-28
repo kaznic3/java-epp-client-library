@@ -58,7 +58,7 @@ public final class Kaznic2026Profile implements EppProfile {
                     AccountWire.NAMESPACE,
                     "http://nic.kz/account-1.0",
                     "http://www.nic.kz/account-1.0",
-                    "urn:ietf:params:xml:ns:account-1.0");
+                    AccountWire.REQUEST_NAMESPACE);
 
     /**
      * Appendix 1: residenceDetails is required for a contact that is (or becomes) a registrant;

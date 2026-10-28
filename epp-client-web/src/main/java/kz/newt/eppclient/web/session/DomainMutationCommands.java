@@ -2,13 +2,17 @@ package kz.newt.eppclient.web.session;
 
 import java.time.Instant;
 import java.time.format.DateTimeParseException;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import kz.newt.eppclient.command.DomainCreate;
+import kz.newt.eppclient.command.DomainHostAttribute;
 import kz.newt.eppclient.command.DomainUpdate;
 import kz.newt.eppclient.command.DsData;
 import kz.newt.eppclient.command.EppCommandFactory;
+import kz.newt.eppclient.command.HostAddress;
+import kz.newt.eppclient.command.KeyData;
 import kz.newt.eppclient.command.RgpRestore;
 import kz.newt.eppclient.command.SecDnsCreate;
 import kz.newt.eppclient.command.SecDnsUpdate;
@@ -27,9 +31,19 @@ final class DomainMutationCommands {
                         .years(number(values, "domainYears", "Укажите период от 1 до 99 лет"))
                         .registrant(registrant)
                         .authInfo(required(values, "domainAuthInfo", "Укажите authInfo домена"));
-        for (String nameserver : list(values, "domainNameservers")) builder.nameserver(nameserver);
-        if (!values.getOrDefault("domainDsDigest", "").isBlank()
-                && list(values, "domainNameservers").isEmpty())
+        boolean hostAttrMode =
+                "hostAttr".equals(values.getOrDefault("domainNameserverMode", "hostObj"));
+        if (hostAttrMode) {
+            for (DomainHostAttribute attribute : hostAttributes(values, "domainHostAttributes"))
+                builder.hostAttribute(attribute);
+        } else {
+            for (String nameserver : list(values, "domainNameservers"))
+                builder.nameserver(nameserver);
+        }
+        if (!"none".equals(values.getOrDefault("domainDnssecCreateMode", "none"))
+                && (hostAttrMode
+                        ? hostAttributes(values, "domainHostAttributes").isEmpty()
+                        : list(values, "domainNameservers").isEmpty()))
             throw new IllegalArgumentException("Для DNSSEC укажите хотя бы один NS");
         builder.contact("admin", defaultTo(values.get("domainAdmin"), registrant));
         builder.contact("tech", defaultTo(values.get("domainTech"), registrant));
@@ -45,6 +59,10 @@ final class DomainMutationCommands {
             builder.addNameserver(nameserver);
         for (String nameserver : list(values, "domainRemoveNameservers"))
             builder.removeNameserver(nameserver);
+        for (DomainHostAttribute attribute : hostAttributes(values, "domainAddHostAttributes"))
+            builder.addHostAttribute(attribute);
+        for (DomainHostAttribute attribute : hostAttributes(values, "domainRemoveHostAttributes"))
+            builder.removeHostAttribute(attribute);
         for (String contact : list(values, "domainAddContacts")) {
             String[] pair = contactPair(contact);
             builder.addContact(pair[0], pair[1]);
@@ -100,8 +118,15 @@ final class DomainMutationCommands {
         if (!purpose.isEmpty()) builder.extension(new RegistrationPurpose(purpose));
         ServerLocation location = location(values);
         if (location != null) builder.extension(location);
-        if (!values.getOrDefault("domainDsDigest", "").isBlank())
-            builder.extension(SecDnsCreate.ds(ds(values)));
+        String mode = values.getOrDefault("domainDnssecCreateMode", "none");
+        Integer life = optionalNumber(values, "domainMaxSigLife");
+        switch (mode) {
+            case "none" -> {}
+            case "ds" -> builder.extension(new SecDnsCreate(life, List.of(ds(values)), List.of()));
+            case "key" ->
+                    builder.extension(new SecDnsCreate(life, List.of(), List.of(key(values))));
+            default -> throw new IllegalArgumentException("Неизвестный режим DNSSEC");
+        }
     }
 
     private static void addUpdateExtensions(
@@ -110,11 +135,61 @@ final class DomainMutationCommands {
         if (!purpose.isEmpty()) builder.extension(new RegistrationPurpose(purpose));
         ServerLocation location = location(values);
         if (location != null) builder.extension(location);
-        switch (values.getOrDefault("domainDnssecAction", "keep")) {
+        String action = values.getOrDefault("domainDnssecAction", "keep");
+        boolean urgent = Boolean.parseBoolean(values.getOrDefault("domainDnssecUrgent", "false"));
+        Integer life = optionalNumber(values, "domainMaxSigLife");
+        switch (action) {
             case "keep" -> {}
-            case "add" -> builder.extension(SecDnsUpdate.addDs(ds(values)));
-            case "rem" -> builder.extension(SecDnsUpdate.removeDs(ds(values)));
-            case "remall" -> builder.extension(SecDnsUpdate.removeAllRecords());
+            case "add" ->
+                    builder.extension(
+                            new SecDnsUpdate(
+                                    urgent,
+                                    false,
+                                    List.of(),
+                                    List.of(),
+                                    List.of(ds(values)),
+                                    List.of(),
+                                    life));
+            case "rem" ->
+                    builder.extension(
+                            new SecDnsUpdate(
+                                    urgent,
+                                    false,
+                                    List.of(ds(values)),
+                                    List.of(),
+                                    List.of(),
+                                    List.of(),
+                                    life));
+            case "add-key" ->
+                    builder.extension(
+                            new SecDnsUpdate(
+                                    urgent,
+                                    false,
+                                    List.of(),
+                                    List.of(),
+                                    List.of(),
+                                    List.of(key(values)),
+                                    life));
+            case "rem-key" ->
+                    builder.extension(
+                            new SecDnsUpdate(
+                                    urgent,
+                                    false,
+                                    List.of(),
+                                    List.of(key(values)),
+                                    List.of(),
+                                    List.of(),
+                                    life));
+            case "remall" ->
+                    builder.extension(
+                            new SecDnsUpdate(
+                                    urgent, true, List.of(), List.of(), List.of(), List.of(),
+                                    life));
+            case "life" ->
+                    builder.extension(
+                            new SecDnsUpdate(
+                                    urgent, false, List.of(), List.of(), List.of(), List.of(),
+                                    life));
             default -> throw new IllegalArgumentException("Неизвестное действие DNSSEC");
         }
     }
@@ -132,7 +207,24 @@ final class DomainMutationCommands {
                 number(values, "domainDsKeyTag", "Укажите DNSSEC keyTag"),
                 number(values, "domainDsAlgorithm", "Укажите DNSSEC algorithm"),
                 number(values, "domainDsDigestType", "Укажите DNSSEC digestType"),
-                required(values, "domainDsDigest", "Укажите DNSSEC digest"));
+                required(values, "domainDsDigest", "Укажите DNSSEC digest"),
+                Boolean.parseBoolean(values.getOrDefault("domainDsIncludeKey", "false"))
+                        ? key(values)
+                        : null);
+    }
+
+    private static KeyData key(Map<String, String> values) {
+        return new KeyData(
+                number(values, "domainKeyFlags", "Укажите DNSSEC flags"),
+                number(values, "domainKeyProtocol", "Укажите DNSSEC protocol"),
+                number(values, "domainKeyAlgorithm", "Укажите DNSSEC algorithm"),
+                required(values, "domainKeyPublicKey", "Укажите DNSSEC pubKey"));
+    }
+
+    private static Integer optionalNumber(Map<String, String> values, String key) {
+        return values.getOrDefault(key, "").isBlank()
+                ? null
+                : number(values, key, "Укажите положительное значение maxSigLife в секундах");
     }
 
     private static String[] contactPair(String value) {
@@ -150,6 +242,27 @@ final class DomainMutationCommands {
                 .map(String::trim)
                 .filter(item -> !item.isEmpty())
                 .toList();
+    }
+
+    private static List<DomainHostAttribute> hostAttributes(
+            Map<String, String> values, String key) {
+        String input = values.getOrDefault(key, "");
+        if (input.isBlank()) return List.of();
+        List<DomainHostAttribute> result = new ArrayList<>();
+        for (String line : input.split("\\R")) {
+            if (line.isBlank()) continue;
+            String[] parts = line.trim().split(";");
+            List<HostAddress> addresses = new ArrayList<>();
+            for (int index = 1; index < parts.length; index++) {
+                String[] pair = parts[index].trim().split("=", 2);
+                if (pair.length != 2 || !(pair[0].equals("v4") || pair[0].equals("v6")))
+                    throw new IllegalArgumentException(
+                            "NS hostAttr: укажите имя;v4=адрес;v6=адрес");
+                addresses.add(new HostAddress(pair[1].trim(), pair[0]));
+            }
+            result.add(new DomainHostAttribute(parts[0].trim(), addresses));
+        }
+        return result;
     }
 
     private static String required(Map<String, String> values, String key, String message) {

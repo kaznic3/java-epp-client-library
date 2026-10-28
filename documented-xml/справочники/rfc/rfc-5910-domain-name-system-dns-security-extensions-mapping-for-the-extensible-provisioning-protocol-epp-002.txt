@@ -1,0 +1,12 @@
+<secDNS:dsData>
+     <secDNS:keyTag>12345</secDNS:keyTag>
+     <secDNS:alg>3</secDNS:alg>
+     <secDNS:digestType>1</secDNS:digestType>
+     <secDNS:digest>49FD46E6C4B45C55D4AC</secDNS:digest>
+     <secDNS:keyData>
+       <secDNS:flags>257</secDNS:flags>
+       <secDNS:protocol>3</secDNS:protocol>
+       <secDNS:alg>1</secDNS:alg>
+       <secDNS:pubKey>AQPJ////4Q==</secDNS:pubKey>
+     </secDNS:keyData>
+    </secDNS:dsData>

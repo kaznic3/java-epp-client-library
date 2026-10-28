@@ -12,30 +12,31 @@ import kz.newt.eppclient.xml.EppWire;
 /**
  * JAXB model of KazNIC account-1.0. The request example of the document uses {@code
  * urn:ietf:params:xml:ns:account-1.0} while the greeting and the response use the {@code
- * urn:kaznic} URI; the codec sends the URI the server advertises and accepts every alias.
+ * urn:kaznic} URI. Keep the request and response namespaces distinct as in the registry example.
  */
 public final class AccountWire {
+    public static final String REQUEST_NAMESPACE = "urn:ietf:params:xml:ns:account-1.0";
     public static final String NAMESPACE = "urn:kaznic:params:xml:ns:account-1.0";
 
     private AccountWire() {}
 
-    @XmlRootElement(name = "info", namespace = NAMESPACE)
+    @XmlRootElement(name = "info", namespace = REQUEST_NAMESPACE)
     @XmlAccessorType(XmlAccessType.FIELD)
     @XmlType(
             name = "accountInfo",
-            namespace = NAMESPACE,
+            namespace = REQUEST_NAMESPACE,
             propOrder = {"balance", "creditLimit", "lockedAmount", "lockedDomains"})
     public static final class InfoRequest {
-        @XmlElement(namespace = NAMESPACE)
+        @XmlElement(namespace = REQUEST_NAMESPACE)
         public EppWire.Empty balance;
 
-        @XmlElement(namespace = NAMESPACE)
+        @XmlElement(namespace = REQUEST_NAMESPACE)
         public EppWire.Empty creditLimit;
 
-        @XmlElement(namespace = NAMESPACE)
+        @XmlElement(namespace = REQUEST_NAMESPACE)
         public EppWire.Empty lockedAmount;
 
-        @XmlElement(namespace = NAMESPACE)
+        @XmlElement(namespace = REQUEST_NAMESPACE)
         public EppWire.Empty lockedDomains;
     }
 

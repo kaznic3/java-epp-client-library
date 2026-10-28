@@ -116,7 +116,8 @@ public final class Kaznic2026Codec extends AbstractEppCodec {
             EppCommand<?> command, EppWire.Command target, EppGreeting greeting)
             throws EppClientException {
         if (!(command instanceof AccountInfo info)) return false;
-        requireAdvertised(greeting, Kaznic2026Profile.ACCOUNT_ALIASES, "account-1.0");
+        // Allow this read-only query even when account is absent from the greeting.
+        // The registry response determines whether this endpoint supports the command.
         var request = new AccountWire.InfoRequest();
         for (AccountInfo.Item item : info.items()) {
             switch (item) {

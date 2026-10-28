@@ -18,6 +18,9 @@
                     namespaceURI = ServerLocationWire.NAMESPACE),
             @jakarta.xml.bind.annotation.XmlNs(
                     prefix = "account",
+                    namespaceURI = AccountWire.REQUEST_NAMESPACE),
+            @jakarta.xml.bind.annotation.XmlNs(
+                    prefix = "account-data",
                     namespaceURI = AccountWire.NAMESPACE)
         })
 package kz.newt.eppclient.kaznic.v2026;

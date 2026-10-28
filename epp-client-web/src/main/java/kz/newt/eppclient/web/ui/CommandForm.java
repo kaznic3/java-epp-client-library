@@ -3,6 +3,7 @@ package kz.newt.eppclient.web.ui;
 import com.vaadin.flow.component.HasSize;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
+import com.vaadin.flow.component.checkbox.CheckboxGroup;
 import com.vaadin.flow.component.html.H3;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.orderedlayout.FlexLayout;
@@ -21,7 +22,10 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.BooleanSupplier;
+import java.util.stream.Collectors;
+import kz.newt.eppclient.command.DomainInfo;
 import kz.newt.eppclient.command.TransferAction;
+import kz.newt.eppclient.kaznic.v2026.AccountInfo;
 import kz.newt.eppclient.kaznic.v2026.DetachedSignature;
 import kz.newt.eppclient.kaznic.v2026.DigitalSignature;
 import kz.newt.eppclient.kaznic.v2026.Transliterator;
@@ -47,7 +51,11 @@ final class CommandForm extends VerticalLayout {
     private final TextField currentExpiration = new TextField("Текущий exDate (YYYY-MM-DD)");
     private final TextField years = new TextField("Период в годах");
     private final Select<TransferAction> transferAction = new Select<>();
+    private final Select<DomainInfo.Hosts> infoHosts = new Select<>();
     private final PasswordField authInfo = new PasswordField("authInfo домена");
+    private final TextField transferAuthRoid =
+            new TextField("ROID прежнего владельца authInfo (необязательно)");
+    private final CheckboxGroup<AccountInfo.Item> accountItems = new CheckboxGroup<>();
     private final DomainMutationForm domainMutationForm = new DomainMutationForm(this::changed);
     private final ContactMutationForm contactMutationForm = new ContactMutationForm(this::changed);
     private final TextField hostIpv4 = new TextField("IPv4 при создании (через запятую)");
@@ -74,6 +82,7 @@ final class CommandForm extends VerticalLayout {
     private String group = "domain";
     private String operation = "check";
     private boolean changing;
+    private Map<String, String> defaults = Map.of();
     private String signatureCms = "";
     private volatile long signatureUploadVersion;
     private volatile String signatureUploadName;
@@ -92,7 +101,7 @@ final class CommandForm extends VerticalLayout {
         this.connected = connected;
         setWidthFull();
         setMinWidth("18rem");
-        VerticalLayout head = new VerticalLayout(title, subtitle);
+        VerticalLayout head = new VerticalLayout(title, subtitle, note);
         head.setPadding(false);
         head.setSpacing(false);
         pills.setWidthFull();
@@ -113,7 +122,8 @@ final class CommandForm extends VerticalLayout {
                     hostAddIpv6,
                     hostRemoveIpv4,
                     hostRemoveIpv6,
-                    hostNewName
+                    hostNewName,
+                    transferAuthRoid
                 }) {
             field.setValueChangeMode(ValueChangeMode.EAGER);
             field.addValueChangeListener(event -> changed());
@@ -126,6 +136,15 @@ final class CommandForm extends VerticalLayout {
         transferAction.setItemLabelGenerator(TransferAction::wire);
         transferAction.setValue(TransferAction.QUERY);
         transferAction.addValueChangeListener(event -> changed());
+        infoHosts.setLabel("Данные хостов в domain:info");
+        infoHosts.setItems(DomainInfo.Hosts.values());
+        infoHosts.setItemLabelGenerator(DomainInfo.Hosts::wireValue);
+        infoHosts.setValue(DomainInfo.Hosts.ALL);
+        infoHosts.addValueChangeListener(event -> changed());
+        accountItems.setLabel("Данные аккаунта (пусто = стандартный набор)");
+        accountItems.setItems(AccountInfo.Item.values());
+        accountItems.setItemLabelGenerator(AccountInfo.Item::element);
+        accountItems.addValueChangeListener(event -> changed());
         authInfo.setValueChangeMode(ValueChangeMode.EAGER);
         authInfo.addValueChangeListener(event -> changed());
         for (PasswordField field : new PasswordField[] {newPassword, confirmPassword}) {
@@ -186,7 +205,10 @@ final class CommandForm extends VerticalLayout {
                         currentExpiration,
                         years,
                         transferAction,
+                        infoHosts,
                         authInfo,
+                        transferAuthRoid,
+                        accountItems,
                         domainMutationForm,
                         contactMutationForm,
                         hostIpv4,
@@ -218,7 +240,7 @@ final class CommandForm extends VerticalLayout {
         prepareAgain.setTooltipText("Сформировать запрос заново с новым clTRID");
         prepareAgain.addClickListener(event -> onPrepareAgain.run());
         HorizontalLayout footer = new HorizontalLayout(prepareAgain, send);
-        add(head, pills, body, note, footer);
+        add(head, pills, body, footer);
     }
 
     private Upload createSignatureUpload() {
@@ -311,6 +333,12 @@ final class CommandForm extends VerticalLayout {
         return group + ':' + operation;
     }
 
+    void setDefaults(Map<String, String> values) {
+        defaults = Map.copyOf(values);
+        domainMutationForm.setDefaults(defaults);
+        contactMutationForm.setDefaults(defaults);
+    }
+
     /** Commands whose request view is not an EPP command the XML view could resend as is. */
     boolean xmlCommand() {
         return switch (command()) {
@@ -339,6 +367,10 @@ final class CommandForm extends VerticalLayout {
                     default -> "Домен";
                 });
         identifier.clear();
+        if ("domain".equals(selected))
+            identifier.setValue(defaults.getOrDefault("demo.domain.name", ""));
+        else if ("contact".equals(selected))
+            identifier.setValue(defaults.getOrDefault("demo.contact.id", ""));
         operation =
                 switch (selected) {
                     case "poll" -> "req";
@@ -355,6 +387,8 @@ final class CommandForm extends VerticalLayout {
                     case "poll" -> "ID сообщения для ack";
                     default -> "Имя домена";
                 });
+        if ("check".equals(operation))
+            identifier.setLabel(identifier.getLabel() + " (можно несколько через запятую)");
         identifier.setPlaceholder(
                 switch (selected) {
                     case "contact" -> "CONTACT123";
@@ -372,6 +406,14 @@ final class CommandForm extends VerticalLayout {
         operation = selected;
         markPills();
         configureFields();
+        identifier.setLabel(
+                switch (group) {
+                            case "contact" -> "ID контакта";
+                            case "host" -> "Имя хоста";
+                            case "poll" -> "ID сообщения для ack";
+                            default -> "Имя домена";
+                        }
+                        + ("check".equals(selected) ? " (можно несколько через запятую)" : ""));
         changed();
         focusIdentifierIfEmpty();
     }
@@ -448,9 +490,16 @@ final class CommandForm extends VerticalLayout {
         // Every transfer form starts from the read-only query, never a leftover request.
         transferAction.setValue(TransferAction.QUERY);
         transferAction.setVisible(transferCommand);
-        authInfo.setVisible(transferCommand);
+        infoHosts.setVisible("domain:info".equals(command));
+        authInfo.setVisible(
+                transferCommand || "domain:info".equals(command) || "contact:info".equals(command));
         authInfo.setLabel(
-                "contact:transfer".equals(command) ? "authInfo контакта" : "authInfo домена");
+                command.startsWith("contact:")
+                        ? "authInfo контакта (необязательно для info)"
+                        : "authInfo домена (необязательно для info)");
+        transferAuthRoid.setVisible("domain:transfer".equals(command));
+        accountItems.setVisible("account:info".equals(command));
+        accountItems.clear();
         hostIpv4.setVisible("host:create".equals(command));
         hostIpv6.setVisible("host:create".equals(command));
         hostAddIpv4.setVisible("host:update".equals(command));
@@ -469,6 +518,7 @@ final class CommandForm extends VerticalLayout {
         signatureInfo.setVisible("tools:sign-send".equals(command));
         send.setText(
                 switch (command) {
+                    case "account:info" -> "Получить данные";
                     case "tools:sign-doc" -> "Создать документ";
                     case "tools:rdap" -> "Выполнить RDAP";
                     case "session:passwd" -> "Сменить пароль";
@@ -591,7 +641,15 @@ final class CommandForm extends VerticalLayout {
         fields.put("currentExpiration", currentExpiration.getValue());
         fields.put("years", years.getValue());
         fields.put("transferAction", transferAction.getValue().name());
+        fields.put("infoHosts", infoHosts.getValue().name());
         fields.put("authInfo", authInfo.getValue());
+        fields.put("transferAuthRoid", transferAuthRoid.getValue());
+        fields.put(
+                "accountItems",
+                accountItems.getValue().stream()
+                        .map(Enum::name)
+                        .sorted()
+                        .collect(Collectors.joining(",")));
         fields.put("hostIpv4", hostIpv4.getValue());
         fields.put("hostIpv6", hostIpv6.getValue());
         fields.put("hostAddIpv4", hostAddIpv4.getValue());
@@ -696,6 +754,8 @@ final class CommandForm extends VerticalLayout {
         currentExpiration.clear();
         years.clear();
         authInfo.clear();
+        transferAuthRoid.clear();
+        accountItems.clear();
         transliterationInput.clear();
         transliterationResult.clear();
         rdapType.setValue("domain");

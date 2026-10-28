@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<epp xmlns="urn:ietf:params:xml:ns:epp-1.0"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="urn:ietf:params:xml:ns:epp-1.0
+    epp-1.0.xsd">
+ <command>
+   <transfer op="query">
+     <obj:transfer xmlns:obj="urn:ietf:params:xml:ns:obj"
+      xsi:schemaLocation="urn:ietf:params:xml:ns:obj obj.xsd">
+       <!-- Object-specific elements. -->
+     </obj:transfer>
+   </transfer>
+   <clTRID>ABC-12346</clTRID>
+ </command>
+</epp>

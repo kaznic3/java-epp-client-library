@@ -52,12 +52,27 @@ public final class DomainWire {
     @XmlType(name = "domainAuthInfo", namespace = DOMAIN)
     public static final class AuthInfo {
         @XmlElement(namespace = DOMAIN)
-        public String pw;
+        public Password pw;
 
         public AuthInfo() {}
 
         public AuthInfo(String pw) {
-            this.pw = pw;
+            this.pw = new Password(pw, null);
+        }
+    }
+
+    @XmlAccessorType(XmlAccessType.FIELD)
+    @XmlType(name = "domainPassword", namespace = DOMAIN)
+    public static final class Password {
+        @XmlAttribute public String roid;
+
+        @XmlValue public String value;
+
+        public Password() {}
+
+        public Password(String value, String roid) {
+            this.value = value;
+            this.roid = roid;
         }
     }
 
@@ -139,10 +154,25 @@ public final class DomainWire {
     }
 
     @XmlAccessorType(XmlAccessType.FIELD)
-    @XmlType(name = "domainHostAttr", namespace = DOMAIN)
+    @XmlType(
+            name = "domainHostAttr",
+            namespace = DOMAIN,
+            propOrder = {"hostName", "addresses"})
     public static final class HostAttribute {
         @XmlElement(namespace = DOMAIN)
         public String hostName;
+
+        @XmlElement(name = "hostAddr", namespace = DOMAIN)
+        public List<HostAttributeAddress> addresses = new ArrayList<>();
+    }
+
+    @XmlAccessorType(XmlAccessType.FIELD)
+    @XmlType(name = "domainHostAttrAddress", namespace = DOMAIN)
+    public static final class HostAttributeAddress {
+        @XmlAttribute(name = "ip")
+        public String ipVersion;
+
+        @XmlValue public String value;
     }
 
     @XmlRootElement(name = "check", namespace = DOMAIN)

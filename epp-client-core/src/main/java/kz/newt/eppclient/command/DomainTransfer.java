@@ -9,19 +9,36 @@ import kz.newt.eppclient.response.TransferResult;
 
 @EppOperation("domain:transfer")
 public record DomainTransfer(
-        ProfileId profileId, TransferAction action, String name, String authInfo, Integer years)
+        ProfileId profileId,
+        TransferAction action,
+        String name,
+        String authInfo,
+        Integer years,
+        String authInfoRoid)
         implements EppCommand<TransferResult> {
     public DomainTransfer {
         profileId = profile(profileId);
         action = Objects.requireNonNull(action, "action");
         name = DomainNames.normalize(name, "domain name");
         authInfo = optional(authInfo);
+        authInfoRoid = optional(authInfoRoid);
+        if (!authInfoRoid.isEmpty() && authInfo.isEmpty())
+            throw new IllegalArgumentException("authInfo roid requires authInfo");
         // RFC 5731 3.2.4: the gaining registrar proves authority with authInfo on op=request.
         if (action == TransferAction.REQUEST && authInfo.isBlank())
             throw new IllegalArgumentException("domain transfer request requires authInfo");
         if (years != null && (years < 1 || years > 99 || action != TransferAction.REQUEST))
             throw new IllegalArgumentException(
                     "years must be 1..99 and require a transfer request");
+    }
+
+    public DomainTransfer(
+            ProfileId profileId,
+            TransferAction action,
+            String name,
+            String authInfo,
+            Integer years) {
+        this(profileId, action, name, authInfo, years, "");
     }
 
     @Override
@@ -38,7 +55,7 @@ public record DomainTransfer(
     public static final class Builder {
         private final ProfileId profileId;
         private TransferAction action;
-        private String name, authInfo;
+        private String name, authInfo, authInfoRoid;
         private Integer years;
 
         public Builder(ProfileId profileId) {
@@ -60,13 +77,18 @@ public record DomainTransfer(
             return this;
         }
 
+        public Builder authInfoRoid(String value) {
+            authInfoRoid = value;
+            return this;
+        }
+
         public Builder years(int value) {
             years = value;
             return this;
         }
 
         public DomainTransfer build() {
-            return new DomainTransfer(profileId, action, name, authInfo, years);
+            return new DomainTransfer(profileId, action, name, authInfo, years, authInfoRoid);
         }
     }
 }

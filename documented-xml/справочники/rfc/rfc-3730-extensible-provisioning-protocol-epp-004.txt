@@ -1,0 +1,66 @@
+<?xml version="1.0"?>
+
+2.1.  Transport Mapping Considerations
+
+   As described previously, EPP can be layered over multiple transport
+   protocols.  There are, however, a common set of considerations that
+   MUST be addressed by any transport mapping defined for EPP.  These
+   include:
+
+   -  The transport mapping MUST preserve command order.
+
+   -  The transport mapping MUST address the relationship between
+      sessions and the client-server connection concept.
+
+   -  The transport mapping MUST preserve the stateful nature of the
+      protocol.
+
+   -  The transport mapping MUST frame data units.
+
+   -  The transport mapping MUST be onto a transport such as TCP
+      [RFC793] or SCTP [RFC2960] that provides congestion avoidance that
+      follows RFC 2914 [RFC2914], or if it maps onto a protocol such as
+      SMTP [RFC2821] or BEEP [RFC3080], then the performance issues need
+      to take into account issues of overload, server availability and
+      so forth.
+
+   -  The transport mapping MUST ensure reliability.
+
+   -  The transport mapping MUST explicitly allow or prohibit
+      pipelining.
+
+   Pipelining, also known as command streaming, is when a client sends
+   multiple commands to a server without waiting for each corresponding
+   response.  After sending the commands, the client waits for the
+   responses to arrive in the order corresponding to the completed
+   commands.  Performance gains can sometimes be realized with
+   pipelining, especially with high latency transports, but there are
+   additional considerations associated with defining a transport
+   mapping that supports pipelining:
+
+
+
+
+Hollenbeck                  Standards Track                     [Page 6]
+
+
+RFC 3730                          EPP                         March 2004
+
+
+   -  Commands MUST be processed independent of each other.
+
+   -  Depending on the transport, pipelining MAY be possible in the form
+      of sending a complete session in a well-defined "batch".
+
+   -  The transport mapping MUST describe how an error in processing a
+      command affects continued operation of the session.
+
+   A transport mapping MUST explain how all of these requirements are
+   met given the transport protocol being used to exchange data.
+
+2.2.  Protocol Identification
+
+   All EPP XML instances MUST begin with an <epp> element.  This element
+   identifies the start of an EPP protocol element, the namespace used
+   within the protocol, and the location of the protocol schema.  The
+   <epp> start element and the associated </epp> ending element MUST be

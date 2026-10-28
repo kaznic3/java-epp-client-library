@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<epp xmlns="urn:ietf:params:xml:ns:epp-1.0"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xsi:schemaLocation="urn:ietf:params:xml:ns:epp-1.0 
+  epp-1.0.xsd">
+   <command>
+     <create>
+       <domain:create
+         xmlns:domain="urn:ietf:params:xml:ns:domain-1.0"
+         xsi:schemaLocation="urn:ietf:params:xml:ns:domain-1.0
+         domain-1.0.xsd">
+         <domain:name>domain.kz</domain:name>
+         <domain:registrant>CONTACT-HANDLE</domain:registrant>
+         <domain:contact type="admin">CONTACT-HANDLE</domain:contact>
+         <domain:contact type="tech">CONTACT-HANDLE</domain:contact>
+         <domain:authInfo>
+           <domain:pw>2fooBAR</domain:pw>
+         </domain:authInfo>
+       </domain:create>
+     </create>
+     <clTRID>ABC-12345</clTRID>
+     <extension>      
+	<kz-law-ext:create xmlns:kz-law-ext="urn:kaznic:params:xml:ns:kz-law-ext-2.0">
+	    <kz-law-ext:registration-purpose>Purpose description</kz-law-ext:registration-purpose>
+	</kz-law-ext:create>
+     </extension>
+   </command>
+</epp>

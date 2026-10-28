@@ -10,6 +10,7 @@ import com.vaadin.flow.component.splitlayout.SplitLayout;
 import com.vaadin.flow.server.streams.DownloadHandler;
 import com.vaadin.flow.server.streams.DownloadResponse;
 import java.io.ByteArrayInputStream;
+import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
@@ -83,12 +84,18 @@ final class Workbench extends SplitLayout {
         xml.setHost(text);
     }
 
+    void sessionConnected() {
+        form.setDefaults(connections.formDefaults());
+        selectGroup(form.group());
+    }
+
     /** Forgets the requests, replies and inputs of this page, e.g. on logout. */
     void clear() {
         ++previewRevision;
         prepared = null;
         preparedSession = null;
         busy = false;
+        form.setDefaults(Map.of());
         form.clear();
         xml.setRequest("", false);
         xml.log().clear();
@@ -178,7 +185,11 @@ final class Workbench extends SplitLayout {
     }
 
     private void formReady(boolean ready) {
-        form.setSendEnabled(ready);
+        form.setSendEnabled(
+                ready
+                        || (!busy
+                                && "account:info".equals(form.command())
+                                && connections.status().connected()));
         syncXml();
     }
 
@@ -206,14 +217,63 @@ final class Workbench extends SplitLayout {
             case "tools:sign-doc" -> identityDocument();
             case "tools:rdap" -> rdap();
             case "session:passwd" -> confirmPasswordChange();
+            case "account:info" -> {
+                if (prepared == null || preparedSession == null) prepareAndSendAccountInfo();
+                else sendPrepared(command);
+            }
             default -> sendPrepared(command);
         }
+    }
+
+    private void prepareAndSendAccountInfo() {
+        EppConnectionService.Status selectedSession = connections.status();
+        if (!selectedSession.connected()) {
+            form.error("Нет активного EPP-сеанса. Подключитесь снова.");
+            onStatusChange.run();
+            return;
+        }
+        long revision = ++previewRevision;
+        busy = true;
+        form.setSendEnabled(false);
+        syncXml();
+        UI ui = UI.getCurrent();
+        connections
+                .prepare("account", "info", "", form.fields())
+                .whenComplete(
+                        (value, error) ->
+                                ui.access(
+                                        () -> {
+                                            busy = false;
+                                            if (revision != previewRevision
+                                                    || !"account:info".equals(form.command())) {
+                                                requestPreview();
+                                                return;
+                                            }
+                                            if (selectedSession != connections.status()) {
+                                                form.error(
+                                                        "EPP-сеанс изменился. Подготовьте запрос заново.");
+                                                formReady(false);
+                                                return;
+                                            }
+                                            if (error != null) {
+                                                form.error("Ошибка: " + message(unwrap(error)));
+                                                formReady(false);
+                                                return;
+                                            }
+                                            prepared = value;
+                                            preparedSession = selectedSession;
+                                            xml.setRequest(value.xml(), false);
+                                            submitPrepared(value, selectedSession);
+                                        }));
     }
 
     private void sendPrepared(String command) {
         EppPreparedRequest<?> selected = prepared;
         EppConnectionService.Status selectedSession = preparedSession;
-        if (selected == null || selectedSession == null) return;
+        if (selected == null || selectedSession == null) {
+            form.error("Запрос ещё не подготовлен. Проверьте поля формы и повторите попытку.");
+            return;
+        }
         if (selectedSession != connections.status()) {
             prepared = null;
             preparedSession = null;

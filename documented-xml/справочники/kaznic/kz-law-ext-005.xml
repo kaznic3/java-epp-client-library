@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schema xmlns:kz-law-ext="urn:kaznic:params:xml:ns:kz-law-ext-1.0"
+  xmlns="http://www.w3.org/2001/XMLSchema"
+  targetNamespace="urn:kaznic:params:xml:ns:kz-law-ext-1.0" elementFormDefault="qualified">
+
+  <annotation>
+    <documentation>
+      Extensible Provisioning Protocol v1.0 domain name
+      extension schema for "kz-law-ext" extension.
+    </documentation>
+  </annotation>
+
+  <!-- Child elements found in EPP commands. -->
+  <element name="create" type="kz-law-ext:extData"/>
+  <element name="update" type="kz-law-ext:extData"/>
+  <element name="infData" type="kz-law-ext:extData"/>
+
+  <complexType name="extData">
+    <sequence>
+      <element name="registration-purpose" type="kz-law-ext:stringType"/>
+    </sequence>
+  </complexType>
+
+  <!-- Restricted simpleType -->
+  <simpleType name="stringType">
+     <restriction base="normalizedString">
+       <minLength value="1"/>
+       <maxLength value="255"/>
+     </restriction>
+  </simpleType>
+
+</schema>

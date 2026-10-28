@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<epp xmlns="urn:ietf:params:xml:ns:epp-1.0" 
+xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" 
+xsi:schemaLocation="urn:ietf:params:xml:ns:epp-1.0 
+epp-1.0.xsd">
+	<response>
+		<result code="1000">
+			<msg>Command completed successfully</msg>
+		</result>
+		<resData>
+			<account:infData xmlns:account="urn:kaznic:params:xml:ns:account-1.0" 
+					xsi:schemaLocation="urn:kaznic:params:xml:ns:account-1.0 
+					account-1.0.xsd">
+				<account:balance>1000000.00</account:balance>
+				<account:creditLimit>200000.00</account:creditLimit>
+				<account:lockedAmount>14560.00</account:lockedAmount>
+				<account:lockedDomains>
+					<account:lockedDomain>
+						<account:domain>domain.kz</account:domain>
+						<account:period>1</account:period>
+						<account:amount>1456.00</account:amount>
+					</account:lockedDomain>
+					...
+				</account:lockedDomains>
+			</account:infData>
+		</resData>
+		<trID>
+			<clTRID>ABC-12345</clTRID>
+			<svTRID>XYZ-67890</svTRID>
+		</trID>
+	</response>
+</epp>

@@ -33,6 +33,8 @@ public final class MainView extends VerticalLayout {
 
     private final Workbench workbench;
 
+    private EppConnectionService.Status shownSession;
+
     public MainView(EppConnectionService connections, ApplicationShutdown shutdown) {
         this.connections = connections;
 
@@ -80,6 +82,12 @@ public final class MainView extends VerticalLayout {
     private void refreshStatus() {
         EppConnectionService.Status state = connections.status();
         if (!state.connected() && workbench.isVisible()) workbench.clear();
+        if (state.connected() && shownSession != state) {
+            shownSession = state;
+            workbench.sessionConnected();
+        } else if (!state.connected()) {
+            shownSession = null;
+        }
         login.setVisible(!state.connected());
         workbench.setVisible(state.connected());
         login.show(state);

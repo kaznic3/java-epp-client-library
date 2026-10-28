@@ -31,11 +31,13 @@ import kz.newt.eppclient.EppSessionFactory;
 import kz.newt.eppclient.EppWireExchange;
 import kz.newt.eppclient.EppWireGreeting;
 import kz.newt.eppclient.command.ContactUpdate;
+import kz.newt.eppclient.command.DomainInfo;
 import kz.newt.eppclient.command.DomainUpdate;
 import kz.newt.eppclient.command.EppCommand;
 import kz.newt.eppclient.command.HostCreate;
 import kz.newt.eppclient.command.HostUpdate;
 import kz.newt.eppclient.command.TransferAction;
+import kz.newt.eppclient.kaznic.v2026.AccountInfo;
 import kz.newt.eppclient.kaznic.v2026.DigitalSignature;
 import kz.newt.eppclient.kaznic.v2026.Kaznic2026Profile;
 import kz.newt.eppclient.kaznic.v2026.KaznicCommandFactory;
@@ -98,6 +100,9 @@ public final class EppConnectionService {
     private CompletableFuture<Status> startup = CompletableFuture.completedFuture(status);
     private volatile EppClient client;
     private volatile Path activeConfig;
+    private volatile Map<String, String> formDefaults = Map.of();
+
+    private record LoginSettings(EppClientConfig client, Map<String, String> defaults) {}
 
     /** Non-secret connection settings of an account file, used to prefill the manual form. */
     public record ServerDefaults(
@@ -199,6 +204,7 @@ public final class EppConnectionService {
                             "",
                             "",
                             "");
+            formDefaults = Map.of();
             status = disconnected;
             return disconnected;
         }
@@ -235,7 +241,12 @@ public final class EppConnectionService {
         if (!configFiles().contains(selected))
             return CompletableFuture.failedFuture(
                     new IllegalArgumentException("Выберите файл аккаунта из списка"));
-        return login(() -> EppConfigFile.load(selected).client(), selected);
+        return login(
+                () -> {
+                    EppConfigFile loaded = EppConfigFile.load(selected);
+                    return new LoginSettings(loaded.client(), demoDefaults(loaded.properties()));
+                },
+                selected);
     }
 
     /**
@@ -243,17 +254,19 @@ public final class EppConnectionService {
      * change needs a login from an account file.
      */
     public CompletableFuture<Status> connectManual(EppClientConfig config) {
-        return login(() -> config, null);
+        return login(() -> new LoginSettings(config, Map.of()), null);
     }
 
-    private CompletableFuture<Status> login(
-            CheckedSupplier<EppClientConfig> settings, Path source) {
+    private CompletableFuture<Status> login(CheckedSupplier<LoginSettings> settings, Path source) {
+        formDefaults = Map.of();
+        activeConfig = null;
         status = new Status(Phase.CONNECTING, "Подключение к EPP…", "", "", "");
         return submit(
                 () -> {
                     closeClient();
                     try {
-                        EppClientConfig config = settings.get();
+                        LoginSettings selected = settings.get();
+                        EppClientConfig config = selected.client();
                         EppClient opened = factory.open(config);
                         client = opened;
                         EppWireExchange<Void> login = opened.loginWithWire();
@@ -267,6 +280,7 @@ public final class EppConnectionService {
                             return status;
                         }
                         activeConfig = source;
+                        formDefaults = selected.defaults();
                         status =
                                 new Status(
                                         Phase.AUTHENTICATED,
@@ -281,6 +295,20 @@ public final class EppConnectionService {
                         return status;
                     }
                 });
+    }
+
+    /** Values explicitly marked as demo defaults in the active account file. */
+    public Map<String, String> formDefaults() {
+        return status().connected() ? formDefaults : Map.of();
+    }
+
+    private static Map<String, String> demoDefaults(Properties properties) {
+        Map<String, String> values = new java.util.HashMap<>();
+        for (String key : properties.stringPropertyNames()) {
+            if (key.startsWith("demo.contact.") || key.startsWith("demo.domain."))
+                values.put(key, properties.getProperty(key, ""));
+        }
+        return Map.copyOf(values);
     }
 
     /** Redacted login XML with newPW; neither password reaches the browser. */
@@ -383,12 +411,23 @@ public final class EppConnectionService {
                 () -> {
                     EppClient active = requireClient();
                     return switch (group + ':' + operation) {
-                        case "domain:check" ->
-                                active.prepare(
-                                        active.commands().domainCheck().name(identifier).build());
+                        case "domain:check" -> {
+                            var check = active.commands().domainCheck();
+                            for (String name : commaSeparated(identifier)) check.name(name);
+                            yield active.prepare(check.build());
+                        }
                         case "domain:info" ->
                                 active.prepare(
-                                        active.commands().domainInfo().name(identifier).build());
+                                        active.commands()
+                                                .domainInfo()
+                                                .name(identifier)
+                                                .hosts(
+                                                        DomainInfo.Hosts.valueOf(
+                                                                selectedFields.getOrDefault(
+                                                                        "infoHosts", "ALL")))
+                                                .authInfo(
+                                                        selectedFields.getOrDefault("authInfo", ""))
+                                                .build());
                         case "domain:create" ->
                                 active.prepare(
                                         DomainMutationCommands.create(
@@ -426,7 +465,8 @@ public final class EppConnectionService {
                                             .domainTransfer()
                                             .action(action)
                                             .name(identifier)
-                                            .authInfo(selectedFields.get("authInfo"));
+                                            .authInfo(selectedFields.get("authInfo"))
+                                            .authInfoRoid(selectedFields.get("transferAuthRoid"));
                             String period = selectedFields.get("years");
                             if (action == TransferAction.REQUEST
                                     && period != null
@@ -445,12 +485,19 @@ public final class EppConnectionService {
                                     DomainMutationCommands.restore(
                                             active.commands(), identifier, selectedFields));
                         }
-                        case "contact:check" ->
-                                active.prepare(
-                                        active.commands().contactCheck().id(identifier).build());
+                        case "contact:check" -> {
+                            var check = active.commands().contactCheck();
+                            for (String id : commaSeparated(identifier)) check.id(id);
+                            yield active.prepare(check.build());
+                        }
                         case "contact:info" ->
                                 active.prepare(
-                                        active.commands().contactInfo().id(identifier).build());
+                                        active.commands()
+                                                .contactInfo()
+                                                .id(identifier)
+                                                .authInfo(
+                                                        selectedFields.getOrDefault("authInfo", ""))
+                                                .build());
                         case "contact:create" ->
                                 active.prepare(
                                         ContactMutationCommands.create(
@@ -475,9 +522,11 @@ public final class EppConnectionService {
                         case "contact:delete" ->
                                 active.prepare(
                                         active.commands().contactDelete().id(identifier).build());
-                        case "host:check" ->
-                                active.prepare(
-                                        active.commands().hostCheck().name(identifier).build());
+                        case "host:check" -> {
+                            var check = active.commands().hostCheck();
+                            for (String name : commaSeparated(identifier)) check.name(name);
+                            yield active.prepare(check.build());
+                        }
                         case "host:info" ->
                                 active.prepare(
                                         active.commands().hostInfo().name(identifier).build());
@@ -497,11 +546,10 @@ public final class EppConnectionService {
                             if (!(active.commands() instanceof KaznicCommandFactory kaznic))
                                 throw new UnsupportedOperationException(
                                         "Этот профиль не поддерживает account:info");
-                            if (!Kaznic2026Profile.advertises(
-                                    active.greeting(), Kaznic2026Profile.ACCOUNT_ALIASES))
-                                throw new UnsupportedOperationException(
-                                        "Сервер не объявляет расширение account-1.0; команда недоступна");
-                            yield active.prepare(kaznic.accountInfo().all().build());
+                            var account = kaznic.accountInfo();
+                            for (String item : commaSeparated(selectedFields.get("accountItems")))
+                                account.item(AccountInfo.Item.valueOf(item));
+                            yield active.prepare(account.build());
                         }
                         case "tools:sign-send" -> {
                             if (!Kaznic2026Profile.advertises(
@@ -712,6 +760,7 @@ public final class EppConnectionService {
                     } finally {
                         closeClient();
                         activeConfig = null;
+                        formDefaults = Map.of();
                         status = new Status(Phase.DISCONNECTED, "Сеанс завершён", "", "", "");
                     }
                     return status;
@@ -771,6 +820,7 @@ public final class EppConnectionService {
                         T result = action.get();
                         if (client != null && client.state() == EppClient.State.CLOSED) {
                             client = null;
+                            formDefaults = Map.of();
                             status =
                                     new Status(
                                             Phase.DISCONNECTED,
@@ -783,6 +833,7 @@ public final class EppConnectionService {
                     } catch (Exception exception) {
                         if (client != null && client.state() == EppClient.State.CLOSED) {
                             client = null;
+                            formDefaults = Map.of();
                             status = new Status(Phase.ERROR, safeMessage(exception), "", "", "");
                         }
                         throw new CompletionException(exception);

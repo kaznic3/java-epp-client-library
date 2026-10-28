@@ -1,0 +1,6 @@
+<secDNS:keyData>
+      <secDNS:flags>257</secDNS:flags>
+      <secDNS:protocol>3</secDNS:protocol>
+      <secDNS:alg>1</secDNS:alg>
+      <secDNS:pubKey>AQPJ////4Q==</secDNS:pubKey>
+    </secDNS:keyData>

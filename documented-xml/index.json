@@ -1,0 +1,3452 @@
+[
+  {
+    "file": "пособие/04-epp-001.xml",
+    "source": "пособие/04-epp.md",
+    "line": 14,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "name",
+    "namespaces": [
+      "urn:ietf:params:xml:ns:domain-1.0"
+    ],
+    "kind": "fragment"
+  },
+  {
+    "file": "пособие/04-epp-002.xml",
+    "source": "пособие/04-epp.md",
+    "line": 15,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "name",
+    "namespaces": [
+      "urn:ietf:params:xml:ns:domain-1.0"
+    ],
+    "kind": "fragment"
+  },
+  {
+    "file": "пособие/04-epp-003.xml",
+    "source": "пособие/04-epp.md",
+    "line": 64,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "urn:ietf:params:xml:ns:domain-1.0",
+      "urn:ietf:params:xml:ns:epp-1.0"
+    ],
+    "kind": "command",
+    "operation": "check",
+    "object": "check"
+  },
+  {
+    "file": "пособие/04-epp-004.xml",
+    "source": "пособие/04-epp.md",
+    "line": 77,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "urn:ietf:params:xml:ns:domain-1.0",
+      "urn:ietf:params:xml:ns:epp-1.0"
+    ],
+    "kind": "response"
+  },
+  {
+    "file": "справочники/kaznic/account-info-001.xml",
+    "source": "справочники/kaznic/account_info.txt",
+    "line": 12,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "http://www.w3.org/2001/XMLSchema-instance",
+      "urn:ietf:params:xml:ns:epp-1.0"
+    ],
+    "kind": "greeting"
+  },
+  {
+    "file": "справочники/kaznic/account-info-002.xml",
+    "source": "справочники/kaznic/account_info.txt",
+    "line": 60,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "http://www.w3.org/2001/XMLSchema-instance",
+      "urn:ietf:params:xml:ns:account-1.0",
+      "urn:ietf:params:xml:ns:epp-1.0"
+    ],
+    "kind": "command",
+    "operation": "info",
+    "object": "info"
+  },
+  {
+    "file": "справочники/kaznic/account-info-003.xml",
+    "source": "справочники/kaznic/account_info.txt",
+    "line": 84,
+    "well_formed": true,
+    "illustrative": true,
+    "root": "epp",
+    "namespaces": [
+      "http://www.w3.org/2001/XMLSchema-instance",
+      "urn:ietf:params:xml:ns:epp-1.0",
+      "urn:kaznic:params:xml:ns:account-1.0"
+    ],
+    "kind": "response"
+  },
+  {
+    "file": "справочники/kaznic/contact-ext-1-0-001.xml",
+    "source": "справочники/kaznic/contact-ext-1.0.txt",
+    "line": 19,
+    "well_formed": true,
+    "illustrative": true,
+    "root": "epp",
+    "namespaces": [
+      "http://www.w3.org/2001/XMLSchema-instance",
+      "urn:ietf:params:xml:ns:epp-1.0"
+    ],
+    "kind": "greeting"
+  },
+  {
+    "file": "справочники/kaznic/contact-ext-1-0-002.xml",
+    "source": "справочники/kaznic/contact-ext-1.0.txt",
+    "line": 54,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "http://www.w3.org/2001/XMLSchema-instance",
+      "urn:ietf:params:xml:ns:contact-1.0",
+      "urn:ietf:params:xml:ns:contact-ext-1.0",
+      "urn:ietf:params:xml:ns:epp-1.0"
+    ],
+    "kind": "command",
+    "operation": "create",
+    "object": "create"
+  },
+  {
+    "file": "справочники/kaznic/contact-ext-1-0-003.xml",
+    "source": "справочники/kaznic/contact-ext-1.0.txt",
+    "line": 110,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "http://www.w3.org/2001/XMLSchema-instance",
+      "urn:ietf:params:xml:ns:contact-1.0",
+      "urn:ietf:params:xml:ns:contact-ext-1.0",
+      "urn:ietf:params:xml:ns:epp-1.0"
+    ],
+    "kind": "command",
+    "operation": "update",
+    "object": "update"
+  },
+  {
+    "file": "справочники/kaznic/contact-ext-1-0-004.xml",
+    "source": "справочники/kaznic/contact-ext-1.0.txt",
+    "line": 168,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "http://www.w3.org/2001/XMLSchema-instance",
+      "urn:ietf:params:xml:ns:contact-1.0",
+      "urn:ietf:params:xml:ns:contact-ext-1.0",
+      "urn:ietf:params:xml:ns:epp-1.0"
+    ],
+    "kind": "response"
+  },
+  {
+    "file": "справочники/kaznic/contact-ext-1-0-005.xml",
+    "source": "справочники/kaznic/contact-ext-1.0.txt",
+    "line": 231,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "schema",
+    "namespaces": [
+      "http://www.w3.org/2001/XMLSchema",
+      "urn:kaznic:params:xml:ns:contact-ext-1.0"
+    ],
+    "kind": "schema"
+  },
+  {
+    "file": "справочники/kaznic/kz-law-ext-2-0-001.xml",
+    "source": "справочники/kaznic/kz-law-ext-2.0.txt",
+    "line": 28,
+    "well_formed": true,
+    "illustrative": true,
+    "root": "epp",
+    "namespaces": [
+      "http://www.w3.org/2001/XMLSchema-instance",
+      "urn:ietf:params:xml:ns:epp-1.0"
+    ],
+    "kind": "greeting"
+  },
+  {
+    "file": "справочники/kaznic/kz-law-ext-2-0-002.xml",
+    "source": "справочники/kaznic/kz-law-ext-2.0.txt",
+    "line": 56,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "http://www.w3.org/2001/XMLSchema-instance",
+      "urn:ietf:params:xml:ns:domain-1.0",
+      "urn:ietf:params:xml:ns:epp-1.0"
+    ],
+    "kind": "command",
+    "operation": "info",
+    "object": "info"
+  },
+  {
+    "file": "справочники/kaznic/kz-law-ext-2-0-003.xml",
+    "source": "справочники/kaznic/kz-law-ext-2.0.txt",
+    "line": 82,
+    "well_formed": true,
+    "illustrative": true,
+    "root": "epp",
+    "namespaces": [
+      "http://www.w3.org/2001/XMLSchema-instance",
+      "urn:ietf:params:xml:ns:domain-1.0",
+      "urn:ietf:params:xml:ns:epp-1.0",
+      "urn:kaznic:params:xml:ns:kz-law-ext-2.0"
+    ],
+    "kind": "response"
+  },
+  {
+    "file": "справочники/kaznic/kz-law-ext-2-0-004.xml",
+    "source": "справочники/kaznic/kz-law-ext-2.0.txt",
+    "line": 139,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "http://www.w3.org/2001/XMLSchema-instance",
+      "urn:ietf:params:xml:ns:domain-1.0",
+      "urn:ietf:params:xml:ns:epp-1.0",
+      "urn:kaznic:params:xml:ns:kz-law-ext-2.0"
+    ],
+    "kind": "command",
+    "operation": "create",
+    "object": "create"
+  },
+  {
+    "file": "справочники/kaznic/kz-law-ext-2-0-005.xml",
+    "source": "справочники/kaznic/kz-law-ext-2.0.txt",
+    "line": 179,
+    "well_formed": true,
+    "illustrative": true,
+    "root": "epp",
+    "namespaces": [
+      "http://www.w3.org/2001/XMLSchema-instance",
+      "urn:ietf:params:xml:ns:domain-1.0",
+      "urn:ietf:params:xml:ns:epp-1.0",
+      "urn:kaznic:params:xml:ns:kz-law-ext-2.0"
+    ],
+    "kind": "command",
+    "operation": "update",
+    "object": "update"
+  },
+  {
+    "file": "справочники/kaznic/kz-law-ext-2-0-006.xml",
+    "source": "справочники/kaznic/kz-law-ext-2.0.txt",
+    "line": 216,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "schema",
+    "namespaces": [
+      "http://w3.org",
+      "urn:kaznic:params:xml:ns:kz-law-ext-2.0"
+    ],
+    "kind": "schema"
+  },
+  {
+    "file": "справочники/kaznic/kz-law-ext-001.xml",
+    "source": "справочники/kaznic/kz-law-ext.txt",
+    "line": 11,
+    "well_formed": true,
+    "illustrative": true,
+    "root": "epp",
+    "namespaces": [
+      "http://www.w3.org/2001/XMLSchema-instance",
+      "urn:ietf:params:xml:ns:epp-1.0"
+    ],
+    "kind": "greeting"
+  },
+  {
+    "file": "справочники/kaznic/kz-law-ext-002.xml",
+    "source": "справочники/kaznic/kz-law-ext.txt",
+    "line": 42,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "http://www.w3.org/2001/XMLSchema-instance",
+      "urn:ietf:params:xml:ns:domain-1.0",
+      "urn:ietf:params:xml:ns:epp-1.0",
+      "urn:kaznic:params:xml:ns:kz-law-ext-1.0"
+    ],
+    "kind": "response"
+  },
+  {
+    "file": "справочники/kaznic/kz-law-ext-003.xml",
+    "source": "справочники/kaznic/kz-law-ext.txt",
+    "line": 93,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "http://www.w3.org/2001/XMLSchema-instance",
+      "urn:ietf:params:xml:ns:domain-1.0",
+      "urn:ietf:params:xml:ns:epp-1.0",
+      "urn:kaznic:params:xml:ns:kz-law-ext-1.0"
+    ],
+    "kind": "command",
+    "operation": "create",
+    "object": "create"
+  },
+  {
+    "file": "справочники/kaznic/kz-law-ext-004.xml",
+    "source": "справочники/kaznic/kz-law-ext.txt",
+    "line": 133,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "http://www.w3.org/2001/XMLSchema-instance",
+      "urn:ietf:params:xml:ns:domain-1.0",
+      "urn:ietf:params:xml:ns:epp-1.0",
+      "urn:kaznic:params:xml:ns:kz-law-ext-1.0"
+    ],
+    "kind": "command",
+    "operation": "update",
+    "object": "update"
+  },
+  {
+    "file": "справочники/kaznic/kz-law-ext-005.xml",
+    "source": "справочники/kaznic/kz-law-ext.txt",
+    "line": 161,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "schema",
+    "namespaces": [
+      "http://www.w3.org/2001/XMLSchema",
+      "urn:kaznic:params:xml:ns:kz-law-ext-1.0"
+    ],
+    "kind": "schema"
+  },
+  {
+    "file": "справочники/kaznic/poll-response-ext-1-0-001.xml",
+    "source": "справочники/kaznic/poll_response_ext_1.0.txt",
+    "line": 14,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "http://www.w3.org/2001/XMLSchema-instance",
+      "urn:ietf:params:xml:ns:epp-1.0"
+    ],
+    "kind": "command",
+    "operation": "poll"
+  },
+  {
+    "file": "справочники/kaznic/poll-response-ext-1-0-002.xml",
+    "source": "справочники/kaznic/poll_response_ext_1.0.txt",
+    "line": 28,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "http://www.w3.org/2001/XMLSchema-instance",
+      "urn:ietf:params:xml:ns:domain-1.0",
+      "urn:ietf:params:xml:ns:epp-1.0"
+    ],
+    "kind": "response"
+  },
+  {
+    "file": "справочники/kaznic/poll-response-ext-1-0-003.xml",
+    "source": "справочники/kaznic/poll_response_ext_1.0.txt",
+    "line": 68,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "http://www.w3.org/2001/XMLSchema-instance",
+      "urn:ietf:params:xml:ns:domain-1.0",
+      "urn:ietf:params:xml:ns:epp-1.0"
+    ],
+    "kind": "response"
+  },
+  {
+    "file": "справочники/kaznic/srvlocextension-001.xml",
+    "source": "справочники/kaznic/srvlocextension.txt",
+    "line": 15,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "http://www.w3.org/2001/XMLSchema-instance",
+      "urn:ietf:params:xml:ns:epp-1.0"
+    ],
+    "kind": "greeting"
+  },
+  {
+    "file": "справочники/kaznic/srvlocextension-002.xml",
+    "source": "справочники/kaznic/srvlocextension.txt",
+    "line": 49,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "http://www.w3.org/2001/XMLSchema-instance",
+      "urn:ietf:params:xml:ns:domain-1.0",
+      "urn:ietf:params:xml:ns:epp-1.0",
+      "urn:kaznic:params:xml:ns:srvloc-1.0"
+    ],
+    "kind": "response"
+  },
+  {
+    "file": "справочники/kaznic/srvlocextension-003.xml",
+    "source": "справочники/kaznic/srvlocextension.txt",
+    "line": 106,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "http://www.w3.org/2001/XMLSchema-instance",
+      "urn:ietf:params:xml:ns:domain-1.0",
+      "urn:ietf:params:xml:ns:epp-1.0",
+      "urn:kaznic:params:xml:ns:srvloc-1.0"
+    ],
+    "kind": "command",
+    "operation": "create",
+    "object": "create"
+  },
+  {
+    "file": "справочники/kaznic/srvlocextension-004.xml",
+    "source": "справочники/kaznic/srvlocextension.txt",
+    "line": 151,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "http://www.w3.org/2001/XMLSchema-instance",
+      "urn:ietf:params:xml:ns:domain-1.0",
+      "urn:ietf:params:xml:ns:epp-1.0",
+      "urn:kaznic:params:xml:ns:srvloc-1.0"
+    ],
+    "kind": "command",
+    "operation": "update",
+    "object": "update"
+  },
+  {
+    "file": "справочники/kaznic/srvlocextension-005.xml",
+    "source": "справочники/kaznic/srvlocextension.txt",
+    "line": 183,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "schema",
+    "namespaces": [
+      "http://www.w3.org/2001/XMLSchema",
+      "urn:kaznic:params:xml:ns:srvloc-1.0"
+    ],
+    "kind": "schema"
+  },
+  {
+    "file": "справочники/rfc/rfc-3730-extensible-provisioning-protocol-epp-001.txt",
+    "source": "справочники/rfc/RFC 3730 - Extensible Provisioning Protocol (EPP).txt",
+    "line": 293,
+    "well_formed": false,
+    "illustrative": true,
+    "parse_error": "no element found: line 2, column 0",
+    "kind": "incomplete"
+  },
+  {
+    "file": "справочники/rfc/rfc-3730-extensible-provisioning-protocol-epp-002.txt",
+    "source": "справочники/rfc/RFC 3730 - Extensible Provisioning Protocol (EPP).txt",
+    "line": 295,
+    "well_formed": false,
+    "illustrative": true,
+    "parse_error": "no element found: line 2, column 0",
+    "kind": "incomplete"
+  },
+  {
+    "file": "справочники/rfc/rfc-3730-extensible-provisioning-protocol-epp-003.txt",
+    "source": "справочники/rfc/RFC 3730 - Extensible Provisioning Protocol (EPP).txt",
+    "line": 297,
+    "well_formed": false,
+    "illustrative": true,
+    "parse_error": "no element found: line 2, column 0",
+    "kind": "incomplete"
+  },
+  {
+    "file": "справочники/rfc/rfc-3730-extensible-provisioning-protocol-epp-004.txt",
+    "source": "справочники/rfc/RFC 3730 - Extensible Provisioning Protocol (EPP).txt",
+    "line": 299,
+    "well_formed": false,
+    "illustrative": true,
+    "parse_error": "syntax error: line 3, column 0",
+    "kind": "fragment"
+  },
+  {
+    "file": "справочники/rfc/rfc-3730-extensible-provisioning-protocol-epp-005.xml",
+    "source": "справочники/rfc/RFC 3730 - Extensible Provisioning Protocol (EPP).txt",
+    "line": 369,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "http://www.w3.org/2001/XMLSchema-instance",
+      "urn:ietf:params:xml:ns:epp-1.0"
+    ],
+    "kind": "epp"
+  },
+  {
+    "file": "справочники/rfc/rfc-3730-extensible-provisioning-protocol-epp-006.xml",
+    "source": "справочники/rfc/RFC 3730 - Extensible Provisioning Protocol (EPP).txt",
+    "line": 387,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "http://www.w3.org/2001/XMLSchema-instance",
+      "urn:ietf:params:xml:ns:epp-1.0"
+    ],
+    "kind": "hello"
+  },
+  {
+    "file": "справочники/rfc/rfc-3730-extensible-provisioning-protocol-epp-007.xml",
+    "source": "справочники/rfc/RFC 3730 - Extensible Provisioning Protocol (EPP).txt",
+    "line": 578,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "http://www.w3.org/2001/XMLSchema-instance",
+      "urn:ietf:params:xml:ns:epp-1.0"
+    ],
+    "kind": "greeting"
+  },
+  {
+    "file": "справочники/rfc/rfc-3730-extensible-provisioning-protocol-epp-008.xml",
+    "source": "справочники/rfc/RFC 3730 - Extensible Provisioning Protocol (EPP).txt",
+    "line": 640,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "http://www.w3.org/2001/XMLSchema-instance",
+      "urn:ietf:params:xml:ns:epp-1.0",
+      "urn:ietf:params:xml:ns:obj"
+    ],
+    "kind": "command",
+    "operation": "info",
+    "object": "info"
+  },
+  {
+    "file": "справочники/rfc/rfc-3730-extensible-provisioning-protocol-epp-009.xml",
+    "source": "справочники/rfc/RFC 3730 - Extensible Provisioning Protocol (EPP).txt",
+    "line": 767,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "http://www.w3.org/2001/XMLSchema-instance",
+      "urn:ietf:params:xml:ns:epp-1.0"
+    ],
+    "kind": "response"
+  },
+  {
+    "file": "справочники/rfc/rfc-3730-extensible-provisioning-protocol-epp-010.xml",
+    "source": "справочники/rfc/RFC 3730 - Extensible Provisioning Protocol (EPP).txt",
+    "line": 806,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "http://www.w3.org/2001/XMLSchema-instance",
+      "urn:ietf:params:xml:ns:epp-1.0",
+      "urn:ietf:params:xml:ns:obj"
+    ],
+    "kind": "response"
+  },
+  {
+    "file": "справочники/rfc/rfc-3730-extensible-provisioning-protocol-epp-011.xml",
+    "source": "справочники/rfc/RFC 3730 - Extensible Provisioning Protocol (EPP).txt",
+    "line": 830,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "http://www.w3.org/2001/XMLSchema-instance",
+      "urn:ietf:params:xml:ns:epp-1.0",
+      "urn:ietf:params:xml:ns:obj"
+    ],
+    "kind": "response"
+  },
+  {
+    "file": "справочники/rfc/rfc-3730-extensible-provisioning-protocol-epp-012.xml",
+    "source": "справочники/rfc/RFC 3730 - Extensible Provisioning Protocol (EPP).txt",
+    "line": 872,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "http://www.w3.org/2001/XMLSchema-instance",
+      "urn:ietf:params:xml:ns:epp-1.0"
+    ],
+    "kind": "response"
+  },
+  {
+    "file": "справочники/rfc/rfc-3730-extensible-provisioning-protocol-epp-013.xml",
+    "source": "справочники/rfc/RFC 3730 - Extensible Provisioning Protocol (EPP).txt",
+    "line": 1163,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "http://www.w3.org/2001/XMLSchema-instance",
+      "urn:ietf:params:xml:ns:epp-1.0"
+    ],
+    "kind": "command",
+    "operation": "login",
+    "object": "clID"
+  },
+  {
+    "file": "справочники/rfc/rfc-3730-extensible-provisioning-protocol-epp-014.xml",
+    "source": "справочники/rfc/RFC 3730 - Extensible Provisioning Protocol (EPP).txt",
+    "line": 1205,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "http://www.w3.org/2001/XMLSchema-instance",
+      "urn:ietf:params:xml:ns:epp-1.0"
+    ],
+    "kind": "response"
+  },
+  {
+    "file": "справочники/rfc/rfc-3730-extensible-provisioning-protocol-epp-015.xml",
+    "source": "справочники/rfc/RFC 3730 - Extensible Provisioning Protocol (EPP).txt",
+    "line": 1262,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "http://www.w3.org/2001/XMLSchema-instance",
+      "urn:ietf:params:xml:ns:epp-1.0"
+    ],
+    "kind": "command",
+    "operation": "logout"
+  },
+  {
+    "file": "справочники/rfc/rfc-3730-extensible-provisioning-protocol-epp-016.xml",
+    "source": "справочники/rfc/RFC 3730 - Extensible Provisioning Protocol (EPP).txt",
+    "line": 1279,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "http://www.w3.org/2001/XMLSchema-instance",
+      "urn:ietf:params:xml:ns:epp-1.0"
+    ],
+    "kind": "response"
+  },
+  {
+    "file": "справочники/rfc/rfc-3730-extensible-provisioning-protocol-epp-017.xml",
+    "source": "справочники/rfc/RFC 3730 - Extensible Provisioning Protocol (EPP).txt",
+    "line": 1336,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "http://www.w3.org/2001/XMLSchema-instance",
+      "urn:ietf:params:xml:ns:epp-1.0",
+      "urn:ietf:params:xml:ns:obj"
+    ],
+    "kind": "command",
+    "operation": "check",
+    "object": "check"
+  },
+  {
+    "file": "справочники/rfc/rfc-3730-extensible-provisioning-protocol-epp-018.xml",
+    "source": "справочники/rfc/RFC 3730 - Extensible Provisioning Protocol (EPP).txt",
+    "line": 1392,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "http://www.w3.org/2001/XMLSchema-instance",
+      "urn:ietf:params:xml:ns:epp-1.0",
+      "urn:ietf:params:xml:ns:obj"
+    ],
+    "kind": "response"
+  },
+  {
+    "file": "справочники/rfc/rfc-3730-extensible-provisioning-protocol-epp-019.xml",
+    "source": "справочники/rfc/RFC 3730 - Extensible Provisioning Protocol (EPP).txt",
+    "line": 1450,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "http://www.w3.org/2001/XMLSchema-instance",
+      "urn:ietf:params:xml:ns:epp-1.0",
+      "urn:ietf:params:xml:ns:obj"
+    ],
+    "kind": "command",
+    "operation": "info",
+    "object": "info"
+  },
+  {
+    "file": "справочники/rfc/rfc-3730-extensible-provisioning-protocol-epp-020.xml",
+    "source": "справочники/rfc/RFC 3730 - Extensible Provisioning Protocol (EPP).txt",
+    "line": 1490,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "http://www.w3.org/2001/XMLSchema-instance",
+      "urn:ietf:params:xml:ns:epp-1.0",
+      "urn:ietf:params:xml:ns:obj"
+    ],
+    "kind": "response"
+  },
+  {
+    "file": "справочники/rfc/rfc-3730-extensible-provisioning-protocol-epp-021.xml",
+    "source": "справочники/rfc/RFC 3730 - Extensible Provisioning Protocol (EPP).txt",
+    "line": 1577,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "http://www.w3.org/2001/XMLSchema-instance",
+      "urn:ietf:params:xml:ns:epp-1.0"
+    ],
+    "kind": "command",
+    "operation": "poll"
+  },
+  {
+    "file": "справочники/rfc/rfc-3730-extensible-provisioning-protocol-epp-022.xml",
+    "source": "справочники/rfc/RFC 3730 - Extensible Provisioning Protocol (EPP).txt",
+    "line": 1604,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "http://www.w3.org/2001/XMLSchema-instance",
+      "urn:ietf:params:xml:ns:epp-1.0",
+      "urn:ietf:params:xml:ns:obj-1.0"
+    ],
+    "kind": "response"
+  },
+  {
+    "file": "справочники/rfc/rfc-3730-extensible-provisioning-protocol-epp-023.xml",
+    "source": "справочники/rfc/RFC 3730 - Extensible Provisioning Protocol (EPP).txt",
+    "line": 1661,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "http://www.w3.org/2001/XMLSchema-instance",
+      "urn:ietf:params:xml:ns:epp-1.0"
+    ],
+    "kind": "command",
+    "operation": "poll"
+  },
+  {
+    "file": "справочники/rfc/rfc-3730-extensible-provisioning-protocol-epp-024.xml",
+    "source": "справочники/rfc/RFC 3730 - Extensible Provisioning Protocol (EPP).txt",
+    "line": 1678,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "http://www.w3.org/2001/XMLSchema-instance",
+      "urn:ietf:params:xml:ns:epp-1.0"
+    ],
+    "kind": "response"
+  },
+  {
+    "file": "справочники/rfc/rfc-3730-extensible-provisioning-protocol-epp-025.xml",
+    "source": "справочники/rfc/RFC 3730 - Extensible Provisioning Protocol (EPP).txt",
+    "line": 1719,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "http://www.w3.org/2001/XMLSchema-instance",
+      "urn:ietf:params:xml:ns:epp-1.0"
+    ],
+    "kind": "response"
+  },
+  {
+    "file": "справочники/rfc/rfc-3730-extensible-provisioning-protocol-epp-026.xml",
+    "source": "справочники/rfc/RFC 3730 - Extensible Provisioning Protocol (EPP).txt",
+    "line": 1746,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "http://www.w3.org/2001/XMLSchema-instance",
+      "urn:ietf:params:xml:ns:epp-1.0"
+    ],
+    "kind": "response"
+  },
+  {
+    "file": "справочники/rfc/rfc-3730-extensible-provisioning-protocol-epp-027.xml",
+    "source": "справочники/rfc/RFC 3730 - Extensible Provisioning Protocol (EPP).txt",
+    "line": 1799,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "http://www.w3.org/2001/XMLSchema-instance",
+      "urn:ietf:params:xml:ns:epp-1.0",
+      "urn:ietf:params:xml:ns:obj"
+    ],
+    "kind": "command",
+    "operation": "transfer",
+    "object": "transfer"
+  },
+  {
+    "file": "справочники/rfc/rfc-3730-extensible-provisioning-protocol-epp-028.xml",
+    "source": "справочники/rfc/RFC 3730 - Extensible Provisioning Protocol (EPP).txt",
+    "line": 1838,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "http://www.w3.org/2001/XMLSchema-instance",
+      "urn:ietf:params:xml:ns:epp-1.0",
+      "urn:ietf:params:xml:ns:obj"
+    ],
+    "kind": "response"
+  },
+  {
+    "file": "справочники/rfc/rfc-3730-extensible-provisioning-protocol-epp-029.xml",
+    "source": "справочники/rfc/RFC 3730 - Extensible Provisioning Protocol (EPP).txt",
+    "line": 1917,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "http://www.w3.org/2001/XMLSchema-instance",
+      "urn:ietf:params:xml:ns:epp-1.0",
+      "urn:ietf:params:xml:ns:obj"
+    ],
+    "kind": "command",
+    "operation": "create",
+    "object": "create"
+  },
+  {
+    "file": "справочники/rfc/rfc-3730-extensible-provisioning-protocol-epp-030.xml",
+    "source": "справочники/rfc/RFC 3730 - Extensible Provisioning Protocol (EPP).txt",
+    "line": 1952,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "http://www.w3.org/2001/XMLSchema-instance",
+      "urn:ietf:params:xml:ns:epp-1.0",
+      "urn:ietf:params:xml:ns:obj"
+    ],
+    "kind": "response"
+  },
+  {
+    "file": "справочники/rfc/rfc-3730-extensible-provisioning-protocol-epp-031.xml",
+    "source": "справочники/rfc/RFC 3730 - Extensible Provisioning Protocol (EPP).txt",
+    "line": 2003,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "http://www.w3.org/2001/XMLSchema-instance",
+      "urn:ietf:params:xml:ns:epp-1.0",
+      "urn:ietf:params:xml:ns:obj"
+    ],
+    "kind": "command",
+    "operation": "delete",
+    "object": "delete"
+  },
+  {
+    "file": "справочники/rfc/rfc-3730-extensible-provisioning-protocol-epp-032.xml",
+    "source": "справочники/rfc/RFC 3730 - Extensible Provisioning Protocol (EPP).txt",
+    "line": 2027,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "http://www.w3.org/2001/XMLSchema-instance",
+      "urn:ietf:params:xml:ns:epp-1.0"
+    ],
+    "kind": "response"
+  },
+  {
+    "file": "справочники/rfc/rfc-3730-extensible-provisioning-protocol-epp-033.xml",
+    "source": "справочники/rfc/RFC 3730 - Extensible Provisioning Protocol (EPP).txt",
+    "line": 2073,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "http://www.w3.org/2001/XMLSchema-instance",
+      "urn:ietf:params:xml:ns:epp-1.0",
+      "urn:ietf:params:xml:ns:obj"
+    ],
+    "kind": "command",
+    "operation": "renew",
+    "object": "renew"
+  },
+  {
+    "file": "справочники/rfc/rfc-3730-extensible-provisioning-protocol-epp-034.xml",
+    "source": "справочники/rfc/RFC 3730 - Extensible Provisioning Protocol (EPP).txt",
+    "line": 2097,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "http://www.w3.org/2001/XMLSchema-instance",
+      "urn:ietf:params:xml:ns:epp-1.0",
+      "urn:ietf:params:xml:ns:obj"
+    ],
+    "kind": "response"
+  },
+  {
+    "file": "справочники/rfc/rfc-3730-extensible-provisioning-protocol-epp-035.xml",
+    "source": "справочники/rfc/RFC 3730 - Extensible Provisioning Protocol (EPP).txt",
+    "line": 2204,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "http://www.w3.org/2001/XMLSchema-instance",
+      "urn:ietf:params:xml:ns:epp-1.0",
+      "urn:ietf:params:xml:ns:obj"
+    ],
+    "kind": "command",
+    "operation": "transfer",
+    "object": "transfer"
+  },
+  {
+    "file": "справочники/rfc/rfc-3730-extensible-provisioning-protocol-epp-036.xml",
+    "source": "справочники/rfc/RFC 3730 - Extensible Provisioning Protocol (EPP).txt",
+    "line": 2243,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "http://www.w3.org/2001/XMLSchema-instance",
+      "urn:ietf:params:xml:ns:epp-1.0",
+      "urn:ietf:params:xml:ns:obj"
+    ],
+    "kind": "response"
+  },
+  {
+    "file": "справочники/rfc/rfc-3730-extensible-provisioning-protocol-epp-037.xml",
+    "source": "справочники/rfc/RFC 3730 - Extensible Provisioning Protocol (EPP).txt",
+    "line": 2306,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "http://www.w3.org/2001/XMLSchema-instance",
+      "urn:ietf:params:xml:ns:epp-1.0",
+      "urn:ietf:params:xml:ns:obj"
+    ],
+    "kind": "command",
+    "operation": "update",
+    "object": "update"
+  },
+  {
+    "file": "справочники/rfc/rfc-3730-extensible-provisioning-protocol-epp-038.xml",
+    "source": "справочники/rfc/RFC 3730 - Extensible Provisioning Protocol (EPP).txt",
+    "line": 2345,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "http://www.w3.org/2001/XMLSchema-instance",
+      "urn:ietf:params:xml:ns:epp-1.0"
+    ],
+    "kind": "response"
+  },
+  {
+    "file": "справочники/rfc/rfc-3730-extensible-provisioning-protocol-epp-039.xml",
+    "source": "справочники/rfc/RFC 3730 - Extensible Provisioning Protocol (EPP).txt",
+    "line": 2745,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "schema",
+    "namespaces": [
+      "http://www.w3.org/2001/XMLSchema",
+      "urn:ietf:params:xml:ns:epp-1.0",
+      "urn:ietf:params:xml:ns:eppcom-1.0"
+    ],
+    "kind": "schema"
+  },
+  {
+    "file": "справочники/rfc/rfc-3730-extensible-provisioning-protocol-epp-040.xml",
+    "source": "справочники/rfc/RFC 3730 - Extensible Provisioning Protocol (EPP).txt",
+    "line": 3274,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "schema",
+    "namespaces": [
+      "http://www.w3.org/2001/XMLSchema",
+      "urn:ietf:params:xml:ns:eppcom-1.0"
+    ],
+    "kind": "schema"
+  },
+  {
+    "file": "справочники/rfc/rfc-3731-extensible-provisioning-protocol-epp-domain-name-mapping-001.txt",
+    "source": "справочники/rfc/RFC 3731 - Extensible Provisioning Protocol (EPP) Domain Name Mapping.txt",
+    "line": 162,
+    "well_formed": false,
+    "illustrative": true,
+    "parse_error": "unbound prefix: line 1, column 0",
+    "kind": "fragment"
+  },
+  {
+    "file": "справочники/rfc/rfc-3731-extensible-provisioning-protocol-epp-domain-name-mapping-002.txt",
+    "source": "справочники/rfc/RFC 3731 - Extensible Provisioning Protocol (EPP) Domain Name Mapping.txt",
+    "line": 179,
+    "well_formed": false,
+    "illustrative": true,
+    "parse_error": "unbound prefix: line 1, column 0",
+    "kind": "fragment"
+  },
+  {
+    "file": "справочники/rfc/rfc-3731-extensible-provisioning-protocol-epp-domain-name-mapping-003.xml",
+    "source": "справочники/rfc/RFC 3731 - Extensible Provisioning Protocol (EPP) Domain Name Mapping.txt",
+    "line": 464,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "http://www.w3.org/2001/XMLSchema-instance",
+      "urn:ietf:params:xml:ns:domain-1.0",
+      "urn:ietf:params:xml:ns:epp-1.0"
+    ],
+    "kind": "command",
+    "operation": "check",
+    "object": "check"
+  },
+  {
+    "file": "справочники/rfc/rfc-3731-extensible-provisioning-protocol-epp-domain-name-mapping-004.xml",
+    "source": "справочники/rfc/RFC 3731 - Extensible Provisioning Protocol (EPP) Domain Name Mapping.txt",
+    "line": 521,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "http://www.w3.org/2001/XMLSchema-instance",
+      "urn:ietf:params:xml:ns:domain-1.0",
+      "urn:ietf:params:xml:ns:epp-1.0"
+    ],
+    "kind": "response"
+  },
+  {
+    "file": "справочники/rfc/rfc-3731-extensible-provisioning-protocol-epp-domain-name-mapping-005.xml",
+    "source": "справочники/rfc/RFC 3731 - Extensible Provisioning Protocol (EPP) Domain Name Mapping.txt",
+    "line": 635,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "http://www.w3.org/2001/XMLSchema-instance",
+      "urn:ietf:params:xml:ns:domain-1.0",
+      "urn:ietf:params:xml:ns:epp-1.0"
+    ],
+    "kind": "command",
+    "operation": "info",
+    "object": "info"
+  },
+  {
+    "file": "справочники/rfc/rfc-3731-extensible-provisioning-protocol-epp-domain-name-mapping-006.xml",
+    "source": "справочники/rfc/RFC 3731 - Extensible Provisioning Protocol (EPP) Domain Name Mapping.txt",
+    "line": 655,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "http://www.w3.org/2001/XMLSchema-instance",
+      "urn:ietf:params:xml:ns:domain-1.0",
+      "urn:ietf:params:xml:ns:epp-1.0"
+    ],
+    "kind": "command",
+    "operation": "info",
+    "object": "info"
+  },
+  {
+    "file": "справочники/rfc/rfc-3731-extensible-provisioning-protocol-epp-domain-name-mapping-007.xml",
+    "source": "справочники/rfc/RFC 3731 - Extensible Provisioning Protocol (EPP) Domain Name Mapping.txt",
+    "line": 768,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "http://www.w3.org/2001/XMLSchema-instance",
+      "urn:ietf:params:xml:ns:domain-1.0",
+      "urn:ietf:params:xml:ns:epp-1.0"
+    ],
+    "kind": "response"
+  },
+  {
+    "file": "справочники/rfc/rfc-3731-extensible-provisioning-protocol-epp-domain-name-mapping-008.xml",
+    "source": "справочники/rfc/RFC 3731 - Extensible Provisioning Protocol (EPP) Domain Name Mapping.txt",
+    "line": 827,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "http://www.w3.org/2001/XMLSchema-instance",
+      "urn:ietf:params:xml:ns:domain-1.0",
+      "urn:ietf:params:xml:ns:epp-1.0"
+    ],
+    "kind": "response"
+  },
+  {
+    "file": "справочники/rfc/rfc-3731-extensible-provisioning-protocol-epp-domain-name-mapping-009.xml",
+    "source": "справочники/rfc/RFC 3731 - Extensible Provisioning Protocol (EPP) Domain Name Mapping.txt",
+    "line": 890,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "http://www.w3.org/2001/XMLSchema-instance",
+      "urn:ietf:params:xml:ns:domain-1.0",
+      "urn:ietf:params:xml:ns:epp-1.0"
+    ],
+    "kind": "command",
+    "operation": "transfer",
+    "object": "transfer"
+  },
+  {
+    "file": "справочники/rfc/rfc-3731-extensible-provisioning-protocol-epp-domain-name-mapping-010.xml",
+    "source": "справочники/rfc/RFC 3731 - Extensible Provisioning Protocol (EPP) Domain Name Mapping.txt",
+    "line": 954,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "http://www.w3.org/2001/XMLSchema-instance",
+      "urn:ietf:params:xml:ns:domain-1.0",
+      "urn:ietf:params:xml:ns:epp-1.0"
+    ],
+    "kind": "response"
+  },
+  {
+    "file": "справочники/rfc/rfc-3731-extensible-provisioning-protocol-epp-domain-name-mapping-011.xml",
+    "source": "справочники/rfc/RFC 3731 - Extensible Provisioning Protocol (EPP) Domain Name Mapping.txt",
+    "line": 1091,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "http://www.w3.org/2001/XMLSchema-instance",
+      "urn:ietf:params:xml:ns:domain-1.0",
+      "urn:ietf:params:xml:ns:epp-1.0"
+    ],
+    "kind": "command",
+    "operation": "create",
+    "object": "create"
+  },
+  {
+    "file": "справочники/rfc/rfc-3731-extensible-provisioning-protocol-epp-domain-name-mapping-012.xml",
+    "source": "справочники/rfc/RFC 3731 - Extensible Provisioning Protocol (EPP) Domain Name Mapping.txt",
+    "line": 1148,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "http://www.w3.org/2001/XMLSchema-instance",
+      "urn:ietf:params:xml:ns:domain-1.0",
+      "urn:ietf:params:xml:ns:epp-1.0"
+    ],
+    "kind": "response"
+  },
+  {
+    "file": "справочники/rfc/rfc-3731-extensible-provisioning-protocol-epp-domain-name-mapping-013.xml",
+    "source": "справочники/rfc/RFC 3731 - Extensible Provisioning Protocol (EPP) Domain Name Mapping.txt",
+    "line": 1212,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "http://www.w3.org/2001/XMLSchema-instance",
+      "urn:ietf:params:xml:ns:domain-1.0",
+      "urn:ietf:params:xml:ns:epp-1.0"
+    ],
+    "kind": "command",
+    "operation": "delete",
+    "object": "delete"
+  },
+  {
+    "file": "справочники/rfc/rfc-3731-extensible-provisioning-protocol-epp-domain-name-mapping-014.xml",
+    "source": "справочники/rfc/RFC 3731 - Extensible Provisioning Protocol (EPP) Domain Name Mapping.txt",
+    "line": 1235,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "http://www.w3.org/2001/XMLSchema-instance",
+      "urn:ietf:params:xml:ns:epp-1.0"
+    ],
+    "kind": "response"
+  },
+  {
+    "file": "справочники/rfc/rfc-3731-extensible-provisioning-protocol-epp-domain-name-mapping-015.xml",
+    "source": "справочники/rfc/RFC 3731 - Extensible Provisioning Protocol (EPP) Domain Name Mapping.txt",
+    "line": 1287,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "http://www.w3.org/2001/XMLSchema-instance",
+      "urn:ietf:params:xml:ns:domain-1.0",
+      "urn:ietf:params:xml:ns:epp-1.0"
+    ],
+    "kind": "command",
+    "operation": "renew",
+    "object": "renew"
+  },
+  {
+    "file": "справочники/rfc/rfc-3731-extensible-provisioning-protocol-epp-domain-name-mapping-016.xml",
+    "source": "справочники/rfc/RFC 3731 - Extensible Provisioning Protocol (EPP) Domain Name Mapping.txt",
+    "line": 1332,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "http://www.w3.org/2001/XMLSchema-instance",
+      "urn:ietf:params:xml:ns:domain-1.0",
+      "urn:ietf:params:xml:ns:epp-1.0"
+    ],
+    "kind": "response"
+  },
+  {
+    "file": "справочники/rfc/rfc-3731-extensible-provisioning-protocol-epp-domain-name-mapping-017.xml",
+    "source": "справочники/rfc/RFC 3731 - Extensible Provisioning Protocol (EPP) Domain Name Mapping.txt",
+    "line": 1413,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "http://www.w3.org/2001/XMLSchema-instance",
+      "urn:ietf:params:xml:ns:domain-1.0",
+      "urn:ietf:params:xml:ns:epp-1.0"
+    ],
+    "kind": "command",
+    "operation": "transfer",
+    "object": "transfer"
+  },
+  {
+    "file": "справочники/rfc/rfc-3731-extensible-provisioning-protocol-epp-domain-name-mapping-018.xml",
+    "source": "справочники/rfc/RFC 3731 - Extensible Provisioning Protocol (EPP) Domain Name Mapping.txt",
+    "line": 1452,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "http://www.w3.org/2001/XMLSchema-instance",
+      "urn:ietf:params:xml:ns:domain-1.0",
+      "urn:ietf:params:xml:ns:epp-1.0"
+    ],
+    "kind": "response"
+  },
+  {
+    "file": "справочники/rfc/rfc-3731-extensible-provisioning-protocol-epp-domain-name-mapping-019.xml",
+    "source": "справочники/rfc/RFC 3731 - Extensible Provisioning Protocol (EPP) Domain Name Mapping.txt",
+    "line": 1568,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "http://www.w3.org/2001/XMLSchema-instance",
+      "urn:ietf:params:xml:ns:domain-1.0",
+      "urn:ietf:params:xml:ns:epp-1.0"
+    ],
+    "kind": "command",
+    "operation": "update",
+    "object": "update"
+  },
+  {
+    "file": "справочники/rfc/rfc-3731-extensible-provisioning-protocol-epp-domain-name-mapping-020.xml",
+    "source": "справочники/rfc/RFC 3731 - Extensible Provisioning Protocol (EPP) Domain Name Mapping.txt",
+    "line": 1621,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "http://www.w3.org/2001/XMLSchema-instance",
+      "urn:ietf:params:xml:ns:epp-1.0"
+    ],
+    "kind": "response"
+  },
+  {
+    "file": "справочники/rfc/rfc-3731-extensible-provisioning-protocol-epp-domain-name-mapping-021.xml",
+    "source": "справочники/rfc/RFC 3731 - Extensible Provisioning Protocol (EPP) Domain Name Mapping.txt",
+    "line": 1667,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "http://www.w3.org/2001/XMLSchema-instance",
+      "urn:ietf:params:xml:ns:domain-1.0",
+      "urn:ietf:params:xml:ns:epp-1.0"
+    ],
+    "kind": "response"
+  },
+  {
+    "file": "справочники/rfc/rfc-3731-extensible-provisioning-protocol-epp-domain-name-mapping-022.xml",
+    "source": "справочники/rfc/RFC 3731 - Extensible Provisioning Protocol (EPP) Domain Name Mapping.txt",
+    "line": 1734,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "http://www.w3.org/2001/XMLSchema-instance",
+      "urn:ietf:params:xml:ns:domain-1.0",
+      "urn:ietf:params:xml:ns:epp-1.0"
+    ],
+    "kind": "response"
+  },
+  {
+    "file": "справочники/rfc/rfc-3731-extensible-provisioning-protocol-epp-domain-name-mapping-023.txt",
+    "source": "справочники/rfc/RFC 3731 - Extensible Provisioning Protocol (EPP) Domain Name Mapping.txt",
+    "line": 1786,
+    "well_formed": false,
+    "illustrative": true,
+    "parse_error": "not well-formed (invalid token): line 96, column 28",
+    "kind": "fragment"
+  },
+  {
+    "file": "справочники/rfc/rfc-3732-extensible-provisioning-protocol-epp-host-mapping-001.xml",
+    "source": "справочники/rfc/RFC 3732 - Extensible Provisioning Protocol (EPP) Host Mapping.txt",
+    "line": 322,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "http://www.w3.org/2001/XMLSchema-instance",
+      "urn:ietf:params:xml:ns:epp-1.0",
+      "urn:ietf:params:xml:ns:host-1.0"
+    ],
+    "kind": "command",
+    "operation": "check",
+    "object": "check"
+  },
+  {
+    "file": "справочники/rfc/rfc-3732-extensible-provisioning-protocol-epp-host-mapping-002.xml",
+    "source": "справочники/rfc/RFC 3732 - Extensible Provisioning Protocol (EPP) Host Mapping.txt",
+    "line": 376,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "http://www.w3.org/2001/XMLSchema-instance",
+      "urn:ietf:params:xml:ns:epp-1.0",
+      "urn:ietf:params:xml:ns:host-1.0"
+    ],
+    "kind": "response"
+  },
+  {
+    "file": "справочники/rfc/rfc-3732-extensible-provisioning-protocol-epp-host-mapping-003.xml",
+    "source": "справочники/rfc/RFC 3732 - Extensible Provisioning Protocol (EPP) Host Mapping.txt",
+    "line": 434,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "http://www.w3.org/2001/XMLSchema-instance",
+      "urn:ietf:params:xml:ns:epp-1.0",
+      "urn:ietf:params:xml:ns:host-1.0"
+    ],
+    "kind": "command",
+    "operation": "info",
+    "object": "info"
+  },
+  {
+    "file": "справочники/rfc/rfc-3732-extensible-provisioning-protocol-epp-host-mapping-004.xml",
+    "source": "справочники/rfc/RFC 3732 - Extensible Provisioning Protocol (EPP) Host Mapping.txt",
+    "line": 521,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "http://www.w3.org/2001/XMLSchema-instance",
+      "urn:ietf:params:xml:ns:epp-1.0",
+      "urn:ietf:params:xml:ns:host-1.0"
+    ],
+    "kind": "response"
+  },
+  {
+    "file": "справочники/rfc/rfc-3732-extensible-provisioning-protocol-epp-host-mapping-005.xml",
+    "source": "справочники/rfc/RFC 3732 - Extensible Provisioning Protocol (EPP) Host Mapping.txt",
+    "line": 643,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "http://www.w3.org/2001/XMLSchema-instance",
+      "urn:ietf:params:xml:ns:epp-1.0",
+      "urn:ietf:params:xml:ns:host-1.0"
+    ],
+    "kind": "command",
+    "operation": "create",
+    "object": "create"
+  },
+  {
+    "file": "справочники/rfc/rfc-3732-extensible-provisioning-protocol-epp-host-mapping-006.xml",
+    "source": "справочники/rfc/RFC 3732 - Extensible Provisioning Protocol (EPP) Host Mapping.txt",
+    "line": 677,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "http://www.w3.org/2001/XMLSchema-instance",
+      "urn:ietf:params:xml:ns:epp-1.0",
+      "urn:ietf:params:xml:ns:host-1.0"
+    ],
+    "kind": "response"
+  },
+  {
+    "file": "справочники/rfc/rfc-3732-extensible-provisioning-protocol-epp-host-mapping-007.xml",
+    "source": "справочники/rfc/RFC 3732 - Extensible Provisioning Protocol (EPP) Host Mapping.txt",
+    "line": 733,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "http://www.w3.org/2001/XMLSchema-instance",
+      "urn:ietf:params:xml:ns:epp-1.0",
+      "urn:ietf:params:xml:ns:host-1.0"
+    ],
+    "kind": "command",
+    "operation": "delete",
+    "object": "delete"
+  },
+  {
+    "file": "справочники/rfc/rfc-3732-extensible-provisioning-protocol-epp-host-mapping-008.xml",
+    "source": "справочники/rfc/RFC 3732 - Extensible Provisioning Protocol (EPP) Host Mapping.txt",
+    "line": 765,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "http://www.w3.org/2001/XMLSchema-instance",
+      "urn:ietf:params:xml:ns:epp-1.0"
+    ],
+    "kind": "response"
+  },
+  {
+    "file": "справочники/rfc/rfc-3732-extensible-provisioning-protocol-epp-host-mapping-009.xml",
+    "source": "справочники/rfc/RFC 3732 - Extensible Provisioning Protocol (EPP) Host Mapping.txt",
+    "line": 869,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "http://www.w3.org/2001/XMLSchema-instance",
+      "urn:ietf:params:xml:ns:epp-1.0",
+      "urn:ietf:params:xml:ns:host-1.0"
+    ],
+    "kind": "command",
+    "operation": "update",
+    "object": "update"
+  },
+  {
+    "file": "справочники/rfc/rfc-3732-extensible-provisioning-protocol-epp-host-mapping-010.xml",
+    "source": "справочники/rfc/RFC 3732 - Extensible Provisioning Protocol (EPP) Host Mapping.txt",
+    "line": 902,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "http://www.w3.org/2001/XMLSchema-instance",
+      "urn:ietf:params:xml:ns:epp-1.0"
+    ],
+    "kind": "response"
+  },
+  {
+    "file": "справочники/rfc/rfc-3732-extensible-provisioning-protocol-epp-host-mapping-011.xml",
+    "source": "справочники/rfc/RFC 3732 - Extensible Provisioning Protocol (EPP) Host Mapping.txt",
+    "line": 947,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "http://www.w3.org/2001/XMLSchema-instance",
+      "urn:ietf:params:xml:ns:epp-1.0",
+      "urn:ietf:params:xml:ns:host-1.0"
+    ],
+    "kind": "response"
+  },
+  {
+    "file": "справочники/rfc/rfc-3732-extensible-provisioning-protocol-epp-host-mapping-012.xml",
+    "source": "справочники/rfc/RFC 3732 - Extensible Provisioning Protocol (EPP) Host Mapping.txt",
+    "line": 1010,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "http://www.w3.org/2001/XMLSchema-instance",
+      "urn:ietf:params:xml:ns:epp-1.0",
+      "urn:ietf:params:xml:ns:host-1.0"
+    ],
+    "kind": "response"
+  },
+  {
+    "file": "справочники/rfc/rfc-3732-extensible-provisioning-protocol-epp-host-mapping-013.xml",
+    "source": "справочники/rfc/RFC 3732 - Extensible Provisioning Protocol (EPP) Host Mapping.txt",
+    "line": 1062,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "schema",
+    "namespaces": [
+      "http://www.w3.org/2001/XMLSchema",
+      "urn:ietf:params:xml:ns:epp-1.0",
+      "urn:ietf:params:xml:ns:eppcom-1.0",
+      "urn:ietf:params:xml:ns:host-1.0"
+    ],
+    "kind": "schema"
+  },
+  {
+    "file": "справочники/rfc/rfc-3733-extensible-provisioning-protocol-epp-contact-mapping-001.txt",
+    "source": "справочники/rfc/RFC 3733 - Extensible Provisioning Protocol (EPP) Contact Mapping.txt",
+    "line": 372,
+    "well_formed": false,
+    "illustrative": true,
+    "parse_error": "unbound prefix: line 1, column 0",
+    "kind": "fragment"
+  },
+  {
+    "file": "справочники/rfc/rfc-3733-extensible-provisioning-protocol-epp-contact-mapping-002.txt",
+    "source": "справочники/rfc/RFC 3733 - Extensible Provisioning Protocol (EPP) Contact Mapping.txt",
+    "line": 383,
+    "well_formed": false,
+    "illustrative": true,
+    "parse_error": "unbound prefix: line 1, column 0",
+    "kind": "fragment"
+  },
+  {
+    "file": "справочники/rfc/rfc-3733-extensible-provisioning-protocol-epp-contact-mapping-003.xml",
+    "source": "справочники/rfc/RFC 3733 - Extensible Provisioning Protocol (EPP) Contact Mapping.txt",
+    "line": 443,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "http://www.w3.org/2001/XMLSchema-instance",
+      "urn:ietf:params:xml:ns:contact-1.0",
+      "urn:ietf:params:xml:ns:epp-1.0"
+    ],
+    "kind": "command",
+    "operation": "check",
+    "object": "check"
+  },
+  {
+    "file": "справочники/rfc/rfc-3733-extensible-provisioning-protocol-epp-contact-mapping-004.xml",
+    "source": "справочники/rfc/RFC 3733 - Extensible Provisioning Protocol (EPP) Contact Mapping.txt",
+    "line": 496,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "http://www.w3.org/2001/XMLSchema-instance",
+      "urn:ietf:params:xml:ns:contact-1.0",
+      "urn:ietf:params:xml:ns:epp-1.0"
+    ],
+    "kind": "response"
+  },
+  {
+    "file": "справочники/rfc/rfc-3733-extensible-provisioning-protocol-epp-contact-mapping-005.xml",
+    "source": "справочники/rfc/RFC 3733 - Extensible Provisioning Protocol (EPP) Contact Mapping.txt",
+    "line": 561,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "http://www.w3.org/2001/XMLSchema-instance",
+      "urn:ietf:params:xml:ns:contact-1.0",
+      "urn:ietf:params:xml:ns:epp-1.0"
+    ],
+    "kind": "command",
+    "operation": "info",
+    "object": "info"
+  },
+  {
+    "file": "справочники/rfc/rfc-3733-extensible-provisioning-protocol-epp-contact-mapping-006.xml",
+    "source": "справочники/rfc/RFC 3733 - Extensible Provisioning Protocol (EPP) Contact Mapping.txt",
+    "line": 703,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "http://www.w3.org/2001/XMLSchema-instance",
+      "urn:ietf:params:xml:ns:contact-1.0",
+      "urn:ietf:params:xml:ns:epp-1.0"
+    ],
+    "kind": "response"
+  },
+  {
+    "file": "справочники/rfc/rfc-3733-extensible-provisioning-protocol-epp-contact-mapping-007.xml",
+    "source": "справочники/rfc/RFC 3733 - Extensible Provisioning Protocol (EPP) Contact Mapping.txt",
+    "line": 791,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "http://www.w3.org/2001/XMLSchema-instance",
+      "urn:ietf:params:xml:ns:contact-1.0",
+      "urn:ietf:params:xml:ns:epp-1.0"
+    ],
+    "kind": "command",
+    "operation": "transfer",
+    "object": "transfer"
+  },
+  {
+    "file": "справочники/rfc/rfc-3733-extensible-provisioning-protocol-epp-contact-mapping-008.xml",
+    "source": "справочники/rfc/RFC 3733 - Extensible Provisioning Protocol (EPP) Contact Mapping.txt",
+    "line": 863,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "http://www.w3.org/2001/XMLSchema-instance",
+      "urn:ietf:params:xml:ns:contact-1.0",
+      "urn:ietf:params:xml:ns:epp-1.0"
+    ],
+    "kind": "response"
+  },
+  {
+    "file": "справочники/rfc/rfc-3733-extensible-provisioning-protocol-epp-contact-mapping-009.xml",
+    "source": "справочники/rfc/RFC 3733 - Extensible Provisioning Protocol (EPP) Contact Mapping.txt",
+    "line": 1003,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "http://www.w3.org/2001/XMLSchema-instance",
+      "urn:ietf:params:xml:ns:contact-1.0",
+      "urn:ietf:params:xml:ns:epp-1.0"
+    ],
+    "kind": "command",
+    "operation": "create",
+    "object": "create"
+  },
+  {
+    "file": "справочники/rfc/rfc-3733-extensible-provisioning-protocol-epp-contact-mapping-010.xml",
+    "source": "справочники/rfc/RFC 3733 - Extensible Provisioning Protocol (EPP) Contact Mapping.txt",
+    "line": 1066,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "http://www.w3.org/2001/XMLSchema-instance",
+      "urn:ietf:params:xml:ns:contact-1.0",
+      "urn:ietf:params:xml:ns:epp-1.0"
+    ],
+    "kind": "response"
+  },
+  {
+    "file": "справочники/rfc/rfc-3733-extensible-provisioning-protocol-epp-contact-mapping-011.xml",
+    "source": "справочники/rfc/RFC 3733 - Extensible Provisioning Protocol (EPP) Contact Mapping.txt",
+    "line": 1124,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "http://www.w3.org/2001/XMLSchema-instance",
+      "urn:ietf:params:xml:ns:contact-1.0",
+      "urn:ietf:params:xml:ns:epp-1.0"
+    ],
+    "kind": "command",
+    "operation": "delete",
+    "object": "delete"
+  },
+  {
+    "file": "справочники/rfc/rfc-3733-extensible-provisioning-protocol-epp-contact-mapping-012.xml",
+    "source": "справочники/rfc/RFC 3733 - Extensible Provisioning Protocol (EPP) Contact Mapping.txt",
+    "line": 1156,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "http://www.w3.org/2001/XMLSchema-instance",
+      "urn:ietf:params:xml:ns:epp-1.0"
+    ],
+    "kind": "response"
+  },
+  {
+    "file": "справочники/rfc/rfc-3733-extensible-provisioning-protocol-epp-contact-mapping-013.xml",
+    "source": "справочники/rfc/RFC 3733 - Extensible Provisioning Protocol (EPP) Contact Mapping.txt",
+    "line": 1212,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "http://www.w3.org/2001/XMLSchema-instance",
+      "urn:ietf:params:xml:ns:contact-1.0",
+      "urn:ietf:params:xml:ns:epp-1.0"
+    ],
+    "kind": "command",
+    "operation": "transfer",
+    "object": "transfer"
+  },
+  {
+    "file": "справочники/rfc/rfc-3733-extensible-provisioning-protocol-epp-contact-mapping-014.xml",
+    "source": "справочники/rfc/RFC 3733 - Extensible Provisioning Protocol (EPP) Contact Mapping.txt",
+    "line": 1241,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "http://www.w3.org/2001/XMLSchema-instance",
+      "urn:ietf:params:xml:ns:contact-1.0",
+      "urn:ietf:params:xml:ns:epp-1.0"
+    ],
+    "kind": "response"
+  },
+  {
+    "file": "справочники/rfc/rfc-3733-extensible-provisioning-protocol-epp-contact-mapping-015.xml",
+    "source": "справочники/rfc/RFC 3733 - Extensible Provisioning Protocol (EPP) Contact Mapping.txt",
+    "line": 1393,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "http://www.w3.org/2001/XMLSchema-instance",
+      "urn:ietf:params:xml:ns:contact-1.0",
+      "urn:ietf:params:xml:ns:epp-1.0"
+    ],
+    "kind": "command",
+    "operation": "update",
+    "object": "update"
+  },
+  {
+    "file": "справочники/rfc/rfc-3733-extensible-provisioning-protocol-epp-contact-mapping-016.xml",
+    "source": "справочники/rfc/RFC 3733 - Extensible Provisioning Protocol (EPP) Contact Mapping.txt",
+    "line": 1450,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "http://www.w3.org/2001/XMLSchema-instance",
+      "urn:ietf:params:xml:ns:epp-1.0"
+    ],
+    "kind": "response"
+  },
+  {
+    "file": "справочники/rfc/rfc-3733-extensible-provisioning-protocol-epp-contact-mapping-017.xml",
+    "source": "справочники/rfc/RFC 3733 - Extensible Provisioning Protocol (EPP) Contact Mapping.txt",
+    "line": 1495,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "http://www.w3.org/2001/XMLSchema-instance",
+      "urn:ietf:params:xml:ns:contact-1.0",
+      "urn:ietf:params:xml:ns:epp-1.0"
+    ],
+    "kind": "response"
+  },
+  {
+    "file": "справочники/rfc/rfc-3733-extensible-provisioning-protocol-epp-contact-mapping-018.xml",
+    "source": "справочники/rfc/RFC 3733 - Extensible Provisioning Protocol (EPP) Contact Mapping.txt",
+    "line": 1559,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "http://www.w3.org/2001/XMLSchema-instance",
+      "urn:ietf:params:xml:ns:contact-1.0",
+      "urn:ietf:params:xml:ns:epp-1.0"
+    ],
+    "kind": "response"
+  },
+  {
+    "file": "справочники/rfc/rfc-3733-extensible-provisioning-protocol-epp-contact-mapping-019.txt",
+    "source": "справочники/rfc/RFC 3733 - Extensible Provisioning Protocol (EPP) Contact Mapping.txt",
+    "line": 1612,
+    "well_formed": false,
+    "illustrative": true,
+    "parse_error": "not well-formed (invalid token): line 99, column 28",
+    "kind": "fragment"
+  },
+  {
+    "file": "справочники/rfc/rfc-3735-guidelines-for-extending-the-extensible-provisioning-protocol-epp-001.xml",
+    "source": "справочники/rfc/RFC 3735 - Guidelines for Extending the Extensible Provisioning Protocol (EPP).txt",
+    "line": 248,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "http://www.w3.org/2001/XMLSchema-instance",
+      "urn:ietf:params:xml:ns:epp-1.0"
+    ],
+    "kind": "greeting"
+  },
+  {
+    "file": "справочники/rfc/rfc-3735-guidelines-for-extending-the-extensible-provisioning-protocol-epp-002.xml",
+    "source": "справочники/rfc/RFC 3735 - Guidelines for Extending the Extensible Provisioning Protocol (EPP).txt",
+    "line": 302,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "http://www.w3.org/2001/XMLSchema-instance",
+      "urn:ietf:params:xml:ns:epp-1.0"
+    ],
+    "kind": "command",
+    "operation": "login",
+    "object": "clID"
+  },
+  {
+    "file": "справочники/rfc/rfc-3735-guidelines-for-extending-the-extensible-provisioning-protocol-epp-003.xml",
+    "source": "справочники/rfc/RFC 3735 - Guidelines for Extending the Extensible Provisioning Protocol (EPP).txt",
+    "line": 390,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "any",
+    "namespaces": [],
+    "kind": "fragment"
+  },
+  {
+    "file": "справочники/rfc/rfc-3915-domain-registry-grace-period-mapping-for-the-extensible-provisioning-protocol-epp-001.xml",
+    "source": "справочники/rfc/RFC 3915 - Domain Registry Grace Period Mapping for the Extensible Provisioning Protocol (EPP).txt",
+    "line": 464,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "http://www.w3.org/2001/XMLSchema-instance",
+      "urn:ietf:params:xml:ns:domain-1.0",
+      "urn:ietf:params:xml:ns:epp-1.0",
+      "urn:ietf:params:xml:ns:rgp-1.0"
+    ],
+    "kind": "response"
+  },
+  {
+    "file": "справочники/rfc/rfc-3915-domain-registry-grace-period-mapping-for-the-extensible-provisioning-protocol-epp-002.xml",
+    "source": "справочники/rfc/RFC 3915 - Domain Registry Grace Period Mapping for the Extensible Provisioning Protocol (EPP).txt",
+    "line": 524,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "http://www.w3.org/2001/XMLSchema-instance",
+      "urn:ietf:params:xml:ns:domain-1.0",
+      "urn:ietf:params:xml:ns:epp-1.0",
+      "urn:ietf:params:xml:ns:rgp-1.0"
+    ],
+    "kind": "response"
+  },
+  {
+    "file": "справочники/rfc/rfc-3915-domain-registry-grace-period-mapping-for-the-extensible-provisioning-protocol-epp-003.xml",
+    "source": "справочники/rfc/RFC 3915 - Domain Registry Grace Period Mapping for the Extensible Provisioning Protocol (EPP).txt",
+    "line": 756,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "http://www.w3.org/2001/XMLSchema-instance",
+      "urn:ietf:params:xml:ns:domain-1.0",
+      "urn:ietf:params:xml:ns:epp-1.0",
+      "urn:ietf:params:xml:ns:rgp-1.0"
+    ],
+    "kind": "command",
+    "operation": "update",
+    "object": "update"
+  },
+  {
+    "file": "справочники/rfc/rfc-3915-domain-registry-grace-period-mapping-for-the-extensible-provisioning-protocol-epp-004.xml",
+    "source": "справочники/rfc/RFC 3915 - Domain Registry Grace Period Mapping for the Extensible Provisioning Protocol (EPP).txt",
+    "line": 784,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "http://www.w3.org/2001/XMLSchema-instance",
+      "urn:ietf:params:xml:ns:domain-1.0",
+      "urn:ietf:params:xml:ns:epp-1.0",
+      "urn:ietf:params:xml:ns:rgp-1.0"
+    ],
+    "kind": "command",
+    "operation": "update",
+    "object": "update"
+  },
+  {
+    "file": "справочники/rfc/rfc-3915-domain-registry-grace-period-mapping-for-the-extensible-provisioning-protocol-epp-005.xml",
+    "source": "справочники/rfc/RFC 3915 - Domain Registry Grace Period Mapping for the Extensible Provisioning Protocol (EPP).txt",
+    "line": 863,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "http://www.w3.org/2001/XMLSchema-instance",
+      "urn:ietf:params:xml:ns:epp-1.0",
+      "urn:ietf:params:xml:ns:rgp-1.0"
+    ],
+    "kind": "response"
+  },
+  {
+    "file": "справочники/rfc/rfc-3915-domain-registry-grace-period-mapping-for-the-extensible-provisioning-protocol-epp-006.xml",
+    "source": "справочники/rfc/RFC 3915 - Domain Registry Grace Period Mapping for the Extensible Provisioning Protocol (EPP).txt",
+    "line": 902,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "schema",
+    "namespaces": [
+      "http://www.w3.org/2001/XMLSchema",
+      "urn:ietf:params:xml:ns:rgp-1.0"
+    ],
+    "kind": "schema"
+  },
+  {
+    "file": "справочники/rfc/rfc-5910-domain-name-system-dns-security-extensions-mapping-for-the-extensible-provisioning-protocol-epp-001.txt",
+    "source": "справочники/rfc/RFC 5910 - Domain Name System (DNS) Security Extensions Mapping for the Extensible Provisioning Protocol (EPP).txt",
+    "line": 420,
+    "well_formed": false,
+    "illustrative": true,
+    "parse_error": "unbound prefix: line 1, column 0",
+    "kind": "fragment"
+  },
+  {
+    "file": "справочники/rfc/rfc-5910-domain-name-system-dns-security-extensions-mapping-for-the-extensible-provisioning-protocol-epp-002.txt",
+    "source": "справочники/rfc/RFC 5910 - Domain Name System (DNS) Security Extensions Mapping for the Extensible Provisioning Protocol (EPP).txt",
+    "line": 430,
+    "well_formed": false,
+    "illustrative": true,
+    "parse_error": "unbound prefix: line 1, column 0",
+    "kind": "fragment"
+  },
+  {
+    "file": "справочники/rfc/rfc-5910-domain-name-system-dns-security-extensions-mapping-for-the-extensible-provisioning-protocol-epp-003.txt",
+    "source": "справочники/rfc/RFC 5910 - Domain Name System (DNS) Security Extensions Mapping for the Extensible Provisioning Protocol (EPP).txt",
+    "line": 459,
+    "well_formed": false,
+    "illustrative": true,
+    "parse_error": "unbound prefix: line 1, column 0",
+    "kind": "fragment"
+  },
+  {
+    "file": "справочники/rfc/rfc-5910-domain-name-system-dns-security-extensions-mapping-for-the-extensible-provisioning-protocol-epp-004.xml",
+    "source": "справочники/rfc/RFC 5910 - Domain Name System (DNS) Security Extensions Mapping for the Extensible Provisioning Protocol (EPP).txt",
+    "line": 526,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "http://www.w3.org/2001/XMLSchema-instance",
+      "urn:ietf:params:xml:ns:domain-1.0",
+      "urn:ietf:params:xml:ns:epp-1.0",
+      "urn:ietf:params:xml:ns:secDNS-1.1"
+    ],
+    "kind": "response"
+  },
+  {
+    "file": "справочники/rfc/rfc-5910-domain-name-system-dns-security-extensions-mapping-for-the-extensible-provisioning-protocol-epp-005.xml",
+    "source": "справочники/rfc/RFC 5910 - Domain Name System (DNS) Security Extensions Mapping for the Extensible Provisioning Protocol (EPP).txt",
+    "line": 590,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "http://www.w3.org/2001/XMLSchema-instance",
+      "urn:ietf:params:xml:ns:domain-1.0",
+      "urn:ietf:params:xml:ns:epp-1.0",
+      "urn:ietf:params:xml:ns:secDNS-1.1"
+    ],
+    "kind": "response"
+  },
+  {
+    "file": "справочники/rfc/rfc-5910-domain-name-system-dns-security-extensions-mapping-for-the-extensible-provisioning-protocol-epp-006.xml",
+    "source": "справочники/rfc/RFC 5910 - Domain Name System (DNS) Security Extensions Mapping for the Extensible Provisioning Protocol (EPP).txt",
+    "line": 661,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "http://www.w3.org/2001/XMLSchema-instance",
+      "urn:ietf:params:xml:ns:domain-1.0",
+      "urn:ietf:params:xml:ns:epp-1.0",
+      "urn:ietf:params:xml:ns:secDNS-1.1"
+    ],
+    "kind": "response"
+  },
+  {
+    "file": "справочники/rfc/rfc-5910-domain-name-system-dns-security-extensions-mapping-for-the-extensible-provisioning-protocol-epp-007.xml",
+    "source": "справочники/rfc/RFC 5910 - Domain Name System (DNS) Security Extensions Mapping for the Extensible Provisioning Protocol (EPP).txt",
+    "line": 802,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "http://www.w3.org/2001/XMLSchema-instance",
+      "urn:ietf:params:xml:ns:domain-1.0",
+      "urn:ietf:params:xml:ns:epp-1.0",
+      "urn:ietf:params:xml:ns:secDNS-1.1"
+    ],
+    "kind": "command",
+    "operation": "create",
+    "object": "create"
+  },
+  {
+    "file": "справочники/rfc/rfc-5910-domain-name-system-dns-security-extensions-mapping-for-the-extensible-provisioning-protocol-epp-008.xml",
+    "source": "справочники/rfc/RFC 5910 - Domain Name System (DNS) Security Extensions Mapping for the Extensible Provisioning Protocol (EPP).txt",
+    "line": 859,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "http://www.w3.org/2001/XMLSchema-instance",
+      "urn:ietf:params:xml:ns:domain-1.0",
+      "urn:ietf:params:xml:ns:epp-1.0",
+      "urn:ietf:params:xml:ns:secDNS-1.1"
+    ],
+    "kind": "command",
+    "operation": "create",
+    "object": "create"
+  },
+  {
+    "file": "справочники/rfc/rfc-5910-domain-name-system-dns-security-extensions-mapping-for-the-extensible-provisioning-protocol-epp-009.xml",
+    "source": "справочники/rfc/RFC 5910 - Domain Name System (DNS) Security Extensions Mapping for the Extensible Provisioning Protocol (EPP).txt",
+    "line": 916,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "http://www.w3.org/2001/XMLSchema-instance",
+      "urn:ietf:params:xml:ns:domain-1.0",
+      "urn:ietf:params:xml:ns:epp-1.0",
+      "urn:ietf:params:xml:ns:secDNS-1.1"
+    ],
+    "kind": "command",
+    "operation": "create",
+    "object": "create"
+  },
+  {
+    "file": "справочники/rfc/rfc-5910-domain-name-system-dns-security-extensions-mapping-for-the-extensible-provisioning-protocol-epp-010.xml",
+    "source": "справочники/rfc/RFC 5910 - Domain Name System (DNS) Security Extensions Mapping for the Extensible Provisioning Protocol (EPP).txt",
+    "line": 1087,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "http://www.w3.org/2001/XMLSchema-instance",
+      "urn:ietf:params:xml:ns:domain-1.0",
+      "urn:ietf:params:xml:ns:epp-1.0",
+      "urn:ietf:params:xml:ns:secDNS-1.1"
+    ],
+    "kind": "command",
+    "operation": "update",
+    "object": "update"
+  },
+  {
+    "file": "справочники/rfc/rfc-5910-domain-name-system-dns-security-extensions-mapping-for-the-extensible-provisioning-protocol-epp-011.xml",
+    "source": "справочники/rfc/RFC 5910 - Domain Name System (DNS) Security Extensions Mapping for the Extensible Provisioning Protocol (EPP).txt",
+    "line": 1144,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "http://www.w3.org/2001/XMLSchema-instance",
+      "urn:ietf:params:xml:ns:domain-1.0",
+      "urn:ietf:params:xml:ns:epp-1.0",
+      "urn:ietf:params:xml:ns:secDNS-1.1"
+    ],
+    "kind": "command",
+    "operation": "update",
+    "object": "update"
+  },
+  {
+    "file": "справочники/rfc/rfc-5910-domain-name-system-dns-security-extensions-mapping-for-the-extensible-provisioning-protocol-epp-012.xml",
+    "source": "справочники/rfc/RFC 5910 - Domain Name System (DNS) Security Extensions Mapping for the Extensible Provisioning Protocol (EPP).txt",
+    "line": 1202,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "http://www.w3.org/2001/XMLSchema-instance",
+      "urn:ietf:params:xml:ns:domain-1.0",
+      "urn:ietf:params:xml:ns:epp-1.0",
+      "urn:ietf:params:xml:ns:secDNS-1.1"
+    ],
+    "kind": "command",
+    "operation": "update",
+    "object": "update"
+  },
+  {
+    "file": "справочники/rfc/rfc-5910-domain-name-system-dns-security-extensions-mapping-for-the-extensible-provisioning-protocol-epp-013.xml",
+    "source": "справочники/rfc/RFC 5910 - Domain Name System (DNS) Security Extensions Mapping for the Extensible Provisioning Protocol (EPP).txt",
+    "line": 1258,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "http://www.w3.org/2001/XMLSchema-instance",
+      "urn:ietf:params:xml:ns:domain-1.0",
+      "urn:ietf:params:xml:ns:epp-1.0",
+      "urn:ietf:params:xml:ns:secDNS-1.1"
+    ],
+    "kind": "command",
+    "operation": "update",
+    "object": "update"
+  },
+  {
+    "file": "справочники/rfc/rfc-5910-domain-name-system-dns-security-extensions-mapping-for-the-extensible-provisioning-protocol-epp-014.xml",
+    "source": "справочники/rfc/RFC 5910 - Domain Name System (DNS) Security Extensions Mapping for the Extensible Provisioning Protocol (EPP).txt",
+    "line": 1316,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "http://www.w3.org/2001/XMLSchema-instance",
+      "urn:ietf:params:xml:ns:domain-1.0",
+      "urn:ietf:params:xml:ns:epp-1.0",
+      "urn:ietf:params:xml:ns:secDNS-1.0"
+    ],
+    "kind": "command",
+    "operation": "update",
+    "object": "update"
+  },
+  {
+    "file": "справочники/rfc/rfc-5910-domain-name-system-dns-security-extensions-mapping-for-the-extensible-provisioning-protocol-epp-015.xml",
+    "source": "справочники/rfc/RFC 5910 - Domain Name System (DNS) Security Extensions Mapping for the Extensible Provisioning Protocol (EPP).txt",
+    "line": 1372,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "http://www.w3.org/2001/XMLSchema-instance",
+      "urn:ietf:params:xml:ns:domain-1.0",
+      "urn:ietf:params:xml:ns:epp-1.0",
+      "urn:ietf:params:xml:ns:secDNS-1.1"
+    ],
+    "kind": "command",
+    "operation": "update",
+    "object": "update"
+  },
+  {
+    "file": "справочники/rfc/rfc-5910-domain-name-system-dns-security-extensions-mapping-for-the-extensible-provisioning-protocol-epp-016.txt",
+    "source": "справочники/rfc/RFC 5910 - Domain Name System (DNS) Security Extensions Mapping for the Extensible Provisioning Protocol (EPP).txt",
+    "line": 1456,
+    "well_formed": false,
+    "illustrative": true,
+    "parse_error": "not well-formed (invalid token): line 22, column 7",
+    "kind": "fragment"
+  },
+  {
+    "file": "справочники/rfc/rfc5730-001.txt",
+    "source": "справочники/rfc/rfc5730.txt",
+    "line": 332,
+    "well_formed": false,
+    "illustrative": true,
+    "parse_error": "no element found: line 2, column 0",
+    "kind": "incomplete"
+  },
+  {
+    "file": "справочники/rfc/rfc5730-002.txt",
+    "source": "справочники/rfc/rfc5730.txt",
+    "line": 334,
+    "well_formed": false,
+    "illustrative": true,
+    "parse_error": "no element found: line 2, column 0",
+    "kind": "incomplete"
+  },
+  {
+    "file": "справочники/rfc/rfc5730-003.txt",
+    "source": "справочники/rfc/rfc5730.txt",
+    "line": 336,
+    "well_formed": false,
+    "illustrative": true,
+    "parse_error": "no element found: line 2, column 0",
+    "kind": "incomplete"
+  },
+  {
+    "file": "справочники/rfc/rfc5730-004.txt",
+    "source": "справочники/rfc/rfc5730.txt",
+    "line": 338,
+    "well_formed": false,
+    "illustrative": true,
+    "parse_error": "syntax error: line 6, column 0",
+    "kind": "fragment"
+  },
+  {
+    "file": "справочники/rfc/rfc5730-005.xml",
+    "source": "справочники/rfc/rfc5730.txt",
+    "line": 419,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "urn:ietf:params:xml:ns:epp-1.0"
+    ],
+    "kind": "epp"
+  },
+  {
+    "file": "справочники/rfc/rfc5730-006.xml",
+    "source": "справочники/rfc/rfc5730.txt",
+    "line": 435,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "urn:ietf:params:xml:ns:epp-1.0"
+    ],
+    "kind": "hello"
+  },
+  {
+    "file": "справочники/rfc/rfc5730-007.xml",
+    "source": "справочники/rfc/rfc5730.txt",
+    "line": 608,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "urn:ietf:params:xml:ns:epp-1.0"
+    ],
+    "kind": "greeting"
+  },
+  {
+    "file": "справочники/rfc/rfc5730-008.xml",
+    "source": "справочники/rfc/rfc5730.txt",
+    "line": 666,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "urn:ietf:params:xml:ns:epp-1.0",
+      "urn:ietf:params:xml:ns:obj"
+    ],
+    "kind": "command",
+    "operation": "info",
+    "object": "info"
+  },
+  {
+    "file": "справочники/rfc/rfc5730-009.xml",
+    "source": "справочники/rfc/rfc5730.txt",
+    "line": 789,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "urn:ietf:params:xml:ns:epp-1.0"
+    ],
+    "kind": "response"
+  },
+  {
+    "file": "справочники/rfc/rfc5730-010.xml",
+    "source": "справочники/rfc/rfc5730.txt",
+    "line": 813,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "urn:ietf:params:xml:ns:epp-1.0",
+      "urn:ietf:params:xml:ns:obj"
+    ],
+    "kind": "response"
+  },
+  {
+    "file": "справочники/rfc/rfc5730-011.xml",
+    "source": "справочники/rfc/rfc5730.txt",
+    "line": 833,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "urn:ietf:params:xml:ns:epp-1.0",
+      "urn:ietf:params:xml:ns:obj"
+    ],
+    "kind": "response"
+  },
+  {
+    "file": "справочники/rfc/rfc5730-012.xml",
+    "source": "справочники/rfc/rfc5730.txt",
+    "line": 872,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "urn:ietf:params:xml:ns:epp-1.0"
+    ],
+    "kind": "response"
+  },
+  {
+    "file": "справочники/rfc/rfc5730-013.xml",
+    "source": "справочники/rfc/rfc5730.txt",
+    "line": 1159,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "urn:ietf:params:xml:ns:epp-1.0"
+    ],
+    "kind": "command",
+    "operation": "login",
+    "object": "clID"
+  },
+  {
+    "file": "справочники/rfc/rfc5730-014.xml",
+    "source": "справочники/rfc/rfc5730.txt",
+    "line": 1190,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "urn:ietf:params:xml:ns:epp-1.0"
+    ],
+    "kind": "response"
+  },
+  {
+    "file": "справочники/rfc/rfc5730-015.xml",
+    "source": "справочники/rfc/rfc5730.txt",
+    "line": 1234,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "urn:ietf:params:xml:ns:epp-1.0"
+    ],
+    "kind": "command",
+    "operation": "logout"
+  },
+  {
+    "file": "справочники/rfc/rfc5730-016.xml",
+    "source": "справочники/rfc/rfc5730.txt",
+    "line": 1248,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "urn:ietf:params:xml:ns:epp-1.0"
+    ],
+    "kind": "response"
+  },
+  {
+    "file": "справочники/rfc/rfc5730-017.xml",
+    "source": "справочники/rfc/rfc5730.txt",
+    "line": 1296,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "urn:ietf:params:xml:ns:epp-1.0",
+      "urn:ietf:params:xml:ns:obj"
+    ],
+    "kind": "command",
+    "operation": "check",
+    "object": "check"
+  },
+  {
+    "file": "справочники/rfc/rfc5730-018.xml",
+    "source": "справочники/rfc/rfc5730.txt",
+    "line": 1344,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "urn:ietf:params:xml:ns:epp-1.0",
+      "urn:ietf:params:xml:ns:obj"
+    ],
+    "kind": "response"
+  },
+  {
+    "file": "справочники/rfc/rfc5730-019.xml",
+    "source": "справочники/rfc/rfc5730.txt",
+    "line": 1399,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "urn:ietf:params:xml:ns:epp-1.0",
+      "urn:ietf:params:xml:ns:obj"
+    ],
+    "kind": "command",
+    "operation": "info",
+    "object": "info"
+  },
+  {
+    "file": "справочники/rfc/rfc5730-020.xml",
+    "source": "справочники/rfc/rfc5730.txt",
+    "line": 1420,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "urn:ietf:params:xml:ns:epp-1.0",
+      "urn:ietf:params:xml:ns:obj"
+    ],
+    "kind": "response"
+  },
+  {
+    "file": "справочники/rfc/rfc5730-021.xml",
+    "source": "справочники/rfc/rfc5730.txt",
+    "line": 1514,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "urn:ietf:params:xml:ns:epp-1.0"
+    ],
+    "kind": "command",
+    "operation": "poll"
+  },
+  {
+    "file": "справочники/rfc/rfc5730-022.xml",
+    "source": "справочники/rfc/rfc5730.txt",
+    "line": 1527,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "urn:ietf:params:xml:ns:epp-1.0",
+      "urn:ietf:params:xml:ns:obj-1.0"
+    ],
+    "kind": "response"
+  },
+  {
+    "file": "справочники/rfc/rfc5730-023.xml",
+    "source": "справочники/rfc/rfc5730.txt",
+    "line": 1570,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "urn:ietf:params:xml:ns:epp-1.0"
+    ],
+    "kind": "command",
+    "operation": "poll"
+  },
+  {
+    "file": "справочники/rfc/rfc5730-024.xml",
+    "source": "справочники/rfc/rfc5730.txt",
+    "line": 1584,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "urn:ietf:params:xml:ns:epp-1.0"
+    ],
+    "kind": "response"
+  },
+  {
+    "file": "справочники/rfc/rfc5730-025.xml",
+    "source": "справочники/rfc/rfc5730.txt",
+    "line": 1612,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "urn:ietf:params:xml:ns:epp-1.0"
+    ],
+    "kind": "response"
+  },
+  {
+    "file": "справочники/rfc/rfc5730-026.xml",
+    "source": "справочники/rfc/rfc5730.txt",
+    "line": 1636,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "urn:ietf:params:xml:ns:epp-1.0"
+    ],
+    "kind": "response"
+  },
+  {
+    "file": "справочники/rfc/rfc5730-027.xml",
+    "source": "справочники/rfc/rfc5730.txt",
+    "line": 1686,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "urn:ietf:params:xml:ns:epp-1.0",
+      "urn:ietf:params:xml:ns:obj"
+    ],
+    "kind": "command",
+    "operation": "transfer",
+    "object": "transfer"
+  },
+  {
+    "file": "справочники/rfc/rfc5730-028.xml",
+    "source": "справочники/rfc/rfc5730.txt",
+    "line": 1723,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "urn:ietf:params:xml:ns:epp-1.0",
+      "urn:ietf:params:xml:ns:obj"
+    ],
+    "kind": "response"
+  },
+  {
+    "file": "справочники/rfc/rfc5730-029.xml",
+    "source": "справочники/rfc/rfc5730.txt",
+    "line": 1795,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "urn:ietf:params:xml:ns:epp-1.0",
+      "urn:ietf:params:xml:ns:obj"
+    ],
+    "kind": "command",
+    "operation": "create",
+    "object": "create"
+  },
+  {
+    "file": "справочники/rfc/rfc5730-030.xml",
+    "source": "справочники/rfc/rfc5730.txt",
+    "line": 1814,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "urn:ietf:params:xml:ns:epp-1.0",
+      "urn:ietf:params:xml:ns:obj"
+    ],
+    "kind": "response"
+  },
+  {
+    "file": "справочники/rfc/rfc5730-031.xml",
+    "source": "справочники/rfc/rfc5730.txt",
+    "line": 1859,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "urn:ietf:params:xml:ns:epp-1.0",
+      "urn:ietf:params:xml:ns:obj"
+    ],
+    "kind": "command",
+    "operation": "delete",
+    "object": "delete"
+  },
+  {
+    "file": "справочники/rfc/rfc5730-032.xml",
+    "source": "справочники/rfc/rfc5730.txt",
+    "line": 1890,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "urn:ietf:params:xml:ns:epp-1.0"
+    ],
+    "kind": "response"
+  },
+  {
+    "file": "справочники/rfc/rfc5730-033.xml",
+    "source": "справочники/rfc/rfc5730.txt",
+    "line": 1922,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "urn:ietf:params:xml:ns:epp-1.0",
+      "urn:ietf:params:xml:ns:obj"
+    ],
+    "kind": "command",
+    "operation": "renew",
+    "object": "renew"
+  },
+  {
+    "file": "справочники/rfc/rfc5730-034.xml",
+    "source": "справочники/rfc/rfc5730.txt",
+    "line": 1952,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "urn:ietf:params:xml:ns:epp-1.0",
+      "urn:ietf:params:xml:ns:obj"
+    ],
+    "kind": "response"
+  },
+  {
+    "file": "справочники/rfc/rfc5730-035.xml",
+    "source": "справочники/rfc/rfc5730.txt",
+    "line": 2043,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "urn:ietf:params:xml:ns:epp-1.0",
+      "urn:ietf:params:xml:ns:obj"
+    ],
+    "kind": "command",
+    "operation": "transfer",
+    "object": "transfer"
+  },
+  {
+    "file": "справочники/rfc/rfc5730-036.xml",
+    "source": "справочники/rfc/rfc5730.txt",
+    "line": 2078,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "urn:ietf:params:xml:ns:epp-1.0",
+      "urn:ietf:params:xml:ns:obj"
+    ],
+    "kind": "response"
+  },
+  {
+    "file": "справочники/rfc/rfc5730-037.xml",
+    "source": "справочники/rfc/rfc5730.txt",
+    "line": 2136,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "urn:ietf:params:xml:ns:epp-1.0",
+      "urn:ietf:params:xml:ns:obj"
+    ],
+    "kind": "command",
+    "operation": "update",
+    "object": "update"
+  },
+  {
+    "file": "справочники/rfc/rfc5730-038.xml",
+    "source": "справочники/rfc/rfc5730.txt",
+    "line": 2155,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "urn:ietf:params:xml:ns:epp-1.0"
+    ],
+    "kind": "response"
+  },
+  {
+    "file": "справочники/rfc/rfc5730-039.txt",
+    "source": "справочники/rfc/rfc5730.txt",
+    "line": 2598,
+    "well_formed": false,
+    "illustrative": true,
+    "parse_error": "not well-formed (invalid token): line 140, column 28",
+    "kind": "fragment"
+  },
+  {
+    "file": "справочники/rfc/rfc5730-040.xml",
+    "source": "справочники/rfc/rfc5730.txt",
+    "line": 3177,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "schema",
+    "namespaces": [
+      "http://www.w3.org/2001/XMLSchema",
+      "urn:ietf:params:xml:ns:eppcom-1.0"
+    ],
+    "kind": "schema"
+  },
+  {
+    "file": "справочники/rfc/rfc5731-001.txt",
+    "source": "справочники/rfc/rfc5731.txt",
+    "line": 207,
+    "well_formed": false,
+    "illustrative": true,
+    "parse_error": "unbound prefix: line 1, column 0",
+    "kind": "fragment"
+  },
+  {
+    "file": "справочники/rfc/rfc5731-002.txt",
+    "source": "справочники/rfc/rfc5731.txt",
+    "line": 214,
+    "well_formed": false,
+    "illustrative": true,
+    "parse_error": "unbound prefix: line 1, column 0",
+    "kind": "fragment"
+  },
+  {
+    "file": "справочники/rfc/rfc5731-003.xml",
+    "source": "справочники/rfc/rfc5731.txt",
+    "line": 495,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "urn:ietf:params:xml:ns:domain-1.0",
+      "urn:ietf:params:xml:ns:epp-1.0"
+    ],
+    "kind": "command",
+    "operation": "check",
+    "object": "check"
+  },
+  {
+    "file": "справочники/rfc/rfc5731-004.xml",
+    "source": "справочники/rfc/rfc5731.txt",
+    "line": 545,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "urn:ietf:params:xml:ns:domain-1.0",
+      "urn:ietf:params:xml:ns:epp-1.0"
+    ],
+    "kind": "response"
+  },
+  {
+    "file": "справочники/rfc/rfc5731-005.xml",
+    "source": "справочники/rfc/rfc5731.txt",
+    "line": 636,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "urn:ietf:params:xml:ns:domain-1.0",
+      "urn:ietf:params:xml:ns:epp-1.0"
+    ],
+    "kind": "command",
+    "operation": "info",
+    "object": "info"
+  },
+  {
+    "file": "справочники/rfc/rfc5731-006.xml",
+    "source": "справочники/rfc/rfc5731.txt",
+    "line": 651,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "urn:ietf:params:xml:ns:domain-1.0",
+      "urn:ietf:params:xml:ns:epp-1.0"
+    ],
+    "kind": "command",
+    "operation": "info",
+    "object": "info"
+  },
+  {
+    "file": "справочники/rfc/rfc5731-007.xml",
+    "source": "справочники/rfc/rfc5731.txt",
+    "line": 756,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "urn:ietf:params:xml:ns:domain-1.0",
+      "urn:ietf:params:xml:ns:epp-1.0"
+    ],
+    "kind": "response"
+  },
+  {
+    "file": "справочники/rfc/rfc5731-008.xml",
+    "source": "справочники/rfc/rfc5731.txt",
+    "line": 810,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "urn:ietf:params:xml:ns:domain-1.0",
+      "urn:ietf:params:xml:ns:epp-1.0"
+    ],
+    "kind": "response"
+  },
+  {
+    "file": "справочники/rfc/rfc5731-009.xml",
+    "source": "справочники/rfc/rfc5731.txt",
+    "line": 869,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "urn:ietf:params:xml:ns:domain-1.0",
+      "urn:ietf:params:xml:ns:epp-1.0"
+    ],
+    "kind": "command",
+    "operation": "transfer",
+    "object": "transfer"
+  },
+  {
+    "file": "справочники/rfc/rfc5731-010.xml",
+    "source": "справочники/rfc/rfc5731.txt",
+    "line": 929,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "urn:ietf:params:xml:ns:domain-1.0",
+      "urn:ietf:params:xml:ns:epp-1.0"
+    ],
+    "kind": "response"
+  },
+  {
+    "file": "справочники/rfc/rfc5731-011.xml",
+    "source": "справочники/rfc/rfc5731.txt",
+    "line": 1051,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "urn:ietf:params:xml:ns:domain-1.0",
+      "urn:ietf:params:xml:ns:epp-1.0"
+    ],
+    "kind": "command",
+    "operation": "create",
+    "object": "create"
+  },
+  {
+    "file": "справочники/rfc/rfc5731-012.xml",
+    "source": "справочники/rfc/rfc5731.txt",
+    "line": 1102,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "urn:ietf:params:xml:ns:domain-1.0",
+      "urn:ietf:params:xml:ns:epp-1.0"
+    ],
+    "kind": "response"
+  },
+  {
+    "file": "справочники/rfc/rfc5731-013.xml",
+    "source": "справочники/rfc/rfc5731.txt",
+    "line": 1161,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "urn:ietf:params:xml:ns:domain-1.0",
+      "urn:ietf:params:xml:ns:epp-1.0"
+    ],
+    "kind": "command",
+    "operation": "delete",
+    "object": "delete"
+  },
+  {
+    "file": "справочники/rfc/rfc5731-014.xml",
+    "source": "справочники/rfc/rfc5731.txt",
+    "line": 1179,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "urn:ietf:params:xml:ns:epp-1.0"
+    ],
+    "kind": "response"
+  },
+  {
+    "file": "справочники/rfc/rfc5731-015.xml",
+    "source": "справочники/rfc/rfc5731.txt",
+    "line": 1228,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "urn:ietf:params:xml:ns:domain-1.0",
+      "urn:ietf:params:xml:ns:epp-1.0"
+    ],
+    "kind": "command",
+    "operation": "renew",
+    "object": "renew"
+  },
+  {
+    "file": "справочники/rfc/rfc5731-016.xml",
+    "source": "справочники/rfc/rfc5731.txt",
+    "line": 1267,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "urn:ietf:params:xml:ns:domain-1.0",
+      "urn:ietf:params:xml:ns:epp-1.0"
+    ],
+    "kind": "response"
+  },
+  {
+    "file": "справочники/rfc/rfc5731-017.xml",
+    "source": "справочники/rfc/rfc5731.txt",
+    "line": 1341,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "urn:ietf:params:xml:ns:domain-1.0",
+      "urn:ietf:params:xml:ns:epp-1.0"
+    ],
+    "kind": "command",
+    "operation": "transfer",
+    "object": "transfer"
+  },
+  {
+    "file": "справочники/rfc/rfc5731-018.xml",
+    "source": "справочники/rfc/rfc5731.txt",
+    "line": 1377,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "urn:ietf:params:xml:ns:domain-1.0",
+      "urn:ietf:params:xml:ns:epp-1.0"
+    ],
+    "kind": "response"
+  },
+  {
+    "file": "справочники/rfc/rfc5731-019.xml",
+    "source": "справочники/rfc/rfc5731.txt",
+    "line": 1491,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "urn:ietf:params:xml:ns:domain-1.0",
+      "urn:ietf:params:xml:ns:epp-1.0"
+    ],
+    "kind": "command",
+    "operation": "update",
+    "object": "update"
+  },
+  {
+    "file": "справочники/rfc/rfc5731-020.xml",
+    "source": "справочники/rfc/rfc5731.txt",
+    "line": 1530,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "urn:ietf:params:xml:ns:epp-1.0"
+    ],
+    "kind": "response"
+  },
+  {
+    "file": "справочники/rfc/rfc5731-021.xml",
+    "source": "справочники/rfc/rfc5731.txt",
+    "line": 1572,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "urn:ietf:params:xml:ns:domain-1.0",
+      "urn:ietf:params:xml:ns:epp-1.0"
+    ],
+    "kind": "response"
+  },
+  {
+    "file": "справочники/rfc/rfc5731-022.xml",
+    "source": "справочники/rfc/rfc5731.txt",
+    "line": 1634,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "urn:ietf:params:xml:ns:domain-1.0",
+      "urn:ietf:params:xml:ns:epp-1.0"
+    ],
+    "kind": "response"
+  },
+  {
+    "file": "справочники/rfc/rfc5731-023.txt",
+    "source": "справочники/rfc/rfc5731.txt",
+    "line": 1722,
+    "well_formed": false,
+    "illustrative": true,
+    "parse_error": "not well-formed (invalid token): line 47, column 28",
+    "kind": "fragment"
+  },
+  {
+    "file": "справочники/rfc/rfc5732-001.xml",
+    "source": "справочники/rfc/rfc5732.txt",
+    "line": 374,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "urn:ietf:params:xml:ns:epp-1.0",
+      "urn:ietf:params:xml:ns:host-1.0"
+    ],
+    "kind": "command",
+    "operation": "check",
+    "object": "check"
+  },
+  {
+    "file": "справочники/rfc/rfc5732-002.xml",
+    "source": "справочники/rfc/rfc5732.txt",
+    "line": 425,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "urn:ietf:params:xml:ns:epp-1.0",
+      "urn:ietf:params:xml:ns:host-1.0"
+    ],
+    "kind": "response"
+  },
+  {
+    "file": "справочники/rfc/rfc5732-003.xml",
+    "source": "справочники/rfc/rfc5732.txt",
+    "line": 479,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "urn:ietf:params:xml:ns:epp-1.0",
+      "urn:ietf:params:xml:ns:host-1.0"
+    ],
+    "kind": "command",
+    "operation": "info",
+    "object": "info"
+  },
+  {
+    "file": "справочники/rfc/rfc5732-004.xml",
+    "source": "справочники/rfc/rfc5732.txt",
+    "line": 549,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "urn:ietf:params:xml:ns:epp-1.0",
+      "urn:ietf:params:xml:ns:host-1.0"
+    ],
+    "kind": "response"
+  },
+  {
+    "file": "справочники/rfc/rfc5732-005.xml",
+    "source": "справочники/rfc/rfc5732.txt",
+    "line": 670,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "urn:ietf:params:xml:ns:epp-1.0",
+      "urn:ietf:params:xml:ns:host-1.0"
+    ],
+    "kind": "command",
+    "operation": "create",
+    "object": "create"
+  },
+  {
+    "file": "справочники/rfc/rfc5732-006.xml",
+    "source": "справочники/rfc/rfc5732.txt",
+    "line": 708,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "urn:ietf:params:xml:ns:epp-1.0",
+      "urn:ietf:params:xml:ns:host-1.0"
+    ],
+    "kind": "response"
+  },
+  {
+    "file": "справочники/rfc/rfc5732-007.xml",
+    "source": "справочники/rfc/rfc5732.txt",
+    "line": 761,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "urn:ietf:params:xml:ns:epp-1.0",
+      "urn:ietf:params:xml:ns:host-1.0"
+    ],
+    "kind": "command",
+    "operation": "delete",
+    "object": "delete"
+  },
+  {
+    "file": "справочники/rfc/rfc5732-008.xml",
+    "source": "справочники/rfc/rfc5732.txt",
+    "line": 779,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "urn:ietf:params:xml:ns:epp-1.0"
+    ],
+    "kind": "response"
+  },
+  {
+    "file": "справочники/rfc/rfc5732-009.xml",
+    "source": "справочники/rfc/rfc5732.txt",
+    "line": 883,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "urn:ietf:params:xml:ns:epp-1.0",
+      "urn:ietf:params:xml:ns:host-1.0"
+    ],
+    "kind": "command",
+    "operation": "update",
+    "object": "update"
+  },
+  {
+    "file": "справочники/rfc/rfc5732-010.xml",
+    "source": "справочники/rfc/rfc5732.txt",
+    "line": 921,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "urn:ietf:params:xml:ns:epp-1.0"
+    ],
+    "kind": "response"
+  },
+  {
+    "file": "справочники/rfc/rfc5732-011.xml",
+    "source": "справочники/rfc/rfc5732.txt",
+    "line": 954,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "urn:ietf:params:xml:ns:epp-1.0",
+      "urn:ietf:params:xml:ns:host-1.0"
+    ],
+    "kind": "response"
+  },
+  {
+    "file": "справочники/rfc/rfc5732-012.xml",
+    "source": "справочники/rfc/rfc5732.txt",
+    "line": 1013,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "urn:ietf:params:xml:ns:epp-1.0",
+      "urn:ietf:params:xml:ns:host-1.0"
+    ],
+    "kind": "response"
+  },
+  {
+    "file": "справочники/rfc/rfc5732-013.txt",
+    "source": "справочники/rfc/rfc5732.txt",
+    "line": 1103,
+    "well_formed": false,
+    "illustrative": true,
+    "parse_error": "not well-formed (invalid token): line 210, column 28",
+    "kind": "fragment"
+  },
+  {
+    "file": "справочники/rfc/rfc5733-001.txt",
+    "source": "справочники/rfc/rfc5733.txt",
+    "line": 390,
+    "well_formed": false,
+    "illustrative": true,
+    "parse_error": "unbound prefix: line 1, column 0",
+    "kind": "fragment"
+  },
+  {
+    "file": "справочники/rfc/rfc5733-002.txt",
+    "source": "справочники/rfc/rfc5733.txt",
+    "line": 391,
+    "well_formed": false,
+    "illustrative": true,
+    "parse_error": "unbound prefix: line 1, column 0",
+    "kind": "fragment"
+  },
+  {
+    "file": "справочники/rfc/rfc5733-003.txt",
+    "source": "справочники/rfc/rfc5733.txt",
+    "line": 392,
+    "well_formed": false,
+    "illustrative": true,
+    "parse_error": "unbound prefix: line 1, column 0",
+    "kind": "fragment"
+  },
+  {
+    "file": "справочники/rfc/rfc5733-004.txt",
+    "source": "справочники/rfc/rfc5733.txt",
+    "line": 393,
+    "well_formed": false,
+    "illustrative": true,
+    "parse_error": "unbound prefix: line 1, column 0",
+    "kind": "fragment"
+  },
+  {
+    "file": "справочники/rfc/rfc5733-005.txt",
+    "source": "справочники/rfc/rfc5733.txt",
+    "line": 394,
+    "well_formed": false,
+    "illustrative": true,
+    "parse_error": "unbound prefix: line 1, column 0",
+    "kind": "fragment"
+  },
+  {
+    "file": "справочники/rfc/rfc5733-006.txt",
+    "source": "справочники/rfc/rfc5733.txt",
+    "line": 395,
+    "well_formed": false,
+    "illustrative": true,
+    "parse_error": "unbound prefix: line 1, column 0",
+    "kind": "fragment"
+  },
+  {
+    "file": "справочники/rfc/rfc5733-007.txt",
+    "source": "справочники/rfc/rfc5733.txt",
+    "line": 406,
+    "well_formed": false,
+    "illustrative": true,
+    "parse_error": "unbound prefix: line 1, column 0",
+    "kind": "fragment"
+  },
+  {
+    "file": "справочники/rfc/rfc5733-008.txt",
+    "source": "справочники/rfc/rfc5733.txt",
+    "line": 407,
+    "well_formed": false,
+    "illustrative": true,
+    "parse_error": "unbound prefix: line 1, column 0",
+    "kind": "fragment"
+  },
+  {
+    "file": "справочники/rfc/rfc5733-009.txt",
+    "source": "справочники/rfc/rfc5733.txt",
+    "line": 408,
+    "well_formed": false,
+    "illustrative": true,
+    "parse_error": "unbound prefix: line 1, column 0",
+    "kind": "fragment"
+  },
+  {
+    "file": "справочники/rfc/rfc5733-010.txt",
+    "source": "справочники/rfc/rfc5733.txt",
+    "line": 412,
+    "well_formed": false,
+    "illustrative": true,
+    "parse_error": "unbound prefix: line 1, column 0",
+    "kind": "fragment"
+  },
+  {
+    "file": "справочники/rfc/rfc5733-011.txt",
+    "source": "справочники/rfc/rfc5733.txt",
+    "line": 423,
+    "well_formed": false,
+    "illustrative": true,
+    "parse_error": "unbound prefix: line 1, column 0",
+    "kind": "fragment"
+  },
+  {
+    "file": "справочники/rfc/rfc5733-012.xml",
+    "source": "справочники/rfc/rfc5733.txt",
+    "line": 481,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "urn:ietf:params:xml:ns:contact-1.0",
+      "urn:ietf:params:xml:ns:epp-1.0"
+    ],
+    "kind": "command",
+    "operation": "check",
+    "object": "check"
+  },
+  {
+    "file": "справочники/rfc/rfc5733-013.xml",
+    "source": "справочники/rfc/rfc5733.txt",
+    "line": 531,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "urn:ietf:params:xml:ns:contact-1.0",
+      "urn:ietf:params:xml:ns:epp-1.0"
+    ],
+    "kind": "response"
+  },
+  {
+    "file": "справочники/rfc/rfc5733-014.xml",
+    "source": "справочники/rfc/rfc5733.txt",
+    "line": 596,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "urn:ietf:params:xml:ns:contact-1.0",
+      "urn:ietf:params:xml:ns:epp-1.0"
+    ],
+    "kind": "command",
+    "operation": "info",
+    "object": "info"
+  },
+  {
+    "file": "справочники/rfc/rfc5733-015.xml",
+    "source": "справочники/rfc/rfc5733.txt",
+    "line": 725,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "urn:ietf:params:xml:ns:contact-1.0",
+      "urn:ietf:params:xml:ns:epp-1.0"
+    ],
+    "kind": "response"
+  },
+  {
+    "file": "справочники/rfc/rfc5733-016.xml",
+    "source": "справочники/rfc/rfc5733.txt",
+    "line": 816,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "urn:ietf:params:xml:ns:contact-1.0",
+      "urn:ietf:params:xml:ns:epp-1.0"
+    ],
+    "kind": "command",
+    "operation": "transfer",
+    "object": "transfer"
+  },
+  {
+    "file": "справочники/rfc/rfc5733-017.xml",
+    "source": "справочники/rfc/rfc5733.txt",
+    "line": 871,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "urn:ietf:params:xml:ns:contact-1.0",
+      "urn:ietf:params:xml:ns:epp-1.0"
+    ],
+    "kind": "response"
+  },
+  {
+    "file": "справочники/rfc/rfc5733-018.xml",
+    "source": "справочники/rfc/rfc5733.txt",
+    "line": 1016,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "urn:ietf:params:xml:ns:contact-1.0",
+      "urn:ietf:params:xml:ns:epp-1.0"
+    ],
+    "kind": "command",
+    "operation": "create",
+    "object": "create"
+  },
+  {
+    "file": "справочники/rfc/rfc5733-019.xml",
+    "source": "справочники/rfc/rfc5733.txt",
+    "line": 1073,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "urn:ietf:params:xml:ns:contact-1.0",
+      "urn:ietf:params:xml:ns:epp-1.0"
+    ],
+    "kind": "response"
+  },
+  {
+    "file": "справочники/rfc/rfc5733-020.xml",
+    "source": "справочники/rfc/rfc5733.txt",
+    "line": 1125,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "urn:ietf:params:xml:ns:contact-1.0",
+      "urn:ietf:params:xml:ns:epp-1.0"
+    ],
+    "kind": "command",
+    "operation": "delete",
+    "object": "delete"
+  },
+  {
+    "file": "справочники/rfc/rfc5733-021.xml",
+    "source": "справочники/rfc/rfc5733.txt",
+    "line": 1152,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "urn:ietf:params:xml:ns:epp-1.0"
+    ],
+    "kind": "response"
+  },
+  {
+    "file": "справочники/rfc/rfc5733-022.xml",
+    "source": "справочники/rfc/rfc5733.txt",
+    "line": 1206,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "urn:ietf:params:xml:ns:contact-1.0",
+      "urn:ietf:params:xml:ns:epp-1.0"
+    ],
+    "kind": "command",
+    "operation": "transfer",
+    "object": "transfer"
+  },
+  {
+    "file": "справочники/rfc/rfc5733-023.xml",
+    "source": "справочники/rfc/rfc5733.txt",
+    "line": 1230,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "urn:ietf:params:xml:ns:contact-1.0",
+      "urn:ietf:params:xml:ns:epp-1.0"
+    ],
+    "kind": "response"
+  },
+  {
+    "file": "справочники/rfc/rfc5733-024.xml",
+    "source": "справочники/rfc/rfc5733.txt",
+    "line": 1377,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "urn:ietf:params:xml:ns:contact-1.0",
+      "urn:ietf:params:xml:ns:epp-1.0"
+    ],
+    "kind": "command",
+    "operation": "update",
+    "object": "update"
+  },
+  {
+    "file": "справочники/rfc/rfc5733-025.xml",
+    "source": "справочники/rfc/rfc5733.txt",
+    "line": 1420,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "urn:ietf:params:xml:ns:epp-1.0"
+    ],
+    "kind": "response"
+  },
+  {
+    "file": "справочники/rfc/rfc5733-026.xml",
+    "source": "справочники/rfc/rfc5733.txt",
+    "line": 1462,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "urn:ietf:params:xml:ns:contact-1.0",
+      "urn:ietf:params:xml:ns:epp-1.0"
+    ],
+    "kind": "response"
+  },
+  {
+    "file": "справочники/rfc/rfc5733-027.xml",
+    "source": "справочники/rfc/rfc5733.txt",
+    "line": 1523,
+    "well_formed": true,
+    "illustrative": false,
+    "root": "epp",
+    "namespaces": [
+      "urn:ietf:params:xml:ns:contact-1.0",
+      "urn:ietf:params:xml:ns:epp-1.0"
+    ],
+    "kind": "response"
+  },
+  {
+    "file": "справочники/rfc/rfc5733-028.txt",
+    "source": "справочники/rfc/rfc5733.txt",
+    "line": 1611,
+    "well_formed": false,
+    "illustrative": true,
+    "parse_error": "not well-formed (invalid token): line 158, column 28",
+    "kind": "fragment"
+  }
+]

@@ -20,6 +20,8 @@ public record DomainUpdate(
         String name,
         List<String> addNameservers,
         List<String> removeNameservers,
+        List<DomainHostAttribute> addHostAttributes,
+        List<DomainHostAttribute> removeHostAttributes,
         List<ContactReference> addContacts,
         List<ContactReference> removeContacts,
         List<String> addStatuses,
@@ -33,6 +35,12 @@ public record DomainUpdate(
         name = DomainNames.normalize(name, "domain name");
         addNameservers = hosts(addNameservers);
         removeNameservers = hosts(removeNameservers);
+        addHostAttributes = copy(addHostAttributes);
+        removeHostAttributes = copy(removeHostAttributes);
+        if ((!addNameservers.isEmpty() && !addHostAttributes.isEmpty())
+                || (!removeNameservers.isEmpty() && !removeHostAttributes.isEmpty()))
+            throw new IllegalArgumentException(
+                    "domain:ns uses hostObj or hostAttr within each change set");
         addContacts = copy(addContacts);
         removeContacts = copy(removeContacts);
         addStatuses = copy(addStatuses).stream().map(StatusCodes::domain).toList();
@@ -44,6 +52,8 @@ public record DomainUpdate(
         extensions = CommandValidation.extensions(extensions);
         if (addNameservers.isEmpty()
                 && removeNameservers.isEmpty()
+                && addHostAttributes.isEmpty()
+                && removeHostAttributes.isEmpty()
                 && addContacts.isEmpty()
                 && removeContacts.isEmpty()
                 && addStatuses.isEmpty()
@@ -70,6 +80,8 @@ public record DomainUpdate(
                 name,
                 addNameservers,
                 removeNameservers,
+                List.of(),
+                List.of(),
                 addContacts,
                 removeContacts,
                 addStatuses,
@@ -77,6 +89,34 @@ public record DomainUpdate(
                 registrant,
                 authInfo,
                 List.of());
+    }
+
+    public DomainUpdate(
+            ProfileId profileId,
+            String name,
+            List<String> addNameservers,
+            List<String> removeNameservers,
+            List<ContactReference> addContacts,
+            List<ContactReference> removeContacts,
+            List<String> addStatuses,
+            List<String> removeStatuses,
+            String registrant,
+            String authInfo,
+            List<CommandExtension> extensions) {
+        this(
+                profileId,
+                name,
+                addNameservers,
+                removeNameservers,
+                List.of(),
+                List.of(),
+                addContacts,
+                removeContacts,
+                addStatuses,
+                removeStatuses,
+                registrant,
+                authInfo,
+                extensions);
     }
 
     private static List<String> hosts(List<String> values) {
@@ -95,6 +135,8 @@ public record DomainUpdate(
         private String name, registrant, authInfo;
         private final List<String> addNameservers = new ArrayList<>(),
                 removeNameservers = new ArrayList<>();
+        private final List<DomainHostAttribute> addHostAttributes = new ArrayList<>(),
+                removeHostAttributes = new ArrayList<>();
         private final List<ContactReference> addContacts = new ArrayList<>(),
                 removeContacts = new ArrayList<>();
         private final List<String> addStatuses = new ArrayList<>(),
@@ -117,6 +159,16 @@ public record DomainUpdate(
 
         public Builder removeNameserver(String value) {
             removeNameservers.add(required(value, "nameserver"));
+            return this;
+        }
+
+        public Builder addHostAttribute(DomainHostAttribute value) {
+            addHostAttributes.add(java.util.Objects.requireNonNull(value, "hostAttribute"));
+            return this;
+        }
+
+        public Builder removeHostAttribute(DomainHostAttribute value) {
+            removeHostAttributes.add(java.util.Objects.requireNonNull(value, "hostAttribute"));
             return this;
         }
 
@@ -161,6 +213,8 @@ public record DomainUpdate(
                     name,
                     addNameservers,
                     removeNameservers,
+                    addHostAttributes,
+                    removeHostAttributes,
                     addContacts,
                     removeContacts,
                     addStatuses,

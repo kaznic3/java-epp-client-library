@@ -45,6 +45,7 @@ final class ContactMutationForm extends VerticalLayout {
 
     private String operation = "";
     private boolean configuring;
+    private Map<String, String> defaults = Map.of();
 
     ContactMutationForm(Runnable changed) {
         this.changed = changed;
@@ -137,7 +138,40 @@ final class ContactMutationForm extends VerticalLayout {
         residenceType.setValue("IIN");
         transliteration.setValue("AUTO");
         preserveLocal.setValue(false);
+        if (create) {
+            name.setValue(defaultValue("name"));
+            organization.setValue(defaultValue("organization"));
+            street.setValue(defaultValue("street1"));
+            street2.setValue(defaultValue("street2"));
+            street3.setValue(defaultValue("street3"));
+            city.setValue(defaultValue("city"));
+            province.setValue(defaultValue("province"));
+            postalCode.setValue(defaultValue("postalCode"));
+            country.setValue(defaultValue("country", "KZ"));
+            voice.setValue(defaultValue("voice"));
+            fax.setValue(defaultValue("fax"));
+            email.setValue(defaultValue("email"));
+            authInfo.setValue(defaultValue("authInfo"));
+            residenceCountry.setValue(defaultValue("residence.country", "KZ"));
+            residenceType.setValue(
+                    defaultValue(
+                            "residence.externalIdType", organization.isEmpty() ? "IIN" : "BIN"));
+            residenceValue.setValue(defaultValue("residence.externalIdValue"));
+        }
         configuring = false;
+    }
+
+    void setDefaults(Map<String, String> values) {
+        defaults = Map.copyOf(values);
+    }
+
+    private String defaultValue(String key) {
+        return defaults.getOrDefault("demo.contact." + key, "");
+    }
+
+    private String defaultValue(String key, String fallback) {
+        String value = defaultValue(key);
+        return value.isBlank() ? fallback : value;
     }
 
     boolean ready() {

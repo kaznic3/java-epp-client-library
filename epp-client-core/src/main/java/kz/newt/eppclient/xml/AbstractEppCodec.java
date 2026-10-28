@@ -26,6 +26,7 @@ import kz.newt.eppclient.command.Disclose;
 import kz.newt.eppclient.command.DomainCheck;
 import kz.newt.eppclient.command.DomainCreate;
 import kz.newt.eppclient.command.DomainDelete;
+import kz.newt.eppclient.command.DomainHostAttribute;
 import kz.newt.eppclient.command.DomainInfo;
 import kz.newt.eppclient.command.DomainRenew;
 import kz.newt.eppclient.command.DomainTransfer;
@@ -138,7 +139,7 @@ public abstract class AbstractEppCodec implements EppCodec {
             var request = new DomainWire.CreateRequest();
             request.name = create.name();
             request.period = period(create.years(), create.periodUnit());
-            request.ns = nameservers(create.nameservers());
+            request.ns = nameservers(create.nameservers(), create.hostAttributes());
             request.registrant = blankToNull(create.registrant());
             for (var reference : create.contacts()) request.contacts.add(contact(reference));
             request.auth = new DomainWire.AuthInfo(create.authInfo());
@@ -163,6 +164,8 @@ public abstract class AbstractEppCodec implements EppCodec {
             request.period = period(transfer.years(), "y");
             if (!transfer.authInfo().isBlank())
                 request.auth = new DomainWire.AuthInfo(transfer.authInfo());
+            if (request.auth != null && !transfer.authInfoRoid().isBlank())
+                request.auth.pw.roid = transfer.authInfoRoid();
             target.transfer = transferContainer(request, transfer.action());
         } else if (command instanceof HostCheck check) {
             var request = new HostWire.CheckRequest();
@@ -551,7 +554,27 @@ public abstract class AbstractEppCodec implements EppCodec {
                                 .map(status -> text(status.code))
                                 .filter(code -> !code.isEmpty())
                                 .toList(),
-                domainInfoExtensions(extensions));
+                domainInfoExtensions(extensions),
+                info.ns == null
+                        ? List.of()
+                        : info.ns.hostAttributes.stream()
+                                .map(
+                                        attribute ->
+                                                new DomainInfoResult.NameServerAttribute(
+                                                        text(attribute.hostName),
+                                                        attribute.addresses.stream()
+                                                                .map(
+                                                                        address ->
+                                                                                new DomainInfoResult
+                                                                                        .Address(
+                                                                                        text(
+                                                                                                address.value),
+                                                                                        address.ipVersion
+                                                                                                        == null
+                                                                                                ? "v4"
+                                                                                                : address.ipVersion))
+                                                                .toList()))
+                                .toList());
     }
 
     private static DomainInfoResult.SecDnsInfo secDnsInfo(SecDnsWire.InfoData data) {
@@ -565,17 +588,15 @@ public abstract class AbstractEppCodec implements EppCodec {
                                                 ds.keyTag,
                                                 ds.alg,
                                                 ds.digestType,
-                                                text(ds.digest).trim()))
+                                                text(ds.digest).trim(),
+                                                ds.keyData == null ? null : secDnsKey(ds.keyData)))
                         .toList(),
-                data.keyData.stream()
-                        .map(
-                                key ->
-                                        new DomainInfoResult.Key(
-                                                key.flags,
-                                                key.protocol,
-                                                key.alg,
-                                                text(key.pubKey).replaceAll("\\s", "")))
-                        .toList());
+                data.keyData.stream().map(AbstractEppCodec::secDnsKey).toList());
+    }
+
+    private static DomainInfoResult.Key secDnsKey(SecDnsWire.KeyData key) {
+        return new DomainInfoResult.Key(
+                key.flags, key.protocol, key.alg, text(key.pubKey).replaceAll("\\s", ""));
     }
 
     private EppWire.Response response(String xml, Map<String, String> aliases)
@@ -918,9 +939,25 @@ public abstract class AbstractEppCodec implements EppCodec {
     }
 
     private static DomainWire.Ns nameservers(List<String> names) {
-        if (names.isEmpty()) return null;
+        return nameservers(names, List.of());
+    }
+
+    private static DomainWire.Ns nameservers(
+            List<String> names, List<DomainHostAttribute> hostAttributes) {
+        if (names.isEmpty() && hostAttributes.isEmpty()) return null;
         var result = new DomainWire.Ns();
         result.hostObjects.addAll(names);
+        for (DomainHostAttribute attribute : hostAttributes) {
+            var wire = new DomainWire.HostAttribute();
+            wire.hostName = attribute.hostName();
+            for (HostAddress address : attribute.addresses()) {
+                var hostAddress = new DomainWire.HostAttributeAddress();
+                hostAddress.ipVersion = address.ipVersion();
+                hostAddress.value = address.address();
+                wire.addresses.add(hostAddress);
+            }
+            result.hostAttributes.add(wire);
+        }
         return result;
     }
 
@@ -936,10 +973,14 @@ public abstract class AbstractEppCodec implements EppCodec {
         request.name = update.name();
         request.add =
                 domainChangeSet(
-                        update.addNameservers(), update.addContacts(), update.addStatuses());
+                        update.addNameservers(),
+                        update.addHostAttributes(),
+                        update.addContacts(),
+                        update.addStatuses());
         request.rem =
                 domainChangeSet(
                         update.removeNameservers(),
+                        update.removeHostAttributes(),
                         update.removeContacts(),
                         update.removeStatuses());
         boolean restore = update.extensions().stream().anyMatch(RgpRestore.class::isInstance);
@@ -954,10 +995,14 @@ public abstract class AbstractEppCodec implements EppCodec {
     }
 
     private static DomainWire.ChangeSet domainChangeSet(
-            List<String> names, List<ContactReference> contacts, List<String> statuses) {
-        if (names.isEmpty() && contacts.isEmpty() && statuses.isEmpty()) return null;
+            List<String> names,
+            List<DomainHostAttribute> hostAttributes,
+            List<ContactReference> contacts,
+            List<String> statuses) {
+        if (names.isEmpty() && hostAttributes.isEmpty() && contacts.isEmpty() && statuses.isEmpty())
+            return null;
         var result = new DomainWire.ChangeSet();
-        result.ns = nameservers(names);
+        result.ns = nameservers(names, hostAttributes);
         for (var reference : contacts) result.contacts.add(contact(reference));
         for (String status : statuses) {
             var wire = new DomainWire.Status();

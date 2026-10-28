@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schema xmlns:srvloc="urn:kaznic:params:xml:ns:srvloc-1.0"
+  xmlns="http://www.w3.org/2001/XMLSchema"
+  targetNamespace="urn:kaznic:params:xml:ns:srvloc-1.0" elementFormDefault="qualified">
+
+  <annotation>
+    <documentation>
+Extensible Provisioning Protocol v1.0 domain name
+extension schema for Server Location modification.
+</documentation>
+  </annotation>
+
+  <!-- Child elements found in EPP commands. -->
+  <element name="create" type="srvloc:srvData"/>
+  <element name="update" type="srvloc:srvData"/>
+  <element name="infData" type="srvloc:srvData"/>
+
+  <complexType name="srvData">
+    <sequence>
+      <element name="street" type="srvloc:postalLineType"/>
+      <element name="city" type="srvloc:postalLineType"/>
+      <element name="sp" type="srvloc:postalLineType"/>
+    </sequence>
+  </complexType>
+
+  <!-- Restricted simpleType -->
+  <simpleType name="postalLineType">
+     <restriction base="normalizedString">
+       <minLength value="1"/>
+       <maxLength value="255"/>
+     </restriction>
+  </simpleType>
+
+<!--
+End of schema.
+-->
+</schema>

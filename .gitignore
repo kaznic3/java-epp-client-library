@@ -10,6 +10,8 @@
 !/epp-client-rdap/
 !/epp-client-console/
 !/epp-client-web/
+!/documented-xml/
+!/tools/
 
 /.github/*
 !/.github/workflows/

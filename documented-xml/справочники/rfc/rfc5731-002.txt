@@ -1,0 +1,12 @@
+<domain:ns>
+     <domain:hostAttr>
+       <domain:hostName>ns1.example.net</domain:hostName>
+       <domain:hostAddr
+        ip="v4">192.0.2.2</domain:hostAddr>
+       <domain:hostAddr
+        ip="v6">1080:0:0:0:8:800:200C:417A</domain:hostAddr>
+     </domain:hostAttr>
+     <domain:hostAttr>
+       <domain:hostName>ns2.example.net</domain:hostName>
+     </domain:hostAttr>
+   </domain:ns>

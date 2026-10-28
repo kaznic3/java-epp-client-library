@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schema targetNamespace="urn:kaznic:params:xml:ns:kz-law-ext-2.0"
+        xmlns:kz-law-ext="urn:kaznic:params:xml:ns:kz-law-ext-2.0"
+        xmlns="http://w3.org"
+        elementFormDefault="qualified">
+
+  <element name="create" type="kz-law-ext:createType"/>
+ 
+  <complexType name="createType">
+    <sequence>
+      <element name="registration-purpose" type="string" minOccurs="0"/>
+    </sequence>
+  </complexType>
+
+  <element name="update" type="kz-law-ext:updateType"/>
+
+  <complexType name="updateType">
+    <sequence>
+      <element name="registration-purpose" type="string" minOccurs="0"/>
+      <element name="digitalSignatures" type="kz-law-ext:digitalSignaturesUpdateType"/>
+    </sequence>
+  </complexType>
+
+  <complexType name="digitalSignaturesUpdateType">
+    <sequence>
+      <element name="digitalSignature" type="kz-law-ext:digitalSignatureUpdateType" maxOccurs="unbounded"/>
+    </sequence>
+  </complexType>
+
+  <complexType name="digitalSignatureUpdateType">
+    <sequence>
+      <element name="signatureValue" type="kz-law-ext:signatureValueType"/>
+    </sequence>
+    <attribute name="actionType" type="kz-law-ext:signatureActionTypeEnum" use="required"/>
+  </complexType>
+
+  <complexType name="signatureValueType">
+    <simpleContent>
+      <extension base="base64Binary">
+        <attribute name="docSpecAlg" type="kz-law-ext:docSpecAlgEnum" use="required"/>
+        <attribute name="signerRole" type="kz-law-ext:signerRoleEnum" use="required"/>
+      </extension>
+    </simpleContent>
+  </complexType>
+
+  <element name="infData" type="kz-law-ext:infDataType"/>
+
+  <complexType name="infDataType">
+    <sequence>
+      <element name="digitalSignatures" type="kz-law-ext:digitalSignaturesInfoType"/>
+    </sequence>
+  </complexType>
+
+  <complexType name="digitalSignaturesInfoType">
+    <sequence>
+      <element name="digitalSignature" type="kz-law-ext:digitalSignatureInfoType" maxOccurs="unbounded"/>
+    </sequence>
+  </complexType>
+
+  <complexType name="digitalSignatureInfoType">
+    <sequence>
+      <element name="signatureHash" type="kz-law-ext:signatureHashType"/>
+    </sequence>
+    <attribute name="actionType" type="kz-law-ext:signatureActionTypeEnum" use="required"/>
+  </complexType>
+
+  <complexType name="signatureHashType">
+    <simpleContent>
+      <extension base="kz-law-ext:sha256HexType">
+        <attribute name="docSpecAlg" type="kz-law-ext:docSpecAlgEnum" use="required"/>
+        <attribute name="signerRole" type="kz-law-ext:signerRoleEnum" use="required"/>
+      </extension>
+    </simpleContent>
+  </complexType>
+
+  <simpleType name="signatureActionTypeEnum">
+    <restriction base="string">
+      <enumeration value="REGISTRANT-IDENTITY-VERIFICATION"/>
+    </restriction>
+  </simpleType>
+
+  <simpleType name="docSpecAlgEnum">
+    <restriction base="string">
+      <enumeration value="DOC-SPEC-REGISTRANT-IDENTITY-CONFIRMATION-V1"/>
+    </restriction>
+  </simpleType>
+
+  <simpleType name="signerRoleEnum">
+    <restriction base="string">
+      <enumeration value="CURRENT_REGISTRANT"/>
+      <enumeration value="NEW_REGISTRANT"/>
+      <enumeration value="REGISTRAR"/>
+    </restriction>
+  </simpleType>
+
+  <simpleType name="sha256HexType">
+    <restriction base="string">
+      <pattern value="[0-9a-fA-F]{64}"/>
+    </restriction>
+  </simpleType>
+</schema>

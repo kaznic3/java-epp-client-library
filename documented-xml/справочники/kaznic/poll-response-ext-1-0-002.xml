@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<epp xmlns="urn:ietf:params:xml:ns:epp-1.0"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="urn:ietf:params:xml:ns:epp-1.0
+    epp-1.0.xsd">
+ <response>
+   <result code="1301">
+     <msg>Command completed successfully; ack to dequeue</msg>
+   </result>
+   <msgQ count="5" id="12345">
+     <qDate>2000-06-08T22:00:00.0Z</qDate>
+     <msg>Domain example.com was updated by registry</msg>
+   </msgQ>
+   <resData>
+     <domain:chgData
+      xmlns:domain="urn:ietf:params:xml:ns:domain-1.0"
+      xsi:schemaLocation="urn:ietf:params:xml:ns:domain-1.0 domain-1.0.xsd">
+       <domain:name>example.com</domain:name>
+       <domain:opDate>2000-06-13T22:00:00.0Z</domain:opDate>
+  <domain:op>
+         <domain:add>
+      <domain:status s="serverHold">Status description</domain:status>
+      <domain:status s="serverDeleteProhibited">Status description</domain:status>
+         </domain:add>
+         <domain:rem>
+           <domain:status s="serverUpdateProhibited"/>
+         </domain:rem>
+  </domain:op>
+     </domain:chgData>
+   </resData>
+   <trID>
+     <clTRID>ABC-12345</clTRID>
+     <svTRID>54321-XYZ</svTRID>
+   </trID>
+ </response>
+</epp>

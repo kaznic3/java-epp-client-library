@@ -25,6 +25,7 @@ public record DomainCreate(
         List<ContactReference> contacts,
         String authInfo,
         String periodUnit,
+        List<DomainHostAttribute> hostAttributes,
         List<CommandExtension> extensions)
         implements EppCommand<CreatedResult> {
     public DomainCreate {
@@ -41,6 +42,12 @@ public record DomainCreate(
                         .toList();
         if (nameservers.size() != nameservers.stream().distinct().count())
             throw new IllegalArgumentException("Duplicate nameserver");
+        hostAttributes = copy(hostAttributes);
+        if (!nameservers.isEmpty() && !hostAttributes.isEmpty())
+            throw new IllegalArgumentException("domain:ns uses hostObj or hostAttr, not both");
+        if (hostAttributes.stream().map(DomainHostAttribute::hostName).distinct().count()
+                != hostAttributes.size())
+            throw new IllegalArgumentException("Duplicate hostAttr nameserver");
         contacts = copy(contacts);
         registrant = optional(registrant);
         if (!registrant.isEmpty())
@@ -57,7 +64,40 @@ public record DomainCreate(
             String registrant,
             List<ContactReference> contacts,
             String authInfo) {
-        this(profileId, name, years, nameservers, registrant, contacts, authInfo, "y", List.of());
+        this(
+                profileId,
+                name,
+                years,
+                nameservers,
+                registrant,
+                contacts,
+                authInfo,
+                "y",
+                List.of(),
+                List.of());
+    }
+
+    public DomainCreate(
+            ProfileId profileId,
+            String name,
+            Integer years,
+            List<String> nameservers,
+            String registrant,
+            List<ContactReference> contacts,
+            String authInfo,
+            String periodUnit,
+            List<CommandExtension> extensions) {
+        this(
+                profileId,
+                name,
+                years,
+                nameservers,
+                registrant,
+                contacts,
+                authInfo,
+                periodUnit,
+                List.of(),
+                extensions);
     }
 
     @Override
@@ -71,6 +111,7 @@ public record DomainCreate(
         private String periodUnit = "y";
         private Integer years;
         private final List<String> nameservers = new ArrayList<>();
+        private final List<DomainHostAttribute> hostAttributes = new ArrayList<>();
         private final List<ContactReference> contacts = new ArrayList<>();
         private final List<CommandExtension> extensions = new ArrayList<>();
 
@@ -91,6 +132,17 @@ public record DomainCreate(
 
         public Builder nameserver(String value) {
             nameservers.add(required(value, "nameserver"));
+            return this;
+        }
+
+        public Builder hostAttribute(DomainHostAttribute value) {
+            hostAttributes.add(java.util.Objects.requireNonNull(value, "hostAttribute"));
+            return this;
+        }
+
+        public Builder months(int value) {
+            years = value;
+            periodUnit = "m";
             return this;
         }
 
@@ -124,6 +176,7 @@ public record DomainCreate(
                     contacts,
                     authInfo,
                     periodUnit,
+                    hostAttributes,
                     extensions);
         }
     }
