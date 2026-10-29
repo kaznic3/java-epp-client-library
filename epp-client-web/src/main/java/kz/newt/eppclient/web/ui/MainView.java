@@ -1,6 +1,7 @@
 package kz.newt.eppclient.web.ui;
 
 import com.vaadin.flow.component.UI;
+import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.html.H2;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.icon.VaadinIcon;
@@ -8,10 +9,9 @@ import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
-import java.nio.file.Path;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
-import kz.newt.eppclient.EppClientConfig;
+import java.util.function.Supplier;
 import kz.newt.eppclient.web.desktop.ApplicationShutdown;
 import kz.newt.eppclient.web.session.EppConnectionService;
 
@@ -42,7 +42,7 @@ public final class MainView extends VerticalLayout {
         setSizeFull();
         setPadding(false);
         setSpacing(false);
-        login = new LoginScreen(connections, this::connect, this::connectManual);
+        login = new LoginScreen(connections, this::connect);
         workbench = new Workbench(connections, this::refreshStatus, this::logout, this::exit);
         add(topBar(), login, workbench);
         setFlexGrow(1, login, workbench);
@@ -76,6 +76,14 @@ public final class MainView extends VerticalLayout {
         bar.setWidthFull();
         bar.setPadding(true);
         bar.setAlignItems(Alignment.CENTER);
+        bar.expand(titles);
+        bar.add(
+                new Button(
+                        "Настройки входа",
+                        VaadinIcon.COG.create(),
+                        event ->
+                                new LoginPreferencesDialog(connections, login::reloadPreferences)
+                                        .open()));
         return bar;
     }
 
@@ -98,16 +106,10 @@ public final class MainView extends VerticalLayout {
         workbench.setHost(state.connected() ? state.host() + " · в сети" : "нет сеанса");
     }
 
-    private void connect(Path file) {
+    private void connect(Supplier<CompletableFuture<EppConnectionService.Status>> attempt) {
         workbench.clear();
         login.connecting();
-        withUi(connections.connect(file), ignored -> refreshStatus());
-    }
-
-    private void connectManual(EppClientConfig config) {
-        workbench.clear();
-        login.connecting();
-        withUi(connections.connectManual(config), ignored -> refreshStatus());
+        withUi(attempt.get(), ignored -> refreshStatus());
     }
 
     private void logout() {

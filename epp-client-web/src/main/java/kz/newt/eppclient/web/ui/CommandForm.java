@@ -591,6 +591,13 @@ final class CommandForm extends VerticalLayout {
         return identifier.getValue();
     }
 
+    /**
+     * Fills the identifier field; the eager listener refreshes the request preview automatically.
+     */
+    void setIdentifier(String value) {
+        identifier.setValue(value == null ? "" : value);
+    }
+
     /** Which required input is empty, or an empty string when the command can be built. */
     String missingInput() {
         String command = command();

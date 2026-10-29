@@ -3,19 +3,12 @@ package kz.newt.eppclient.web.session;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
 import java.io.IOException;
-import java.io.StringReader;
 import java.net.URI;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
-import java.nio.file.LinkOption;
 import java.nio.file.Path;
-import java.nio.file.StandardOpenOption;
 import java.time.Duration;
 import java.time.LocalDate;
-import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Properties;
 import java.util.concurrent.CompletableFuture;
@@ -52,9 +45,6 @@ import org.springframework.stereotype.Service;
 /** Owns the one active, blocking EPP session on a dedicated worker thread. */
 @Service
 public final class EppConnectionService {
-    /** Holds the name of the account file used for login at startup. */
-    private static final String AUTO_LOGIN_MARKER = "autologin.txt";
-
     public enum Phase {
         DISCONNECTED,
         CONNECTING,
@@ -95,102 +85,62 @@ public final class EppConnectionService {
                     });
     private final EppSessionFactory factory = new EppSessionFactory();
     private final Path configDirectory = locateConfigDirectory();
+    private final LoginFiles loginFiles = new LoginFiles(configDirectory);
     private volatile Status status =
-            new Status(Phase.DISCONNECTED, "Выберите файл подключения", "", "", "");
+            new Status(Phase.DISCONNECTED, "Выберите аккаунт и профиль", "", "", "");
     private CompletableFuture<Status> startup = CompletableFuture.completedFuture(status);
     private volatile EppClient client;
-    private volatile Path activeConfig;
+    private volatile CheckedSupplier<ActiveFiles> activeConfig;
     private volatile Map<String, String> formDefaults = Map.of();
 
     private record LoginSettings(EppClientConfig client, Map<String, String> defaults) {}
 
-    /** Non-secret connection settings of an account file, used to prefill the manual form. */
-    public record ServerDefaults(
-            String host,
-            int port,
-            boolean tls,
-            boolean allowPlaintextForOte,
-            String login,
-            String profile) {}
+    /** Settings of the active login; the source file receives a changed password. */
+    private record ActiveFiles(Path source, EppClientConfig client) {}
 
-    /**
-     * Without -Depp.config the app logs in at startup only with the file marked for auto-login;
-     * otherwise the login screen offers the file list and manual entry.
-     */
+    /** A server address typed on the login screen for this login only; null keeps the profile. */
+    public record AddressOverride(String host, Integer port) {
+        public static final AddressOverride NONE = new AddressOverride(null, null);
+
+        EppClientConfig apply(EppClientConfig config) {
+            return apply(config, config.login(), config.password());
+        }
+
+        EppClientConfig apply(EppClientConfig config, String login, String password) {
+            boolean hostChanged = host != null && !host.isBlank();
+            return EppClientConfig.builder()
+                    .host(hostChanged ? host.trim() : config.host())
+                    .port(port == null ? config.port() : port)
+                    .tls(config.tls())
+                    .allowPlaintextForOte(config.allowPlaintextForOte())
+                    .connectTimeout(config.connectTimeout())
+                    .readTimeout(config.readTimeout())
+                    .credentials(login, password)
+                    .profile(config.profile())
+                    .tlsConfig(config.tlsConfig())
+                    .build();
+        }
+    }
+
     @PostConstruct
     void start() {
-        Path initial = explicitConfig();
-        if (initial == null || !Files.isRegularFile(initial)) initial = autoLoginFile();
-        if (initial != null) startup = connect(initial);
-    }
-
-    /** The account file marked for login at startup, or null. */
-    public Path autoLoginFile() {
-        Path marker = configDirectory.resolve(AUTO_LOGIN_MARKER);
         try {
-            if (!Files.isRegularFile(marker)) return null;
-            String name = Files.readString(marker, StandardCharsets.UTF_8).trim();
-            if (name.isEmpty() || !name.equals(Path.of(name).getFileName().toString())) return null;
-            Path file = configDirectory.resolve(name).toAbsolutePath().normalize();
-            return configFiles().contains(file) ? file : null;
+            Path explicit = explicitConfig();
+            if (explicit != null && Files.isRegularFile(explicit)) {
+                startup = connectFiles(() -> EppConfigFile.load(explicit), AddressOverride.NONE);
+                return;
+            }
+            LoginFiles.Selection automatic = loginFiles.automatic();
+            if (automatic != null)
+                startup = connectFiles(() -> loginFiles.load(automatic), AddressOverride.NONE);
         } catch (IOException | RuntimeException exception) {
-            return null;
+            status = new Status(Phase.ERROR, "Автовход: " + safeMessage(exception), "", "", "");
+            startup = CompletableFuture.completedFuture(status);
         }
     }
 
-    /** Marks the file for login at the next start; null removes the mark. */
-    public void setAutoLoginFile(Path file) throws IOException {
-        Path marker = configDirectory.resolve(AUTO_LOGIN_MARKER);
-        if (file == null) {
-            Files.deleteIfExists(marker);
-            return;
-        }
-        Path selected = file.toAbsolutePath().normalize();
-        if (!selected.getParent().equals(configDirectory.toAbsolutePath().normalize()))
-            throw new IllegalArgumentException(
-                    "Автовход возможен только для файла из private-input");
-        Files.createDirectories(configDirectory);
-        Files.writeString(marker, selected.getFileName().toString(), StandardCharsets.UTF_8);
-    }
-
-    /**
-     * Copies an account file chosen in the browser into private-input, so it stays available for
-     * later logins and password changes. An existing file with other contents is never replaced.
-     */
-    public Path importConfigFile(String fileName, byte[] content) throws IOException {
-        String name = fileName == null ? "" : Path.of(fileName.trim()).getFileName().toString();
-        if (!name.toLowerCase(Locale.ROOT).endsWith(".properties"))
-            throw new IllegalArgumentException("Нужен файл .properties");
-        Properties parsed = new Properties();
-        parsed.load(new StringReader(new String(content, StandardCharsets.UTF_8)));
-        if (parsed.getProperty("server.host", "").isBlank())
-            throw new IllegalArgumentException("В файле нет server.host");
-        Files.createDirectories(configDirectory);
-        Path target = configDirectory.resolve(name).toAbsolutePath().normalize();
-        if (Files.exists(target, LinkOption.NOFOLLOW_LINKS)) {
-            if (Arrays.equals(Files.readAllBytes(target), content)) return target;
-            throw new IllegalArgumentException(
-                    "В private-input уже есть другой файл " + name + ". Переименуйте файл.");
-        }
-        Files.write(target, content, StandardOpenOption.CREATE_NEW);
-        return target;
-    }
-
-    public ServerDefaults serverDefaults(Path file) {
-        Path selected = file.toAbsolutePath().normalize();
-        if (!configFiles().contains(selected)) return null;
-        try {
-            EppClientConfig loaded = EppConfigFile.load(selected).client();
-            return new ServerDefaults(
-                    loaded.host(),
-                    loaded.port(),
-                    loaded.tls(),
-                    loaded.allowPlaintextForOte(),
-                    loaded.login(),
-                    loaded.profile().toString());
-        } catch (IOException | RuntimeException exception) {
-            return null;
-        }
+    public LoginFiles loginFiles() {
+        return loginFiles;
     }
 
     public Status status() {
@@ -215,49 +165,52 @@ public final class EppConnectionService {
         return startup;
     }
 
-    /** Only named local account files are selectable; their contents are never sent to the UI. */
-    public List<Path> configFiles() {
-        List<Path> result = new ArrayList<>();
-        if (Files.isDirectory(configDirectory)) {
-            try (var files = Files.list(configDirectory)) {
-                files.filter(path -> path.getFileName().toString().endsWith(".properties"))
-                        .filter(path -> Files.isRegularFile(path, LinkOption.NOFOLLOW_LINKS))
-                        .map(path -> path.toAbsolutePath().normalize())
-                        .sorted()
-                        .forEach(result::add);
-            } catch (IOException exception) {
-                status = new Status(Phase.ERROR, "Не удалось прочитать private-input", "", "", "");
-            }
-        }
-        Path explicit = explicitConfig();
-        if (explicit != null && Files.isRegularFile(explicit) && !result.contains(explicit)) {
-            result.add(explicit);
-        }
-        return List.copyOf(result);
+    /** Logs in with an account file and a profile; TLS and demoinfo come with the selection. */
+    public CompletableFuture<Status> connect(
+            LoginFiles.Selection selection, AddressOverride address) {
+        return connectFiles(() -> loginFiles.load(selection), address);
     }
 
-    public CompletableFuture<Status> connect(Path file) {
-        Path selected = file.toAbsolutePath().normalize();
-        if (!configFiles().contains(selected))
-            return CompletableFuture.failedFuture(
-                    new IllegalArgumentException("Выберите файл аккаунта из списка"));
+    private CompletableFuture<Status> connectFiles(
+            CheckedSupplier<EppConfigFile> files, AddressOverride address) {
         return login(
                 () -> {
-                    EppConfigFile loaded = EppConfigFile.load(selected);
-                    return new LoginSettings(loaded.client(), demoDefaults(loaded.properties()));
+                    EppConfigFile loaded = files.get();
+                    return new LoginSettings(
+                            address.apply(loaded.client()), demoDefaults(loaded.properties()));
                 },
-                selected);
+                () -> {
+                    EppConfigFile loaded = files.get();
+                    return new ActiveFiles(loaded.source(), address.apply(loaded.client()));
+                });
     }
 
     /**
-     * Logs in with settings typed on the login screen. Nothing is written to disk, so the password
-     * change needs a login from an account file.
+     * Logs in with a login and password typed on the screen and the server of the chosen profile.
+     * Nothing is written to disk, so the password change needs a login from an account file.
      */
-    public CompletableFuture<Status> connectManual(EppClientConfig config) {
-        return login(() -> new LoginSettings(config, Map.of()), null);
+    public CompletableFuture<Status> connectTyped(
+            String login,
+            String password,
+            LoginFiles.Selection selection,
+            AddressOverride address) {
+        return login(
+                () -> {
+                    EppConfigFile loaded =
+                            EppConfigFile.load(
+                                    null,
+                                    selection.profile(),
+                                    selection.tls(),
+                                    selection.demoinfo());
+                    return new LoginSettings(
+                            address.apply(loaded.client(), login, password),
+                            demoDefaults(loaded.properties()));
+                },
+                null);
     }
 
-    private CompletableFuture<Status> login(CheckedSupplier<LoginSettings> settings, Path source) {
+    private CompletableFuture<Status> login(
+            CheckedSupplier<LoginSettings> settings, CheckedSupplier<ActiveFiles> source) {
         formDefaults = Map.of();
         activeConfig = null;
         status = new Status(Phase.CONNECTING, "Подключение к EPP…", "", "", "");
@@ -267,6 +220,9 @@ public final class EppConnectionService {
                     try {
                         LoginSettings selected = settings.get();
                         EppClientConfig config = selected.client();
+                        if (config.login().isBlank() || config.password().isEmpty())
+                            throw new IllegalArgumentException(
+                                    "Укажите логин и пароль в файле аккаунта");
                         EppClient opened = factory.open(config);
                         client = opened;
                         EppWireExchange<Void> login = opened.loginWithWire();
@@ -297,7 +253,7 @@ public final class EppConnectionService {
                 });
     }
 
-    /** Values explicitly marked as demo defaults in the active account file. */
+    /** Values explicitly marked as demo defaults in the demoinfo file of the active login. */
     public Map<String, String> formDefaults() {
         return status().connected() ? formDefaults : Map.of();
     }
@@ -326,11 +282,12 @@ public final class EppConnectionService {
         return submit(
                 () -> {
                     requireClient(expectedSession);
-                    Path source = activeConfig;
-                    if (source == null)
+                    CheckedSupplier<ActiveFiles> active = activeConfig;
+                    if (active == null)
                         throw new IllegalStateException(
                                 "Смена пароля доступна после входа из файла аккаунта");
-                    EppConfigFile loaded = EppConfigFile.load(source);
+                    ActiveFiles loaded = active.get();
+                    Path source = loaded.source();
                     EppClient.validateNewPassword(newPassword, loaded.client().password());
                     try {
                         client.logoutWithWire();
@@ -378,7 +335,7 @@ public final class EppConnectionService {
     }
 
     /** Logs in again with the unchanged password after the registry refused newPW. */
-    private String restoreSession(EppConfigFile loaded) {
+    private String restoreSession(ActiveFiles loaded) {
         try {
             EppClient opened = factory.open(loaded.client());
             client = opened;

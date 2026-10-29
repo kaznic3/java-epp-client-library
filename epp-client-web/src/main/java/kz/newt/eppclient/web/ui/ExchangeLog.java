@@ -1,43 +1,59 @@
 package kz.newt.eppclient.web.ui;
 
 import com.vaadin.flow.component.Component;
+import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.badge.Badge;
 import com.vaadin.flow.component.badge.BadgeVariant;
+import com.vaadin.flow.component.button.Button;
+import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.card.Card;
 import com.vaadin.flow.component.card.CardVariant;
 import com.vaadin.flow.component.details.Details;
-import com.vaadin.flow.component.html.H4;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.icon.VaadinIcon;
+import com.vaadin.flow.component.notification.Notification;
+import com.vaadin.flow.component.notification.Notification.Position;
+import com.vaadin.flow.component.orderedlayout.FlexComponent;
+import com.vaadin.flow.component.orderedlayout.FlexLayout;
+import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.textfield.TextArea;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayDeque;
 import java.util.Deque;
-import java.util.Iterator;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.function.Consumer;
 
 /**
- * Bounded history of requests and replies. Content lives in page memory and is cleared on logout.
+ * Bounded history of exchanges. One entry per exchange instead of request and reply bubbles: a
+ * header with state badge and time, collapsed request and response XML, copyable parameters.
+ * Content lives in page memory and is cleared on logout.
  */
 final class ExchangeLog extends VerticalLayout {
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm");
     private static final int MAX_MESSAGES = 80;
     private static final long MAX_HISTORY_CHARACTERS = 4L * 1024 * 1024;
 
-    private record Entry(Component component, int characters) {}
+    private record Stored(Card card, int characters) {}
+
+    /** A labeled value from an exchange that the user can put back into the form. */
+    record Parameter(String label, String value) {}
 
     private final Span empty = new Span();
-    private final Deque<Entry> entries = new ArrayDeque<>();
+    private final Deque<Stored> entries = new ArrayDeque<>();
+    private final Consumer<Parameter> onReuse;
     private Card pending;
-    private Span lastRequestMeta;
+    private Map<String, String> requestParameters;
+    private Badge sendingBadge;
+    private Component waitingNote;
     private Details openResponse;
-    private Card openResponseCard;
     private long historyCharacters;
-    private boolean dated;
     private boolean trimmed;
 
-    ExchangeLog() {
+    ExchangeLog(Consumer<Parameter> onReuse) {
+        this.onReuse = onReuse;
         setWidthFull();
         setPadding(true);
         getElement().setAttribute("role", "log");
@@ -48,105 +64,135 @@ final class ExchangeLog extends VerticalLayout {
         add(empty);
     }
 
-    /** Outgoing bubble with the exact request; the meta gets a second tick on reply. */
+    /** Opens one journal entry with the request XML; {@link #reply} completes it. */
     void request(String title, String xml, String detailsLabel) {
-        VerticalLayout bubble = bubble();
-        bubble.add(title(title));
-        if (xml != null && !xml.isBlank()) bubble.add(details(detailsLabel, xml));
-        lastRequestMeta = meta(now() + " ✓");
-        bubble.add(lastRequestMeta);
-        append(bubble, xml == null ? 0 : xml.length(), true);
+        dropPending();
+        requestParameters = null;
+        Card card = entry(title);
+        pending = card;
+        sendingBadge = new Badge("Отправляется…");
+        head(card).addComponentAsFirst(sendingBadge);
+        addRequest(card, xml, detailsLabel);
     }
 
+    /** Status note on the open entry, for example a multi-step document or RDAP wait. */
     void waiting(String text) {
-        dropPending();
-        VerticalLayout bubble = bubble();
-        bubble.add(new Badge("Ожидание"), new Span(text));
-        pending = append(bubble, text.length(), false);
+        if (pending == null) {
+            request("Обмен", "", "");
+        }
+        waitingNote = new Span(text);
+        waitingNote.getElement().setAttribute("data-waiting", "");
+        body(pending).add(waitingNote);
     }
 
     /**
-     * Incoming bubble. {@code code} is shown as a chip: 1xxx success, 2xxx failure; a blank code
-     * hides the chip. Returns the bubble so callers can attach extra content such as a download.
+     * Completes the open entry: success or failure badge by {@code code} (1xxx success, 2xxx
+     * failure), the summary above the request, then the response and the parameters of both.
+     * Returns the content so callers can attach extra blocks such as a download link at index 1.
      */
     VerticalLayout reply(String title, String code, String summary, String raw, String rawLabel) {
-        dropPending();
-        delivered();
-        VerticalLayout bubble = bubble();
-        if (code != null && !code.isBlank()) bubble.add(code(code));
-        bubble.add(title(title));
-        if (summary != null && !summary.isBlank()) bubble.add(text(summary));
-        if (raw != null && !raw.isBlank()) bubble.add(latestResponse(rawLabel, raw));
-        bubble.add(meta(now()));
-        Card card =
-                append(
-                        bubble,
-                        (summary == null ? 0 : summary.length()) + (raw == null ? 0 : raw.length()),
-                        false);
-        if (raw != null && !raw.isBlank()) openResponseCard = card;
-        return bubble;
+        return reply(title, code, summary, "", "", raw, rawLabel);
+    }
+
+    /**
+     * Same as above for exchanges whose request is known only afterwards, such as the requests of a
+     * multi-step document or an RDAP URL; it is shown unless the entry already has one.
+     */
+    VerticalLayout reply(
+            String title,
+            String code,
+            String summary,
+            String request,
+            String requestLabel,
+            String raw,
+            String rawLabel) {
+        Card card = complete(title, state(code));
+        if (requestParameters == null) addRequest(card, request, requestLabel);
+        finish(card, summary, raw, rawLabel);
+        return body(card);
     }
 
     void failure(String message, String raw) {
-        dropPending();
-        VerticalLayout bubble = bubble();
-        Badge status = new Badge("Ошибка", VaadinIcon.CLOSE.create());
-        status.addThemeVariants(BadgeVariant.ERROR);
-        bubble.add(status, title("Запрос не выполнен"), text(message));
-        if (raw != null && !raw.isBlank()) bubble.add(latestResponse("XML ответа", raw));
-        bubble.add(meta(now()));
-        Card card = append(bubble, message.length() + (raw == null ? 0 : raw.length()), false);
-        if (raw != null && !raw.isBlank()) openResponseCard = card;
+        Badge error = new Badge("Ошибка", VaadinIcon.CLOSE.create());
+        error.addThemeVariants(BadgeVariant.ERROR);
+        finish(complete(null, error), message, raw, "XML ответа");
     }
 
     void clear() {
         removeAll();
         pending = null;
-        lastRequestMeta = null;
+        requestParameters = null;
+        sendingBadge = null;
+        waitingNote = null;
         openResponse = null;
-        openResponseCard = null;
         entries.clear();
         historyCharacters = 0;
-        dated = false;
         trimmed = false;
         add(empty);
     }
 
-    private Card append(VerticalLayout bubble, int characters, boolean outgoing) {
-        if (empty.getParent().isPresent()) remove(empty);
-        if (!dated) {
-            Span chip = new Span("Сегодня");
-            add(chip);
-            setAlignSelf(Alignment.CENTER, chip);
-            dated = true;
-        }
+    // ---------- entry lifecycle ----------
 
+    private Card entry(String title) {
+        if (empty.getParent().isPresent()) remove(empty);
         Card card = new Card();
-        card.addThemeVariants(outgoing ? CardVariant.OUTLINED : CardVariant.ELEVATED);
+        card.addThemeVariants(CardVariant.OUTLINED);
         card.setWidthFull();
-        card.setMaxWidth("48rem");
-        card.add(bubble);
+
+        Span caption = new Span(title == null || title.isBlank() ? "Обмен" : title);
+        caption.getElement().setAttribute("data-title", "");
+        Span time = new Span(now());
+        HorizontalLayout head = new HorizontalLayout();
+        head.setAlignItems(FlexComponent.Alignment.CENTER);
+        head.setWidthFull();
+        head.add(caption, time);
+        head.expand(caption);
+
+        VerticalLayout body = new VerticalLayout();
+        body.setPadding(false);
+        body.setSpacing(true);
+        card.add(head, body);
+
         add(card);
-        setAlignSelf(outgoing ? Alignment.END : Alignment.START, card);
-        entries.addLast(new Entry(card, characters));
-        historyCharacters += characters;
-        trimHistory();
+        entries.addLast(new Stored(card, 0));
         card.getElement().executeJs("this.scrollIntoView({block: 'nearest'});");
         return card;
     }
 
-    /** Keep the current exchange in full while older, possibly very large XML is released. */
+    private void dropPending() {
+        if (pending == null) return;
+        Stored stored = stored(pending);
+        if (stored != null) {
+            historyCharacters -= stored.characters();
+            entries.remove(stored);
+        }
+        if (pending.getParent().orElse(null) == this) remove(pending);
+        pending = null;
+        requestParameters = null;
+        sendingBadge = null;
+        waitingNote = null;
+    }
+
+    /** An exchange is over: transient sending badge and waiting note must not linger. */
+    private void removeWaiting(Card card) {
+        if (sendingBadge != null && sendingBadge.getParent().orElse(null) == head(card)) {
+            head(card).remove(sendingBadge);
+        }
+        if (waitingNote != null && waitingNote.getParent().orElse(null) == body(card)) {
+            body(card).remove(waitingNote);
+        }
+        sendingBadge = null;
+        waitingNote = null;
+    }
+
+    /** Keep the latest exchanges in full while older, possibly very large XML is released. */
     private void trimHistory() {
         while (entries.size() > 3
                 && (entries.size() > MAX_MESSAGES || historyCharacters > MAX_HISTORY_CHARACTERS)) {
-            Entry oldest = entries.removeFirst();
+            Stored oldest = entries.removeFirst();
             historyCharacters -= oldest.characters();
-            if (oldest.component() == openResponseCard) {
-                openResponse = null;
-                openResponseCard = null;
-            }
-            if (oldest.component().getParent().orElse(null) == this) remove(oldest.component());
-            if (oldest.component() == pending) pending = null;
+            if (oldest.card().getParent().orElse(null) == this) remove(oldest.card());
+            if (oldest.card() == pending) pending = null;
             if (!trimmed) {
                 Span notice = new Span("Старые обмены скрыты для экономии памяти");
                 addComponentAtIndex(1, notice);
@@ -156,57 +202,135 @@ final class ExchangeLog extends VerticalLayout {
         }
     }
 
-    private void dropPending() {
-        if (pending != null) {
-            remove(pending);
-            for (Iterator<Entry> iterator = entries.iterator(); iterator.hasNext(); ) {
-                Entry entry = iterator.next();
-                if (entry.component() == pending) {
-                    historyCharacters -= entry.characters();
-                    iterator.remove();
-                    break;
-                }
-            }
-            pending = null;
+    private Stored stored(Card card) {
+        for (Stored stored : entries) if (stored.card() == card) return stored;
+        return null;
+    }
+
+    // ---------- content blocks ----------
+
+    private static HorizontalLayout head(Card card) {
+        return (HorizontalLayout) card.getChildren().findFirst().orElseThrow();
+    }
+
+    private static VerticalLayout body(Card card) {
+        return (VerticalLayout) card.getChildren().skip(1).findFirst().orElseThrow();
+    }
+
+    /** The caption is marked with a data attribute; badges and the time span are ignored. */
+    private static void setEntryTitle(Card card, String title) {
+        head(card)
+                .getChildren()
+                .filter(Span.class::isInstance)
+                .map(Span.class::cast)
+                .filter(span -> span.getElement().hasAttribute("data-title"))
+                .findFirst()
+                .orElseThrow()
+                .setText(title);
+    }
+
+    /** Collapsed request block; its parameters are shown together with the response. */
+    private void addRequest(Card card, String xml, String label) {
+        if (xml == null || xml.isBlank()) return;
+        requestParameters = ExchangeParameters.from(xml);
+        body(card).add(details("Запрос", label, xml));
+        account(card, xml.length());
+    }
+
+    /** Takes the open entry, or a new one when nothing was requested, and sets its result badge. */
+    private Card complete(String title, Badge result) {
+        Card card = pending;
+        pending = null;
+        if (card == null) {
+            requestParameters = null;
+            card = entry(title);
+        } else if (title != null && !title.isBlank()) {
+            setEntryTitle(card, title);
         }
+        removeWaiting(card);
+        head(card).addComponentAsFirst(result);
+        return card;
     }
 
-    private void delivered() {
-        if (lastRequestMeta != null) {
-            lastRequestMeta.setText(lastRequestMeta.getText().replace(" ✓", " ✓✓"));
-            lastRequestMeta = null;
+    /**
+     * Summary first, so the outcome is visible without opening XML; then the response, which closes
+     * the previously opened one, and one row of request and response parameters.
+     */
+    private void finish(Card card, String summary, String raw, String rawLabel) {
+        VerticalLayout body = body(card);
+        if (summary != null && !summary.isBlank()) body.addComponentAsFirst(text(summary));
+        Map<String, String> found =
+                requestParameters == null ? new LinkedHashMap<>() : requestParameters;
+        if (raw != null && !raw.isBlank()) {
+            if (openResponse != null) openResponse.setOpened(false);
+            openResponse = details(rawLabel, rawLabel, raw);
+            body.add(openResponse);
+            ExchangeParameters.from(raw)
+                    .forEach(
+                            (name, value) -> {
+                                if (!found.containsValue(value)) found.putIfAbsent(name, value);
+                            });
         }
+        Component chips = chips(found);
+        if (chips != null) body.add(chips);
+        requestParameters = null;
+        account(card, (summary == null ? 0 : summary.length()) + (raw == null ? 0 : raw.length()));
     }
 
-    private static VerticalLayout bubble() {
-        VerticalLayout bubble = new VerticalLayout();
-        bubble.setWidthFull();
-        bubble.setPadding(false);
-        return bubble;
+    private void account(Card card, int added) {
+        Stored stored = stored(card);
+        if (stored == null) return;
+        entries.remove(stored);
+        entries.addLast(new Stored(card, stored.characters() + added));
+        historyCharacters += added;
+        trimHistory();
     }
 
-    private static H4 title(String value) {
-        return new H4(value);
+    /** Clickable parameter chips; each copies the value and offers it to the form. */
+    private Component chips(Map<String, String> found) {
+        if (found.isEmpty() || onReuse == null) return null;
+        FlexLayout chips = new FlexLayout();
+        chips.setWidthFull();
+        chips.setFlexWrap(FlexLayout.FlexWrap.WRAP);
+        chips.setAlignItems(FlexComponent.Alignment.CENTER);
+        chips.add(new Span("Параметры:"));
+        found.forEach(
+                (name, value) -> {
+                    Button chip =
+                            new Button(name + ": " + shorten(value), VaadinIcon.COPY.create());
+                    chip.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
+                    chip.getElement()
+                            .setAttribute("title", "Скопировать и подставить в форму: " + value);
+                    chip.getElement().setAttribute("aria-label", name + ": " + value);
+                    chip.addClickListener(
+                            event -> {
+                                copy(value);
+                                onReuse.accept(new Parameter(name, value));
+                                event.getSource().setIcon(VaadinIcon.CHECK.create());
+                            });
+                    chips.add(chip);
+                });
+        return chips;
     }
 
-    private static TextArea text(String value) {
-        TextArea text = new TextArea("Результат");
-        text.setWidthFull();
-        text.setMinHeight("5rem");
-        text.setMaxHeight("18rem");
-        text.setReadOnly(true);
-        text.setValue(value);
-        return text;
+    /** Writes to the clipboard on the client and confirms with a short notification. */
+    private void copy(String value) {
+        UI.getCurrent().getPage().executeJs("navigator.clipboard.writeText($0)", value);
+        Notification.show("Скопировано: " + shorten(value), 2000, Position.BOTTOM_END);
     }
 
-    /** EPP 1xxx codes and HTTP 2xx are successful; failures keep their code visible. */
-    private static Badge code(String value) {
+    private static String shorten(String value) {
+        return value.length() > 40 ? value.substring(0, 39) + "…" : value;
+    }
+
+    /** EPP 1xxx codes and HTTP 2xx are successful; 2xxx EPP codes and 4xx-5xx are failures. */
+    private static Badge state(String value) {
         boolean success =
                 value.matches("1\\d{3}")
                         || "greeting".equals(value)
                         || "doc".equals(value)
-                        || httpStatus(value, 200, 299);
-        boolean failure = value.matches("2\\d{3}") || httpStatus(value, 400, 599);
+                        || http(value, 200, 299);
+        boolean failure = value.matches("2\\d{3}") || http(value, 400, 599);
         Badge badge;
         if (success) {
             String label =
@@ -222,7 +346,7 @@ final class ExchangeLog extends VerticalLayout {
         return badge;
     }
 
-    private static boolean httpStatus(String value, int first, int last) {
+    private static boolean http(String value, int first, int last) {
         if (!value.startsWith("HTTP ")) return false;
         try {
             int status = Integer.parseInt(value.substring(5).trim());
@@ -232,31 +356,37 @@ final class ExchangeLog extends VerticalLayout {
         }
     }
 
-    /** Raw XML stays available on demand without taking over the journal. */
-    private Details latestResponse(String label, String content) {
-        if (openResponse != null) openResponse.setOpened(false);
-        openResponse = details(label, content);
-        openResponseCard = null;
-        openResponse.setOpened(false);
-        return openResponse;
-    }
-
-    private static Details details(String label, String content) {
-        TextArea raw = new TextArea();
-        raw.setWidthFull();
-        raw.setMinHeight("12rem");
-        raw.setMaxHeight("28rem");
-        raw.setReadOnly(true);
-        raw.setValue(content);
-        raw.getElement().setAttribute("aria-label", label);
-        raw.getElement().setAttribute("spellcheck", "false");
-        Details details = new Details(label, raw);
+    /** XML is formatted in a read-only editor only when opened; other content stays plain text. */
+    private static Details details(String summary, String label, String content) {
+        Details details = new Details(summary);
         details.setWidthFull();
+        // Closed history entries need neither a parsed document nor a running code editor.
+        details.addOpenedChangeListener(
+                event -> {
+                    if (!event.isOpened() || details.getContent().findAny().isPresent()) return;
+                    if (content.stripLeading().startsWith("<")) {
+                        XmlCodeEditor raw = new XmlCodeEditor(label);
+                        raw.setHeight("20rem");
+                        raw.setReadOnly(true);
+                        raw.setValue(XmlFormatting.forDisplay(content));
+                        details.add(raw);
+                    } else {
+                        TextArea raw = text(content);
+                        raw.setLabel(label);
+                        details.add(raw);
+                    }
+                });
         return details;
     }
 
-    private static Span meta(String value) {
-        return new Span(value);
+    private static TextArea text(String value) {
+        TextArea text = new TextArea("Результат");
+        text.setWidthFull();
+        text.setMinHeight("5rem");
+        text.setMaxHeight("18rem");
+        text.setReadOnly(true);
+        text.setValue(value);
+        return text;
     }
 
     private static String now() {

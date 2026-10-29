@@ -17,6 +17,7 @@
 !/.github/workflows/
 /config/*
 !/config/epp-client.example.properties
+!/config/split/
 
 /epp-client-core/*
 !/epp-client-core/pom.xml
@@ -47,6 +48,7 @@
 private-input/
 *.properties
 !/config/epp-client.example.properties
+!/config/split/**/*.example.properties
 !/epp-client-web/src/main/resources/application.properties
 !/epp-client-web/package/debug-launcher.properties
 .env
@@ -70,6 +72,7 @@ private-input/
 target/
 node_modules/
 /epp-client-web/src/main/frontend/generated/
+/epp-client-web/src/main/bundles/
 *.class
 *.jar
 *.exe

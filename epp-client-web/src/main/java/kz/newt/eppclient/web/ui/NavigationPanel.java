@@ -10,6 +10,9 @@ import java.util.function.Consumer;
 
 /** Object groups and session actions in the left panel. */
 final class NavigationPanel extends VerticalLayout {
+    static final java.util.Set<String> GROUPS =
+            java.util.Set.of("domain", "contact", "host", "poll", "account", "tools", "session");
+
     private final Map<String, NavItem> groups = new LinkedHashMap<>();
     private final Consumer<String> onGroup;
 

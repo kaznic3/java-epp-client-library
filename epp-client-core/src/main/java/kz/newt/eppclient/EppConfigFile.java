@@ -19,6 +19,8 @@ import kz.newt.eppclient.profile.ProfilePreference;
 /** Loads the existing local properties format without exposing credentials in diagnostics. */
 public final class EppConfigFile {
     private static final String PASSWORD_KEY = "credentials.password";
+    private static final List<String> TLS_SERVER_KEYS =
+            List.of("server.tls", "server.allowPlaintextForOte");
     private static final Pattern PASSWORD_LINE =
             Pattern.compile(
                     "([ \\t\\f]*credentials\\.password)([ \\t\\f]*[=:][ \\t\\f]*|[ \\t\\f]+|$)");
@@ -35,40 +37,101 @@ public final class EppConfigFile {
 
     public static EppConfigFile load(Path source) throws IOException {
         Path normalized = source.toAbsolutePath().normalize();
-        Properties properties = new Properties();
-        try (Reader reader = Files.newBufferedReader(normalized, StandardCharsets.UTF_8)) {
-            properties.load(reader);
+        Properties properties = read(normalized);
+        if (properties.containsKey("files.account")) {
+            return load(
+                    component(normalized, properties, "account"),
+                    component(normalized, properties, "profile"),
+                    optionalComponent(normalized, properties, "tls"),
+                    optionalComponent(normalized, properties, "demoinfo"));
         }
-        Path base = normalized.getParent();
+        return new EppConfigFile(
+                normalized, client(properties, normalized.getParent()), properties);
+    }
+
+    /**
+     * Combines separate files. Each file owns its keys, so a defaults file cannot replace account
+     * credentials. TLS and demoinfo are optional; store paths are relative to the TLS file. The
+     * account file is the source, so a password change rewrites only that file. Without an account
+     * the credentials stay empty and the profile is the source.
+     */
+    public static EppConfigFile load(Path account, Path profile, Path tls, Path demoinfo)
+            throws IOException {
+        Path profileFile = profile.toAbsolutePath().normalize();
+        Path accountFile = account == null ? profileFile : account.toAbsolutePath().normalize();
+        Properties combined = new Properties();
+        if (account != null) merge(combined, read(accountFile), "credentials.");
+        Properties server = read(profileFile);
+        for (String key : server.stringPropertyNames()) {
+            if ((key.startsWith("server.") && !TLS_SERVER_KEYS.contains(key))
+                    || key.startsWith("rdap.")) combined.setProperty(key, server.getProperty(key));
+        }
+        Path tlsBase = accountFile.getParent();
+        if (tls != null) {
+            Path tlsFile = tls.toAbsolutePath().normalize();
+            Properties security = read(tlsFile);
+            merge(combined, security, "tls.");
+            for (String key : TLS_SERVER_KEYS) {
+                if (security.containsKey(key)) combined.setProperty(key, security.getProperty(key));
+            }
+            tlsBase = tlsFile.getParent();
+        }
+        if (demoinfo != null) merge(combined, read(demoinfo.toAbsolutePath().normalize()), "demo.");
+        return new EppConfigFile(accountFile, client(combined, tlsBase), combined);
+    }
+
+    private static EppClientConfig client(Properties properties, Path tlsBase) {
         EppClientConfig.TlsConfig tls =
                 new EppClientConfig.TlsConfig(
-                        path(base, properties.getProperty("tls.keyStore")),
+                        path(tlsBase, properties.getProperty("tls.keyStore")),
                         properties.getProperty("tls.keyStorePassword", ""),
                         properties.getProperty("tls.keyStoreType", "PKCS12"),
-                        path(base, properties.getProperty("tls.trustStore")),
+                        path(tlsBase, properties.getProperty("tls.trustStore")),
                         properties.getProperty("tls.trustStorePassword", ""),
                         properties.getProperty("tls.trustStoreType", "PKCS12"),
                         bool(properties, "tls.verifyHostname", true));
-        EppClientConfig client =
-                EppClientConfig.builder()
-                        .host(required(properties, "server.host"))
-                        .port(integer(properties, "server.port", 700))
-                        .tls(bool(properties, "server.tls", true))
-                        .allowPlaintextForOte(
-                                bool(properties, "server.allowPlaintextForOte", false))
-                        .connectTimeout(
-                                Duration.ofMillis(
-                                        integer(properties, "server.connectTimeoutMillis", 10_000)))
-                        .readTimeout(
-                                Duration.ofMillis(
-                                        integer(properties, "server.readTimeoutMillis", 30_000)))
-                        .credentials(
-                                properties.getProperty("credentials.login", ""),
-                                properties.getProperty("credentials.password", ""))
-                        .profile(ProfilePreference.parse(properties.getProperty("server.profile")))
-                        .tlsConfig(tls)
-                        .build();
-        return new EppConfigFile(normalized, client, properties);
+        return EppClientConfig.builder()
+                .host(required(properties, "server.host"))
+                .port(integer(properties, "server.port", 700))
+                .tls(bool(properties, "server.tls", true))
+                .allowPlaintextForOte(bool(properties, "server.allowPlaintextForOte", false))
+                .connectTimeout(
+                        Duration.ofMillis(
+                                integer(properties, "server.connectTimeoutMillis", 10_000)))
+                .readTimeout(
+                        Duration.ofMillis(integer(properties, "server.readTimeoutMillis", 30_000)))
+                .credentials(
+                        properties.getProperty("credentials.login", ""),
+                        properties.getProperty("credentials.password", ""))
+                .profile(ProfilePreference.parse(properties.getProperty("server.profile")))
+                .tlsConfig(tls)
+                .build();
+    }
+
+    public static Properties read(Path file) throws IOException {
+        Properties properties = new Properties();
+        try (Reader reader = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {
+            properties.load(reader);
+        }
+        return properties;
+    }
+
+    public static Path component(Path manifest, Properties properties, String part) {
+        return path(
+                manifest.toAbsolutePath().normalize().getParent(),
+                required(properties, "files." + part));
+    }
+
+    private static Path optionalComponent(Path manifest, Properties properties, String part) {
+        return properties.getProperty("files." + part, "").isBlank()
+                ? null
+                : component(manifest, properties, part);
+    }
+
+    private static void merge(Properties target, Properties source, String prefix) {
+        for (String key : source.stringPropertyNames()) {
+            if (key.startsWith(prefix)) target.setProperty(key, source.getProperty(key));
+        }
     }
 
     public Path source() {
@@ -101,6 +164,9 @@ public final class EppConfigFile {
         if (newPassword == null || newPassword.isEmpty())
             throw new IllegalArgumentException("New password is required");
         Path normalized = source.toAbsolutePath().normalize();
+        Properties manifest = read(normalized);
+        if (manifest.containsKey("files.account"))
+            normalized = component(normalized, manifest, "account");
         String text = Files.readString(normalized, StandardCharsets.UTF_8);
         Properties expected = new Properties();
         expected.load(new StringReader(text));

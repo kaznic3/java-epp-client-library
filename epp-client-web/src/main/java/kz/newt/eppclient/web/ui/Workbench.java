@@ -26,8 +26,9 @@ import kz.newt.eppclient.web.session.ManualXmlInspector;
 import kz.newt.eppclient.web.session.ReplySummary;
 
 /**
- * The connected workspace: navigation, form and XML view. It turns form input into a previewed
- * request, sends it once, and routes the reply to the exchange log and the navigation marks.
+ * The connected workspace: navigation, the form with the manual XML under it, and the journal. It
+ * turns form input into a previewed request, sends it once, and routes the reply to the exchange
+ * log and the navigation marks.
  */
 final class Workbench extends SplitLayout {
     private final EppConnectionService connections;
@@ -59,15 +60,42 @@ final class Workbench extends SplitLayout {
                         this::requestPreview,
                         () -> connections.status().connected());
 
-        xml = new XmlView(this::sendXml);
+        xml = new XmlView(this::sendXml, this::reuseParameter);
         Scroller formScroller = new Scroller(form);
         formScroller.setSizeFull();
         formScroller.setMinHeight("0");
         formScroller.setScrollDirection(Scroller.ScrollDirection.VERTICAL);
-        SplitLayout content = new SplitLayout(formScroller, xml);
+
+        // Middle column: the form above the manual XML; the right column is the journal only.
+        SplitLayout formAndXml = new SplitLayout(formScroller, xml);
+        formAndXml.setOrientation(SplitLayout.Orientation.VERTICAL);
+        formAndXml.setSizeFull();
+        formAndXml.setMinHeight("0");
+        formAndXml.setSplitterPosition(55);
+        VerticalLayout middle = new VerticalLayout(formAndXml);
+        middle.setSizeFull();
+        middle.setMinHeight("0");
+        middle.setMinWidth("20rem");
+        middle.setPadding(false);
+        middle.setSpacing(false);
+        xml.onExpandedChange(
+                expanded -> {
+                    middle.removeAll();
+                    if (expanded) {
+                        formAndXml.addToPrimary(formScroller);
+                        formAndXml.addToSecondary(xml);
+                        middle.add(formAndXml);
+                    } else {
+                        // Without a splitter the form takes all space above the XML header.
+                        middle.add(formScroller, xml);
+                        middle.expand(formScroller);
+                    }
+                });
+
+        SplitLayout content = new SplitLayout(middle, xml.journal());
         content.setSizeFull();
         content.setMinHeight("0");
-        content.setSplitterPosition(40);
+        content.setSplitterPosition(50);
         addToPrimary(navigation);
         addToSecondary(content);
         setSplitterPosition(18);
@@ -78,6 +106,25 @@ final class Workbench extends SplitLayout {
         form.selectGroup(group);
         requestPreview();
         form.focusIdentifier();
+    }
+
+    /**
+     * Puts a journal parameter back into the current session: switches group and fills the input.
+     */
+    private void reuseParameter(ExchangeLog.Parameter parameter) {
+        String group = groupOf(parameter.label(), form.group());
+        if (!group.equals(form.group()) && NavigationPanel.GROUPS.contains(group))
+            selectGroup(group);
+        form.setIdentifier(parameter.value());
+    }
+
+    /** Infers the command group from a parameter name, e.g. {@code domain:name → domain}. */
+    private static String groupOf(String label, String current) {
+        if (label.startsWith("domain:")) return "domain";
+        if (label.startsWith("contact:")) return "contact";
+        if (label.startsWith("host:")) return "host";
+        if (label.startsWith("poll:") || "message id".equals(label)) return "poll";
+        return current;
     }
 
     void setHost(String text) {
@@ -462,6 +509,8 @@ final class Workbench extends SplitLayout {
                                                     + DetachedSignature.sha256Hex(bytes)
                                                     + "\n\n"
                                                     + result.document().text(),
+                                            requests,
+                                            "XML запросов",
                                             responses,
                                             "XML ответов");
                     String fileName =
@@ -502,6 +551,8 @@ final class Workbench extends SplitLayout {
                                     "GET " + result.response().uri(),
                                     "HTTP " + result.response().status(),
                                     String.join("\n", result.summary()),
+                                    "GET " + result.response().uri(),
+                                    "HTTPS-запрос",
                                     result.response().body(),
                                     "JSON-ответ");
                     if (revision == previewRevision && "tools:rdap".equals(form.command())) {
