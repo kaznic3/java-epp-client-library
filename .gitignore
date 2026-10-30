@@ -5,7 +5,7 @@
 !/README.md
 !/pom.xml
 !/.github/
-!/config/
+!/private-input/
 !/epp-client-core/
 !/epp-client-kaznic-2026/
 !/epp-client-rdap/
@@ -16,9 +16,6 @@
 
 /.github/*
 !/.github/workflows/
-/config/*
-!/config/epp-client.example.properties
-!/config/split/
 
 /epp-client-core/*
 !/epp-client-core/pom.xml
@@ -46,10 +43,9 @@
 !/epp-client-*/src/main/
 
 # Credentials, key material and generated identity documents.
-private-input/
+# The author keeps the test private-input in Git; the repositories only sync the author's PCs.
 *.properties
-!/config/epp-client.example.properties
-!/config/split/**/*.example.properties
+!/private-input/**
 !/epp-client-web/src/main/resources/application.properties
 !/epp-client-web/package/debug-launcher.properties
 .env
@@ -68,6 +64,7 @@ private-input/
 *.cms
 *.sig
 *-identity.txt
+!/private-input/**
 
 # Build artifacts and generated Vaadin files.
 target/
