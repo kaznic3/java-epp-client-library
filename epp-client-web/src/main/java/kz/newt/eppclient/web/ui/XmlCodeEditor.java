@@ -29,6 +29,11 @@ final class XmlCodeEditor extends AbstractSinglePropertyField<XmlCodeEditor, Str
         getElement().setProperty("maxLength", length);
     }
 
+    /** Name for screen readers when a heading next to the editor replaces its visible label. */
+    void setAccessibleName(String name) {
+        getElement().setProperty("accessibleName", name);
+    }
+
     void onFormat(Runnable action) {
         getElement().addEventListener("format-xml", event -> action.run());
     }

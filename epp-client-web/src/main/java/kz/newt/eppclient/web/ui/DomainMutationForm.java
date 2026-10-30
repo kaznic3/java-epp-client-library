@@ -1,9 +1,12 @@
 package kz.newt.eppclient.web.ui;
 
 import com.vaadin.flow.component.button.Button;
-import com.vaadin.flow.component.html.Span;
-import com.vaadin.flow.component.orderedlayout.VerticalLayout;
+import com.vaadin.flow.component.button.ButtonVariant;
+import com.vaadin.flow.component.formlayout.FormLayout;
+import com.vaadin.flow.component.html.H5;
+import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.select.Select;
+import com.vaadin.flow.component.slider.IntegerSlider;
 import com.vaadin.flow.component.textfield.PasswordField;
 import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
@@ -11,12 +14,16 @@ import com.vaadin.flow.data.value.ValueChangeMode;
 import java.util.HashMap;
 import java.util.Map;
 
-/** Fields specific to domain create, update and restore. */
-final class DomainMutationForm extends VerticalLayout {
+/** Fields specific to domain create, update and restore, grouped into titled sections. */
+final class DomainMutationForm extends FormLayout {
     private final Runnable changed;
-    private final Span hint = new Span();
+    private final FormHint hint = new FormHint();
+    private final H5 ownerSection = Ui.section("Регистрация");
+    private final H5 nameserverSection = Ui.section("Серверы имён");
+    private final H5 contactSection = Ui.section("Контакты");
+    private final H5 purposeSection = Ui.section("Назначение и адрес сервера");
     private final TextField registrant = new TextField("Registrant ID");
-    private final TextField years = new TextField("Период регистрации (лет)");
+    private final IntegerSlider years = new IntegerSlider("Период регистрации", 1, 10);
     private final TextField nameservers = new TextField("NS через запятую");
     private final Select<String> nameserverMode = new Select<>();
     private final TextArea hostAttributes = new TextArea("NS hostAttr (по одному в строке)");
@@ -24,7 +31,7 @@ final class DomainMutationForm extends VerticalLayout {
     private final TextField tech = new TextField("Tech ID (пусто = registrant)");
     private final TextField billing = new TextField("Billing ID (необязательно)");
     private final PasswordField authInfo = new PasswordField("authInfo домена");
-    private final Button generateAuthInfo = new Button("Сгенерировать authInfo");
+    private final Button generateAuthInfo = new Button(VaadinIcon.MAGIC.create());
     private final TextField addNameservers = new TextField("Добавить NS через запятую");
     private final TextField removeNameservers = new TextField("Снять NS через запятую");
     private final TextArea addHostAttributes =
@@ -55,17 +62,26 @@ final class DomainMutationForm extends VerticalLayout {
 
     DomainMutationForm(Runnable changed) {
         this.changed = changed;
-        setPadding(false);
-        setWidthFull();
+        Ui.responsive(this);
         for (TextField field : fields()) {
-            field.setWidthFull();
             field.setValueChangeMode(ValueChangeMode.EAGER);
             field.addValueChangeListener(event -> notifyChanged());
         }
-        authInfo.setWidthFull();
+        years.setMinMaxVisible(true);
+        // The label carries the value, so no bubble has to cover the label.
+        labelYears();
+        years.addValueChangeListener(
+                event -> {
+                    labelYears();
+                    notifyChanged();
+                });
         authInfo.setValueChangeMode(ValueChangeMode.EAGER);
         authInfo.addValueChangeListener(event -> notifyChanged());
+        generateAuthInfo.addThemeVariants(ButtonVariant.TERTIARY);
+        generateAuthInfo.setTooltipText("Сгенерировать authInfo");
+        generateAuthInfo.setAriaLabel("Сгенерировать authInfo");
         generateAuthInfo.addClickListener(event -> authInfo.setValue(AuthInfoGenerator.generate()));
+        authInfo.setSuffixComponent(generateAuthInfo);
         nameserverMode.setLabel("Способ задания NS");
         nameserverMode.setItems("hostObj", "hostAttr");
         nameserverMode.setItemLabelGenerator(
@@ -74,7 +90,6 @@ final class DomainMutationForm extends VerticalLayout {
                                 ? "Имя и IP-адреса (hostAttr)"
                                 : "Существующие хосты (hostObj)");
         nameserverMode.setValue("hostObj");
-        nameserverMode.setWidthFull();
         nameserverMode.addValueChangeListener(
                 event -> {
                     updateNameserverVisibility();
@@ -85,7 +100,6 @@ final class DomainMutationForm extends VerticalLayout {
         restoreAction.setItemLabelGenerator(
                 value -> "report".equals(value) ? "Отчёт после запроса" : "Запрос восстановления");
         restoreAction.setValue("request");
-        restoreAction.setWidthFull();
         restoreAction.addValueChangeListener(
                 event -> {
                     updateRestoreVisibility();
@@ -94,13 +108,11 @@ final class DomainMutationForm extends VerticalLayout {
         restoreDeletedAt.setPlaceholder("2026-10-23T09:00:00Z");
         restoreRestoredAt.setPlaceholder("2026-10-23T10:00:00Z");
         for (TextArea field : reportAreas()) {
-            field.setWidthFull();
             field.setValueChangeMode(ValueChangeMode.EAGER);
             field.addValueChangeListener(event -> notifyChanged());
         }
         for (TextArea field :
                 new TextArea[] {hostAttributes, addHostAttributes, removeHostAttributes}) {
-            field.setWidthFull();
             field.setValueChangeMode(ValueChangeMode.EAGER);
             field.setPlaceholder("ns1.example.kz;v4=192.0.2.1;v6=2001:db8::1");
             field.addValueChangeListener(event -> notifyChanged());
@@ -108,38 +120,27 @@ final class DomainMutationForm extends VerticalLayout {
         nameservers.setPlaceholder("ns1.example.kz, ns2.example.kz");
         addContacts.setPlaceholder("admin=CONTACT1, tech=CONTACT2");
         removeContacts.setPlaceholder("billing=CONTACT3");
-        add(
-                hint,
-                registrant,
-                years,
-                nameserverMode,
-                nameservers,
-                hostAttributes,
-                admin,
-                tech,
-                billing,
-                authInfo,
-                generateAuthInfo,
-                addNameservers,
-                removeNameservers,
-                addHostAttributes,
-                removeHostAttributes,
-                addContacts,
-                removeContacts,
-                purpose,
-                srvStreet,
-                srvCity,
-                srvProvince,
-                dnssec,
-                restoreAction,
-                restorePreData,
-                restorePostData,
-                restoreDeletedAt,
-                restoreRestoredAt,
-                restoreReason,
-                restoreStatement1,
-                restoreStatement2,
-                restoreOther);
+        add(hint, 2);
+        add(ownerSection, 2);
+        add(registrant, years, authInfo);
+        add(nameserverSection, 2);
+        add(nameserverMode, nameservers);
+        add(hostAttributes, 2);
+        add(addNameservers, removeNameservers, addHostAttributes, removeHostAttributes);
+        add(contactSection, 2);
+        add(admin, tech, billing, addContacts, removeContacts);
+        add(purposeSection, 2);
+        add(purpose, 2);
+        add(srvStreet, srvCity, srvProvince);
+        add(dnssec, 2);
+        add(restoreAction);
+        add(restorePreData, 2);
+        add(restorePostData, 2);
+        add(restoreDeletedAt, restoreRestoredAt);
+        add(restoreReason, 2);
+        add(restoreStatement1, 2);
+        add(restoreStatement2, 2);
+        add(restoreOther, 2);
         configure("");
     }
 
@@ -151,6 +152,11 @@ final class DomainMutationForm extends VerticalLayout {
         boolean update = "domain:update".equals(command);
         boolean restore = "domain:restore".equals(command);
         setVisible(create || update || restore);
+        ownerSection.setVisible(create || update);
+        ownerSection.setText(create ? "Регистрация" : "Владелец и authInfo");
+        nameserverSection.setVisible(create || update);
+        contactSection.setVisible(create || update);
+        purposeSection.setVisible(create || update);
         registrant.setVisible(create || update);
         registrant.setLabel(create ? "Registrant ID" : "Новый registrant ID (пусто = оставить)");
         years.setVisible(create);
@@ -162,7 +168,6 @@ final class DomainMutationForm extends VerticalLayout {
         billing.setVisible(create);
         authInfo.setVisible(create || update);
         authInfo.setLabel(create ? "authInfo домена" : "Новый authInfo (пусто = оставить)");
-        generateAuthInfo.setVisible(create || update);
         addNameservers.setVisible(update);
         removeNameservers.setVisible(update);
         addHostAttributes.setVisible(update);
@@ -178,7 +183,7 @@ final class DomainMutationForm extends VerticalLayout {
         if (create) {
             registrant.setValue(
                     defaultValue("registrant", defaults.getOrDefault("demo.contact.id", "")));
-            years.setValue(defaultValue("years", "1"));
+            years.setValue(defaultYears());
             nameservers.setValue(defaultValue("nameservers"));
             authInfo.setValue(defaultValue("authInfo"));
             purpose.setValue(defaultValue("purpose"));
@@ -233,6 +238,20 @@ final class DomainMutationForm extends VerticalLayout {
         return value.isBlank() ? fallback : value;
     }
 
+    private void labelYears() {
+        years.setLabel("Период регистрации: " + CommandCatalog.years(years.getValue()));
+    }
+
+    /** The demo period kept within the slider; a value it cannot show falls back to one year. */
+    private int defaultYears() {
+        try {
+            int value = Integer.parseInt(defaultValue("years", "1").trim());
+            return value >= years.getMin() && value <= years.getMax() ? value : 1;
+        } catch (NumberFormatException exception) {
+            return 1;
+        }
+    }
+
     boolean ready() {
         return switch (operation) {
             case "domain:create" -> !registrant.isEmpty() && !authInfo.isEmpty() && dnssec.ready();
@@ -266,7 +285,7 @@ final class DomainMutationForm extends VerticalLayout {
     Map<String, String> values() {
         Map<String, String> result = new HashMap<>();
         result.put("domainRegistrant", registrant.getValue());
-        result.put("domainYears", years.getValue());
+        result.put("domainYears", String.valueOf(years.getValue()));
         result.put("domainNameservers", nameservers.getValue());
         result.put("domainNameserverMode", nameserverMode.getValue());
         result.put("domainHostAttributes", hostAttributes.getValue());
@@ -308,6 +327,7 @@ final class DomainMutationForm extends VerticalLayout {
         addHostAttributes.clear();
         removeHostAttributes.clear();
         authInfo.clear();
+        years.setValue(1);
         nameserverMode.setValue("hostObj");
         restoreAction.setValue("request");
     }
@@ -340,7 +360,6 @@ final class DomainMutationForm extends VerticalLayout {
     private TextField[] fields() {
         return new TextField[] {
             registrant,
-            years,
             nameservers,
             admin,
             tech,

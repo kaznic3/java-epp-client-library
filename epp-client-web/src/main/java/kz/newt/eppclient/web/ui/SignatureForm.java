@@ -20,7 +20,7 @@ final class SignatureForm extends VerticalLayout {
     private final BooleanSupplier active;
     private final Select<DigitalSignature.SignerRole> signatureSigner = new Select<>();
     private final Upload signatureUpload = createSignatureUpload();
-    private final Span signatureInfo = new Span(SIGNATURE_PROMPT);
+    private final Span signatureInfo = Ui.secondary(new Span(SIGNATURE_PROMPT));
 
     private String signatureCms = "";
     private volatile long signatureUploadVersion;
@@ -34,6 +34,9 @@ final class SignatureForm extends VerticalLayout {
         setWidthFull();
         signatureSigner.setLabel("Кто подписал документ");
         signatureSigner.setItems(DigitalSignature.SignerRole.values());
+        signatureSigner.setItemLabelGenerator(CommandCatalog::describe);
+        signatureSigner.setRenderer(
+                Ui.twoLines(CommandCatalog::describe, DigitalSignature.SignerRole::wire));
         signatureSigner.setValue(DigitalSignature.SignerRole.CURRENT_REGISTRANT);
         signatureSigner.addValueChangeListener(event -> changed());
         signatureUpload.setMaxFiles(1);

@@ -1,32 +1,26 @@
 package kz.newt.eppclient.web.ui;
 
-import com.vaadin.flow.component.html.H3;
 import com.vaadin.flow.component.icon.VaadinIcon;
-import com.vaadin.flow.component.orderedlayout.Scroller;
-import com.vaadin.flow.component.orderedlayout.VerticalLayout;
+import com.vaadin.flow.component.sidenav.SideNav;
 import java.util.LinkedHashMap;
 import java.util.Map;
-import java.util.function.Consumer;
+import java.util.Set;
 
-/** Object groups and session actions in the left panel. */
-final class NavigationPanel extends VerticalLayout {
-    static final java.util.Set<String> GROUPS =
-            java.util.Set.of("domain", "contact", "host", "poll", "account", "tools", "session");
+/**
+ * Command groups as links of the side navigation. The address selects the group, e.g. {@code
+ * /contact}, so the browser's back and forward buttons move between groups.
+ */
+final class NavigationPanel extends SideNav {
+    static final Set<String> GROUPS =
+            Set.of("domain", "contact", "host", "poll", "account", "tools", "session");
+
+    static final String DEFAULT_GROUP = "domain";
 
     private final Map<String, NavItem> groups = new LinkedHashMap<>();
-    private final Consumer<String> onGroup;
 
-    NavigationPanel(Consumer<String> onGroup, Runnable onLogout, Runnable onExit) {
-        this.onGroup = onGroup;
-        setSizeFull();
-        setMinWidth("12rem");
-        add(new H3("Команды"));
-        VerticalLayout items = new VerticalLayout();
-        items.setPadding(false);
-        Scroller scroller = new Scroller(items);
-        scroller.setSizeFull();
-        add(scroller);
-        expand(scroller);
+    NavigationPanel() {
+        setLabel("Команды");
+        setWidthFull();
         group("contact", VaadinIcon.USER_CARD, "Контакты: check, info, create…");
         group("domain", VaadinIcon.GLOBE, "Домены: check, info, renew…");
         group("host", VaadinIcon.SERVER, "Хосты и glue-адреса");
@@ -34,20 +28,14 @@ final class NavigationPanel extends VerticalLayout {
         group("account", VaadinIcon.WALLET, "Баланс регистратора");
         group("tools", VaadinIcon.TOOLS, "translit, sign-doc, rdap");
         group("session", VaadinIcon.KEY, "hello, смена пароля");
-        groups.values().forEach(items::add);
-        add(
-                new NavItem(
-                        VaadinIcon.SIGN_OUT, "logout", "Выйти из EPP, сменить аккаунт", onLogout),
-                new NavItem(VaadinIcon.POWER_OFF, "exit", "Закрыть приложение", onExit));
+        // The start address shows the default group, so its link is current there as well.
+        groups.get(DEFAULT_GROUP).setPathAliases(Set.of(""));
     }
 
-    private void group(String key, VaadinIcon icon, String subtitle) {
-        NavItem item = new NavItem(icon, key, subtitle, () -> onGroup.accept(key));
+    private void group(String key, VaadinIcon icon, String description) {
+        NavItem item = new NavItem(key, icon, description);
         groups.put(key, item);
-    }
-
-    void select(String group) {
-        groups.forEach((key, item) -> item.setActive(key.equals(group)));
+        addItem(item);
     }
 
     /** Shows the last result of a group next to its name, like a chat's last message time. */

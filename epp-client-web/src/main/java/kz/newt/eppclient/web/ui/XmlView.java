@@ -3,6 +3,7 @@ package kz.newt.eppclient.web.ui;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
+import com.vaadin.flow.component.html.H4;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
@@ -18,12 +19,11 @@ import org.xml.sax.SAXParseException;
  * it feeds is placed separately, as the right column, through {@link #journal()}.
  */
 final class XmlView extends VerticalLayout {
-    private final Span subtitle = new Span();
-    private final XmlCodeEditor editor = new XmlCodeEditor("Текст запроса");
-    private final Span note = new Span();
+    private final XmlCodeEditor editor = new XmlCodeEditor("");
+    private final Span note = Ui.secondary(new Span());
     private final Button send = new Button("Отправить XML");
-    private final Button toggleXml = new Button("Скрыть XML");
-    private final Button formatXml = new Button("Форматировать");
+    private final Button toggleXml = new Button("Скрыть XML", VaadinIcon.ANGLE_DOWN.create());
+    private final Button formatXml = new Button("Форматировать", VaadinIcon.INDENT.create());
     private final ExchangeLog log;
     private final HorizontalLayout row = new HorizontalLayout(note, send);
     private final VerticalLayout xmlPanel = new VerticalLayout();
@@ -49,14 +49,15 @@ final class XmlView extends VerticalLayout {
         setPadding(false);
         setSpacing(false);
 
-        Span heading = new Span("XML-запрос");
-        toggleXml.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
+        toggleXml.addThemeVariants(ButtonVariant.TERTIARY);
         toggleXml.getElement().setAttribute("aria-expanded", "true");
         toggleXml.addClickListener(event -> setXmlExpanded(!xmlExpanded));
-        formatXml.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
+        formatXml.addThemeVariants(ButtonVariant.TERTIARY);
         formatXml.setTooltipText("Отступы в 4 пробела · Ctrl+Shift+F");
         formatXml.addClickListener(event -> formatRequest());
         editor.onFormat(this::formatRequest);
+        editor.setAccessibleName("Текст запроса");
+        H4 heading = new H4("XML-запрос");
         HorizontalLayout header = new HorizontalLayout(heading, formatXml, toggleXml);
         header.setWidthFull();
         header.setPadding(true);
@@ -68,7 +69,7 @@ final class XmlView extends VerticalLayout {
         editor.setMaxLength(EppClient.MAX_REQUEST_XML_BYTES);
         editor.addValueChangeListener(event -> refresh());
         note.getElement().setAttribute("aria-live", "polite");
-        send.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
+        send.addThemeVariants(ButtonVariant.PRIMARY);
         send.setIcon(VaadinIcon.PAPERPLANE.create());
         send.getElement().setAttribute("aria-label", "Отправить XML");
         send.addClickListener(event -> onSend.run());
@@ -78,18 +79,24 @@ final class XmlView extends VerticalLayout {
         xmlPanel.setWidthFull();
         xmlPanel.setMinHeight("8rem");
         xmlPanel.setPadding(true);
-        xmlPanel.add(subtitle, editor, row);
+        xmlPanel.getStyle().set("padding-top", "0");
+        xmlPanel.add(editor, row);
         xmlPanel.expand(editor);
         add(header, xmlPanel);
         expand(xmlPanel);
 
-        Scroller history = new Scroller(log);
+        Scroller history = Ui.scroller(log);
         history.setSizeFull();
         history.setMinHeight("0");
-        history.setScrollDirection(Scroller.ScrollDirection.VERTICAL);
-        HorizontalLayout historyHeader = new HorizontalLayout(new Span("Журнал обмена"));
+        Button clear = new Button("Очистить", VaadinIcon.TRASH.create(), event -> log.clear());
+        clear.addThemeVariants(ButtonVariant.TERTIARY);
+        clear.setTooltipText("Убрать записи журнала с этой страницы");
+        H4 historyTitle = new H4("Журнал обмена");
+        HorizontalLayout historyHeader = new HorizontalLayout(historyTitle, clear);
         historyHeader.setWidthFull();
         historyHeader.setPadding(true);
+        historyHeader.setAlignItems(Alignment.CENTER);
+        historyHeader.expand(historyTitle);
         journal.setSizeFull();
         journal.setMinHeight("0");
         journal.setMinWidth("20rem");
@@ -126,6 +133,7 @@ final class XmlView extends VerticalLayout {
             setMinHeight(null);
         }
         toggleXml.setText(expanded ? "Скрыть XML" : "Показать XML");
+        toggleXml.setIcon((expanded ? VaadinIcon.ANGLE_DOWN : VaadinIcon.ANGLE_UP).create());
         toggleXml.getElement().setAttribute("aria-expanded", String.valueOf(expanded));
         formatXml.setVisible(expanded && xmlCommand);
         onExpandedChange.accept(expanded);
@@ -133,10 +141,6 @@ final class XmlView extends VerticalLayout {
 
     ExchangeLog log() {
         return log;
-    }
-
-    void setHost(String text) {
-        subtitle.setText(text);
     }
 
     /** Programmatic content; the baseline tells form XML apart from a manual edit. */
@@ -176,6 +180,7 @@ final class XmlView extends VerticalLayout {
     void error(String message) {
         note.setText(message);
         note.getElement().setAttribute("role", "alert");
+        Ui.alert(note, true);
     }
 
     private void formatRequest() {
@@ -213,6 +218,7 @@ final class XmlView extends VerticalLayout {
         formatXml.setEnabled(!busy && !value.isBlank());
         formatXml.setVisible(xmlExpanded && xmlCommand);
         note.getElement().removeAttribute("role");
+        Ui.alert(note, false);
         if (!xmlCommand) {
             note.setText("Просмотр запроса. Отправка — кнопкой формы.");
         } else if (edited && !value.isBlank()) {

@@ -1,21 +1,102 @@
 package kz.newt.eppclient.web.ui;
 
 import java.util.List;
+import kz.newt.eppclient.command.DomainInfo;
 import kz.newt.eppclient.command.TransferAction;
+import kz.newt.eppclient.kaznic.v2026.DigitalSignature;
 
 /** Command choices, labels and send rules, independent of a Vaadin form instance. */
 final class CommandCatalog {
     private CommandCatalog() {}
 
+    /** Group name in the navigation and the title bar. */
     static String title(String group) {
         return switch (group) {
-            case "contact" -> "Контакт";
-            case "host" -> "Хост";
+            case "contact" -> "Контакты";
+            case "host" -> "Хосты";
             case "poll" -> "Очередь poll";
             case "account" -> "Аккаунт";
             case "tools" -> "Инструменты";
             case "session" -> "Сеанс";
-            default -> "Домен";
+            default -> "Домены";
+        };
+    }
+
+    /** What an operation tab does, shown as its tooltip. */
+    static String operationDescription(String operation) {
+        return switch (operation) {
+            case "check" -> "Проверить, свободны ли имена";
+            case "info" -> "Получить данные из реестра";
+            case "create" -> "Создать объект";
+            case "update" -> "Изменить данные объекта";
+            case "status" -> "Добавить или снять client-статусы";
+            case "renew" -> "Продлить регистрацию";
+            case "transfer" -> "Перенос между регистраторами";
+            case "restore" -> "Восстановить удалённый домен (RGP)";
+            case "delete" -> "Удалить объект";
+            case "req" -> "Прочитать первое сообщение очереди";
+            case "ack" -> "Подтвердить и убрать сообщение из очереди";
+            case "translit" -> "Транслитерация по таблицам KazNIC";
+            case "sign-doc" -> "Документ для подписи регистранта";
+            case "sign-send" -> "Отправить подпись подтверждения личности";
+            case "rdap" -> "Публичный RDAP-запрос";
+            case "hello" -> "Приветствие сервера";
+            case "passwd" -> "Сменить пароль EPP";
+            default -> "";
+        };
+    }
+
+    /** A period for a slider label: "1 год", "3 года", "5 лет". */
+    static String years(int count) {
+        int lastTwo = count % 100;
+        int last = count % 10;
+        String word =
+                lastTwo >= 11 && lastTwo <= 14
+                        ? "лет"
+                        : last == 1 ? "год" : last >= 2 && last <= 4 ? "года" : "лет";
+        return count + " " + word;
+    }
+
+    /** Commands that remove registry objects; their confirmation button is red. */
+    static boolean destructive(String command) {
+        return command.endsWith(":delete");
+    }
+
+    static String describe(TransferAction action) {
+        return switch (action) {
+            case QUERY -> "Состояние текущего переноса";
+            case REQUEST -> "Запросить перенос к себе, нужен authInfo";
+            case CANCEL -> "Отозвать свой запрос";
+            case APPROVE -> "Отдать объект запросившему регистратору";
+            case REJECT -> "Отклонить запрос другого регистратора";
+        };
+    }
+
+    static String describe(DomainInfo.Hosts hosts) {
+        return switch (hosts) {
+            case ALL -> "Делегированные и подчинённые хосты";
+            case DEL -> "Только делегированные (NS)";
+            case SUB -> "Только подчинённые хосты домена";
+            case NONE -> "Без сведений о хостах";
+        };
+    }
+
+    static String describeRdap(String type) {
+        return switch (type) {
+            case "domain" -> "Домен по имени";
+            case "nameserver" -> "Сервер имён по имени";
+            case "entity" -> "Контакт или регистратор по handle";
+            case "domains" -> "Поиск доменов, нужен base URL";
+            case "help" -> "Справка RDAP-сервера";
+            default -> "";
+        };
+    }
+
+    static String describe(DigitalSignature.SignerRole role) {
+        return switch (role) {
+            case CURRENT_REGISTRANT -> "Текущий регистрант";
+            case NEW_REGISTRANT -> "Новый регистрант";
+            case REGISTRAR -> "Регистратор";
         };
     }
 

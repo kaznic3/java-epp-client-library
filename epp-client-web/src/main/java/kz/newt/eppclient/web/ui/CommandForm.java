@@ -1,15 +1,19 @@
 package kz.newt.eppclient.web.ui;
 
-import com.vaadin.flow.component.HasSize;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.checkbox.CheckboxGroup;
-import com.vaadin.flow.component.html.H3;
+import com.vaadin.flow.component.formlayout.FormLayout;
 import com.vaadin.flow.component.html.Span;
-import com.vaadin.flow.component.orderedlayout.FlexLayout;
+import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
+import com.vaadin.flow.component.orderedlayout.Scroller;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.select.Select;
+import com.vaadin.flow.component.slider.IntegerSlider;
+import com.vaadin.flow.component.tabs.Tab;
+import com.vaadin.flow.component.tabs.Tabs;
+import com.vaadin.flow.component.tabs.TabsVariant;
 import com.vaadin.flow.component.textfield.PasswordField;
 import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
@@ -25,21 +29,21 @@ import kz.newt.eppclient.kaznic.v2026.AccountInfo;
 import kz.newt.eppclient.kaznic.v2026.Transliterator;
 
 /**
- * Middle panel: command pills of the selected group, the fields of the selected command and the OK
- * footer. It knows which inputs a command needs but never talks to the server.
+ * Upper panel: operation tabs of the selected group, the fields of the selected command and the OK
+ * footer, which stays visible while long forms scroll. It knows which inputs a command needs but
+ * never talks to the server.
  */
 final class CommandForm extends VerticalLayout {
     private final Runnable onChange;
 
-    private final H3 title = new H3("Домен");
-    private final Span subtitle = new Span("Форма");
-    private final FlexLayout pills = new FlexLayout();
-    private final Map<String, Button> pillButtons = new LinkedHashMap<>();
+    private final Tabs operations = new Tabs();
+    private final Map<String, Tab> operationTabs = new LinkedHashMap<>();
+    private final FormHint hint = new FormHint();
     private final TextField identifier = new TextField("Имя домена");
     private final TextField addStatus = new TextField("Добавить статусы (через запятую)");
     private final TextField removeStatus = new TextField("Снять статусы (через запятую)");
     private final TextField currentExpiration = new TextField("Текущий exDate (YYYY-MM-DD)");
-    private final TextField years = new TextField("Период в годах");
+    private final IntegerSlider years = new IntegerSlider("Период", 0, 10);
     private final Select<TransferAction> transferAction = new Select<>();
     private final Select<DomainInfo.Hosts> infoHosts = new Select<>();
     private final PasswordField authInfo = new PasswordField("authInfo домена");
@@ -56,10 +60,9 @@ final class CommandForm extends VerticalLayout {
     private final Select<String> rdapType = new Select<>();
     private final TextField rdapBaseUrl = new TextField("RDAP base URL (HTTPS; пусто = IANA)");
     private final SignatureForm signature;
-    private final Span hint = new Span();
-    private final Span note = new Span();
+    private final Span note = Ui.secondary(new Span());
     private final Button send = new Button("OK");
-    private final Button prepareAgain = new Button("Новый запрос");
+    private final Button prepareAgain = new Button("Новый запрос", VaadinIcon.REFRESH.create());
 
     private String group = "domain";
     private String operation = "check";
@@ -80,35 +83,50 @@ final class CommandForm extends VerticalLayout {
                 new SignatureForm(
                         this::changed,
                         () -> "tools:sign-send".equals(command()) && connected.getAsBoolean());
-        setWidthFull();
+        setSizeFull();
+        setMinHeight("0");
         setMinWidth("18rem");
-        VerticalLayout head = new VerticalLayout(title, subtitle, note);
-        head.setPadding(false);
-        head.setSpacing(false);
-        pills.setWidthFull();
-        pills.setFlexWrap(FlexLayout.FlexWrap.WRAP);
+        setPadding(false);
+        setSpacing(false);
+
+        operations.setWidthFull();
+        // Compact tabs, so all nine domain operations fit a half-width panel.
+        operations.addThemeVariants(TabsVariant.SMALL);
+        operations.addSelectedChangeListener(
+                event -> {
+                    // Rebuilding the tabs selects one too; only a click switches the command.
+                    if (event.isFromClient() && event.getSelectedTab() != null)
+                        selectOperation(event.getSelectedTab().getLabel());
+                });
 
         identifier.setPlaceholder("example.kz");
         identifier.setValueChangeMode(ValueChangeMode.EAGER);
+        identifier.setClearButtonVisible(true);
         identifier.addValueChangeListener(event -> changed());
         for (TextField field :
-                new TextField[] {
-                    addStatus, removeStatus, currentExpiration, years, transferAuthRoid
-                }) {
+                new TextField[] {addStatus, removeStatus, currentExpiration, transferAuthRoid}) {
             field.setValueChangeMode(ValueChangeMode.EAGER);
             field.addValueChangeListener(event -> changed());
         }
         addStatus.setPlaceholder("clientRenewProhibited");
         removeStatus.setPlaceholder("clientTransferProhibited");
         currentExpiration.setPlaceholder("2027-10-16");
+        years.setMinMaxVisible(true);
+        years.addValueChangeListener(
+                event -> {
+                    labelYears();
+                    changed();
+                });
         transferAction.setLabel("Действие трансфера");
         transferAction.setItems(TransferAction.values());
         transferAction.setItemLabelGenerator(TransferAction::wire);
+        transferAction.setRenderer(Ui.twoLines(TransferAction::wire, CommandCatalog::describe));
         transferAction.setValue(TransferAction.QUERY);
         transferAction.addValueChangeListener(event -> changed());
         infoHosts.setLabel("Данные хостов в domain:info");
         infoHosts.setItems(DomainInfo.Hosts.values());
         infoHosts.setItemLabelGenerator(DomainInfo.Hosts::wireValue);
+        infoHosts.setRenderer(Ui.twoLines(DomainInfo.Hosts::wireValue, CommandCatalog::describe));
         infoHosts.setValue(DomainInfo.Hosts.ALL);
         infoHosts.addValueChangeListener(event -> changed());
         accountItems.setLabel("Данные аккаунта (пусто = стандартный набор)");
@@ -123,51 +141,62 @@ final class CommandForm extends VerticalLayout {
             field.addValueChangeListener(event -> changed());
         }
         transliterationInput.setValueChangeMode(ValueChangeMode.EAGER);
+        transliterationInput.setMinHeight("6rem");
         transliterationInput.addValueChangeListener(event -> changed());
         transliterationResult.setReadOnly(true);
         rdapType.setLabel("Тип RDAP-запроса");
         rdapType.setItems("domain", "nameserver", "entity", "domains", "help");
+        rdapType.setRenderer(Ui.twoLines(type -> type, CommandCatalog::describeRdap));
+        rdapType.setItemLabelGenerator(type -> type);
         rdapType.setValue("domain");
         rdapType.addValueChangeListener(event -> changed());
         rdapBaseUrl.setValueChangeMode(ValueChangeMode.EAGER);
         rdapBaseUrl.setPlaceholder("https://rdap.example.kz/");
         rdapBaseUrl.addValueChangeListener(event -> changed());
+
+        // Pairs share a row when the panel is wide enough; long inputs take the whole row.
+        FormLayout fields = Ui.form();
+        fields.add(identifier, 2);
+        fields.add(
+                addStatus,
+                removeStatus,
+                currentExpiration,
+                years,
+                transferAction,
+                infoHosts,
+                authInfo,
+                transferAuthRoid);
+        fields.add(accountItems, 2);
+        fields.add(newPassword, confirmPassword);
+        fields.add(transliterationInput, 2);
+        fields.add(transliterationResult, 2);
+        fields.add(rdapType, rdapBaseUrl);
         VerticalLayout body =
                 new VerticalLayout(
-                        identifier,
-                        addStatus,
-                        removeStatus,
-                        currentExpiration,
-                        years,
-                        transferAction,
-                        infoHosts,
-                        authInfo,
-                        transferAuthRoid,
-                        accountItems,
-                        domainMutationForm,
-                        contactMutationForm,
-                        hostForm,
-                        newPassword,
-                        confirmPassword,
-                        transliterationInput,
-                        transliterationResult,
-                        rdapType,
-                        rdapBaseUrl,
-                        signature,
-                        hint);
-        body.setPadding(false);
-        body.getChildren()
-                .filter(HasSize.class::isInstance)
-                .forEach(component -> ((HasSize) component).setWidthFull());
+                        hint, fields, domainMutationForm, contactMutationForm, hostForm, signature);
+        body.setWidthFull();
+        Scroller scroller = Ui.scroller(body);
+        scroller.setWidthFull();
+        scroller.setMinHeight("0");
+
+        VerticalLayout head = new VerticalLayout(operations);
+        head.setWidthFull();
+        head.setPadding(true);
+        head.getStyle().set("padding-bottom", "0");
 
         note.getElement().setAttribute("aria-live", "polite");
-        send.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
+        send.addThemeVariants(ButtonVariant.PRIMARY);
         send.setEnabled(false);
         send.addClickListener(event -> onSend.run());
         prepareAgain.setTooltipText("Сформировать запрос заново с новым clTRID");
         prepareAgain.addClickListener(event -> onPrepareAgain.run());
-        HorizontalLayout footer = new HorizontalLayout(prepareAgain, send);
-        add(head, pills, body, footer);
+        HorizontalLayout footer = new HorizontalLayout(note, prepareAgain, send);
+        footer.setWidthFull();
+        footer.setPadding(true);
+        footer.setAlignItems(Alignment.CENTER);
+        footer.expand(note);
+        add(head, scroller, footer);
+        expand(scroller);
     }
 
     /** Field listeners stay quiet while the form itself rearranges fields. */
@@ -204,14 +233,13 @@ final class CommandForm extends VerticalLayout {
     void selectGroup(String selected) {
         changing = true;
         group = selected;
-        title.setText(CommandCatalog.title(selected));
         identifier.clear();
         if ("domain".equals(selected))
             identifier.setValue(defaults.getOrDefault("demo.domain.name", ""));
         else if ("contact".equals(selected))
             identifier.setValue(defaults.getOrDefault("demo.contact.id", ""));
         operation = CommandCatalog.firstOperation(selected);
-        renderPills();
+        renderOperations();
         identifier.setLabel(CommandCatalog.identifierLabel(group, operation));
         identifier.setPlaceholder(CommandCatalog.identifierPlaceholder(selected));
         identifier.setVisible(needsIdentifier());
@@ -222,34 +250,30 @@ final class CommandForm extends VerticalLayout {
     private void selectOperation(String selected) {
         if (selected.equals(operation)) return;
         operation = selected;
-        markPills();
+        markOperation();
         configureFields();
         identifier.setLabel(CommandCatalog.identifierLabel(group, selected));
         changed();
         focusIdentifierIfEmpty();
     }
 
-    /** Rebuilds the command pills for a new group; within a group only the marker moves. */
-    private void renderPills() {
-        pills.removeAll();
-        pillButtons.clear();
+    /** Rebuilds the operation tabs for a new group; within a group only the selection moves. */
+    private void renderOperations() {
+        operations.removeAll();
+        operationTabs.clear();
         for (String value : CommandCatalog.operationsFor(group)) {
-            Button pill = new Button(value, event -> selectOperation(value));
-            pillButtons.put(value, pill);
-            pills.add(pill);
+            Tab tab = new Tab(value);
+            tab.setTooltipText(CommandCatalog.operationDescription(value));
+            operationTabs.put(value, tab);
+            operations.add(tab);
         }
-        markPills();
+        markOperation();
     }
 
-    private void markPills() {
-        pillButtons.forEach(
-                (value, pill) -> {
-                    if (value.equals(operation)) pill.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
-                    else pill.removeThemeVariants(ButtonVariant.LUMO_PRIMARY);
-                    pill.getElement()
-                            .setAttribute("aria-pressed", String.valueOf(value.equals(operation)));
-                });
-        subtitle.setText("Форма · " + command());
+    private void markOperation() {
+        Tab selected = operationTabs.get(operation);
+        if (selected != null && operations.getSelectedTab() != selected)
+            operations.setSelectedTab(selected);
     }
 
     private void configureFields() {
@@ -274,7 +298,7 @@ final class CommandForm extends VerticalLayout {
                         : "clientDeleteProhibited");
         removeStatus.setPlaceholder("clientUpdateProhibited");
         currentExpiration.setVisible("domain:renew".equals(command));
-        years.setVisible("domain:renew".equals(command) || "domain:transfer".equals(command));
+        configureYears(command);
         // Every transfer form starts from the read-only query, never a leftover request.
         transferAction.setValue(TransferAction.QUERY);
         transferAction.setVisible(transferCommand);
@@ -302,11 +326,27 @@ final class CommandForm extends VerticalLayout {
                         "OK".equals(send.getText()) ? "Отправить форму" : send.getText());
         send.setVisible(!"tools:translit".equals(command));
         prepareAgain.setVisible(xmlCommand());
-        if ("domain:renew".equals(command)) years.setValue("1");
-        if ("domain:transfer".equals(command)) years.setValue("0");
         hint.setText(CommandCatalog.hintFor(command));
-        hint.setVisible(!hint.getText().isBlank());
         changing = wasChanging;
+    }
+
+    /** Renew adds at least one year; a transfer may keep the period (0). */
+    private void configureYears(String command) {
+        boolean renew = "domain:renew".equals(command);
+        years.setVisible(renew || "domain:transfer".equals(command));
+        years.setMin(renew ? 1 : 0);
+        years.setValue(renew ? 1 : 0);
+        labelYears();
+    }
+
+    /** The label carries the slider's value, so no bubble has to cover the label. */
+    private void labelYears() {
+        int value = years.getValue();
+        years.setLabel(
+                "domain:renew".equals(command())
+                        ? "Продлить на: " + CommandCatalog.years(value)
+                        : "Добавить при переносе: "
+                                + (value == 0 ? "не продлевать" : CommandCatalog.years(value)));
     }
 
     // ---------- inputs ----------
@@ -378,7 +418,7 @@ final class CommandForm extends VerticalLayout {
         fields.put("addStatus", addStatus.getValue());
         fields.put("removeStatus", removeStatus.getValue());
         fields.put("currentExpiration", currentExpiration.getValue());
-        fields.put("years", years.getValue());
+        fields.put("years", String.valueOf(years.getValue()));
         fields.put("transferAction", transferAction.getValue().name());
         fields.put("infoHosts", infoHosts.getValue().name());
         fields.put("authInfo", authInfo.getValue());
@@ -444,11 +484,13 @@ final class CommandForm extends VerticalLayout {
     void note(String text) {
         note.setText(text);
         note.getElement().removeAttribute("role");
+        Ui.alert(note, false);
     }
 
     void error(String text) {
         note.setText(text);
         note.getElement().setAttribute("role", "alert");
+        Ui.alert(note, true);
     }
 
     void setSendEnabled(boolean enabled) {
@@ -476,6 +518,7 @@ final class CommandForm extends VerticalLayout {
         contactMutationForm.clearValues();
         hostForm.clearValues();
         clearInputs();
+        configureYears(command());
         note("");
         send.setEnabled(false);
         changing = wasChanging;
@@ -485,7 +528,6 @@ final class CommandForm extends VerticalLayout {
         addStatus.clear();
         removeStatus.clear();
         currentExpiration.clear();
-        years.clear();
         authInfo.clear();
         transferAuthRoid.clear();
         accountItems.clear();

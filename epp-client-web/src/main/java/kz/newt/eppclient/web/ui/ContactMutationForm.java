@@ -1,20 +1,22 @@
 package kz.newt.eppclient.web.ui;
 
 import com.vaadin.flow.component.button.Button;
+import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.checkbox.Checkbox;
-import com.vaadin.flow.component.html.Span;
-import com.vaadin.flow.component.orderedlayout.VerticalLayout;
+import com.vaadin.flow.component.formlayout.FormLayout;
+import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.select.Select;
 import com.vaadin.flow.component.textfield.PasswordField;
 import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.data.value.ValueChangeMode;
 import java.util.HashMap;
 import java.util.Map;
+import kz.newt.eppclient.web.session.PhoneNumbers;
 
-/** Contact create/update fields, including KazNIC residence details. */
-final class ContactMutationForm extends VerticalLayout {
+/** Contact create/update fields in titled sections, including KazNIC residence details. */
+final class ContactMutationForm extends FormLayout {
     private final Runnable changed;
-    private final Span hint = new Span();
+    private final FormHint hint = new FormHint();
     private final TextField name = new TextField("Имя физического лица");
     private final TextField organization = new TextField("Организация");
     private final TextField street = new TextField("Улица, строка 1");
@@ -24,13 +26,13 @@ final class ContactMutationForm extends VerticalLayout {
     private final TextField province = new TextField("Область");
     private final TextField postalCode = new TextField("Почтовый индекс");
     private final TextField country = new TextField("Страна (ISO-2)");
-    private final TextField voice = new TextField("Телефон (+7.7011234567)");
+    private final TextField voice = new TextField("Телефон");
     private final TextField fax = new TextField("Факс");
     private final Checkbox clearFax = new Checkbox("Удалить факс");
     private final TextField email = new TextField("Email");
     private final PasswordField authInfo = new PasswordField("authInfo контакта");
     private final Checkbox clearAuthInfo = new Checkbox("Удалить authInfo (contact:null)");
-    private final Button generateAuthInfo = new Button("Сгенерировать authInfo");
+    private final Button generateAuthInfo = new Button(VaadinIcon.MAGIC.create());
     private final Select<String> transliteration = new Select<>();
     private final Checkbox preserveLocal = new Checkbox("Сохранить кириллицу в postalInfo loc");
     private final TextField residenceCountry = new TextField("Residence Details: страна");
@@ -44,17 +46,20 @@ final class ContactMutationForm extends VerticalLayout {
 
     ContactMutationForm(Runnable changed) {
         this.changed = changed;
-        setPadding(false);
-        setWidthFull();
+        Ui.responsive(this);
         for (TextField field : fields()) {
-            field.setWidthFull();
             field.setValueChangeMode(ValueChangeMode.EAGER);
             field.addValueChangeListener(event -> notifyChanged());
         }
-        authInfo.setWidthFull();
+        phone(voice, VaadinIcon.PHONE);
+        phone(fax, VaadinIcon.PHONE_LANDLINE);
         authInfo.setValueChangeMode(ValueChangeMode.EAGER);
         authInfo.addValueChangeListener(event -> notifyChanged());
+        generateAuthInfo.addThemeVariants(ButtonVariant.TERTIARY);
+        generateAuthInfo.setTooltipText("Сгенерировать authInfo");
+        generateAuthInfo.setAriaLabel("Сгенерировать authInfo");
         generateAuthInfo.addClickListener(event -> authInfo.setValue(AuthInfoGenerator.generate()));
+        authInfo.setSuffixComponent(generateAuthInfo);
         clearFax.addValueChangeListener(
                 event -> {
                     fax.setEnabled(!event.getValue());
@@ -77,35 +82,28 @@ final class ContactMutationForm extends VerticalLayout {
                             case "KK" -> "Казахская таблица";
                             default -> "Определить автоматически";
                         });
-        transliteration.setWidthFull();
         transliteration.addValueChangeListener(event -> notifyChanged());
         preserveLocal.addValueChangeListener(event -> notifyChanged());
         hideVoiceEmail.addValueChangeListener(event -> notifyChanged());
         residenceValue.setHelperText("Пусто = не передавать Residence Details");
-        add(
-                hint,
-                name,
-                organization,
-                street,
-                street2,
-                street3,
-                city,
-                province,
-                postalCode,
-                country,
-                voice,
-                fax,
-                clearFax,
-                email,
-                authInfo,
-                clearAuthInfo,
-                generateAuthInfo,
-                transliteration,
-                preserveLocal,
-                residenceCountry,
-                residenceType,
-                residenceValue,
-                hideVoiceEmail);
+        add(hint, 2);
+        add(Ui.section("Владелец"), 2);
+        add(name, organization);
+        add(Ui.section("Адрес"), 2);
+        add(street, 2);
+        add(street2, street3, city, province, postalCode, country);
+        add(Ui.section("Связь"), 2);
+        add(voice, fax, email);
+        add(clearFax, 2);
+        add(hideVoiceEmail, 2);
+        add(Ui.section("Доступ"), 2);
+        add(authInfo);
+        add(clearAuthInfo, 2);
+        add(Ui.section("Транслитерация"), 2);
+        add(transliteration);
+        add(preserveLocal, 2);
+        add(Ui.section("Residence Details"), 2);
+        add(residenceCountry, residenceType, residenceValue);
         configure("");
     }
 
@@ -143,8 +141,8 @@ final class ContactMutationForm extends VerticalLayout {
             province.setValue(defaultValue("province"));
             postalCode.setValue(defaultValue("postalCode"));
             country.setValue(defaultValue("country", "KZ"));
-            voice.setValue(defaultValue("voice"));
-            fax.setValue(defaultValue("fax"));
+            voice.setValue(PhoneNumbers.display(defaultValue("voice")));
+            fax.setValue(PhoneNumbers.display(defaultValue("fax")));
             email.setValue(defaultValue("email"));
             authInfo.setValue(defaultValue("authInfo"));
             residenceCountry.setValue(defaultValue("residence.country", "KZ"));
@@ -158,6 +156,37 @@ final class ContactMutationForm extends VerticalLayout {
 
     void setDefaults(Map<String, String> values) {
         defaults = Map.copyOf(values);
+    }
+
+    /**
+     * A phone field typed the way people write numbers: 8 701…, +7 701… or 7 701…. The helper shows
+     * the value that goes into the XML; leaving the field tidies it to +7 701 123 45 67.
+     */
+    private void phone(TextField field, VaadinIcon icon) {
+        field.setPrefixComponent(icon.create());
+        field.setPlaceholder(PhoneNumbers.EXAMPLE);
+        field.setAllowedCharPattern("[0-9+()\\-\\s.]");
+        field.setManualValidation(true);
+        field.addValueChangeListener(event -> describePhone(field));
+        field.addBlurListener(
+                event -> {
+                    String tidy = PhoneNumbers.display(field.getValue());
+                    if (!tidy.equals(field.getValue())) field.setValue(tidy);
+                });
+        describePhone(field);
+    }
+
+    private static void describePhone(TextField field) {
+        try {
+            String epp = PhoneNumbers.toEpp(field.getValue());
+            field.setInvalid(false);
+            field.setHelperText(
+                    epp.isEmpty() ? "Как удобно: 8 701…, +7 701… или 7 701…" : "В XML: " + epp);
+        } catch (IllegalArgumentException unreadable) {
+            String reason = unreadable.getMessage();
+            field.setErrorMessage(Character.toUpperCase(reason.charAt(0)) + reason.substring(1));
+            field.setInvalid(true);
+        }
     }
 
     private String defaultValue(String key) {

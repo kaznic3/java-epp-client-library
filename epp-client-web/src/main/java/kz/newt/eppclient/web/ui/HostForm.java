@@ -1,6 +1,6 @@
 package kz.newt.eppclient.web.ui;
 
-import com.vaadin.flow.component.orderedlayout.VerticalLayout;
+import com.vaadin.flow.component.formlayout.FormLayout;
 import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.data.value.ValueChangeMode;
 import java.util.HashMap;
@@ -8,7 +8,7 @@ import java.util.List;
 import java.util.Map;
 
 /** Host create addresses and host update changes; statuses stay in the shared status fields. */
-final class HostForm extends VerticalLayout {
+final class HostForm extends FormLayout {
     private final TextField ipv4 = new TextField("IPv4 при создании (через запятую)");
     private final TextField ipv6 = new TextField("IPv6 при создании (через запятую)");
     private final TextField addIpv4 = new TextField("Добавить IPv4 (через запятую)");
@@ -18,14 +18,15 @@ final class HostForm extends VerticalLayout {
     private final TextField newName = new TextField("Новое имя хоста");
 
     HostForm(Runnable changed) {
-        setPadding(false);
-        setWidthFull();
+        Ui.responsive(this);
         for (TextField field : fields()) {
-            field.setWidthFull();
             field.setValueChangeMode(ValueChangeMode.EAGER);
             field.addValueChangeListener(event -> changed.run());
         }
-        add(ipv4, ipv6, addIpv4, addIpv6, removeIpv4, removeIpv6, newName);
+        ipv4.setPlaceholder("192.0.2.1");
+        ipv6.setPlaceholder("2001:db8::1");
+        add(ipv4, ipv6, addIpv4, addIpv6, removeIpv4, removeIpv6);
+        add(newName, 2);
         configure("");
     }
 

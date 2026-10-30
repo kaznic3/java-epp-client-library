@@ -17,7 +17,8 @@ const colors = HighlightStyle.define([
 
 const editorTheme = EditorView.theme({
   '&': {height: '100%', fontSize: '13px'},
-  '.cm-scroller': {overflow: 'auto', fontFamily: 'Consolas, "Cascadia Code", monospace', lineHeight: '1.6'},
+  '.cm-scroller': {overflow: 'auto', fontFamily: 'Consolas, "Cascadia Code", monospace', lineHeight: '1.6',
+    scrollbarWidth: 'thin', scrollbarColor: 'light-dark(#c8cdd3, #454b55) transparent'},
   '.cm-content': {padding: '8px 0', caretColor: 'light-dark(#18212c, #e3e7ed)'},
   '.cm-gutters': {backgroundColor: 'transparent', color: 'light-dark(#626873, #a5adb8)', borderRightColor: 'light-dark(#dce0e5, #454b55)'},
   '.cm-activeLine, .cm-activeLineGutter': {backgroundColor: 'light-dark(#edf3fa, #2b3543)'},
@@ -31,6 +32,7 @@ class EppXmlEditor extends HTMLElement {
     super();
     this._value = '';
     this._label = '';
+    this._accessibleName = '';
     this._readOnly = false;
     this._disabled = false;
     this.maxLength ??= 0;
@@ -55,7 +57,7 @@ class EppXmlEditor extends HTMLElement {
 
   connectedCallback() {
     // Flow may assign properties before the custom element has been registered.
-    for (const name of ['value', 'label', 'readOnly', 'readonly', 'disabled']) {
+    for (const name of ['value', 'label', 'accessibleName', 'readOnly', 'readonly', 'disabled']) {
       if (Object.prototype.hasOwnProperty.call(this, name)) {
         const value = this[name];
         delete this[name];
@@ -121,7 +123,7 @@ class EppXmlEditor extends HTMLElement {
       EditorState.readOnly.of(this._readOnly || this._disabled),
       EditorView.editable.of(!this._readOnly && !this._disabled),
       EditorView.contentAttributes.of({
-        'aria-label': this._label || 'XML',
+        'aria-label': this._accessibleName || this._label || 'XML',
         'aria-readonly': String(this._readOnly),
         'aria-disabled': String(this._disabled),
         spellcheck: 'false',
@@ -155,6 +157,12 @@ class EppXmlEditor extends HTMLElement {
   set label(value) {
     this._label = value || '';
     this._labelElement.textContent = this._label;
+    this._reconfigure();
+  }
+
+  get accessibleName() { return this._accessibleName; }
+  set accessibleName(value) {
+    this._accessibleName = value || '';
     this._reconfigure();
   }
 

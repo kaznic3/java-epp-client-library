@@ -41,8 +41,8 @@ final class ContactMutationCommands {
                         .email(required(values, "contactEmail", "Укажите email"))
                         .authInfo(required(values, "contactAuthInfo", "Укажите authInfo"));
         for (String extra : extraStreets(values)) builder.street(latin(extra, values));
-        optional(value(values, "contactVoice"), builder::voice);
-        optional(value(values, "contactFax"), builder::fax);
+        optional(phone(values, "contactVoice", "Телефон"), builder::voice);
+        optional(phone(values, "contactFax", "Факс"), builder::fax);
         if (localPostal(values)) builder.localPostalInfo(postal(values, "loc", false));
         ResidenceDetails residence = residence(values);
         if (residence != null) builder.residenceDetails(residence);
@@ -65,9 +65,9 @@ final class ContactMutationCommands {
             builder.postalInfo(postal(values, "int", true));
             if (localPostal(values)) builder.postalInfo(postal(values, "loc", false));
         }
-        optional(value(values, "contactVoice"), builder::voice);
+        optional(phone(values, "contactVoice", "Телефон"), builder::voice);
         if ("true".equals(value(values, "contactClearFax"))) builder.fax("");
-        else optional(value(values, "contactFax"), builder::fax);
+        else optional(phone(values, "contactFax", "Факс"), builder::fax);
         optional(value(values, "contactEmail"), builder::email);
         if ("true".equals(value(values, "contactClearAuthInfo"))) builder.authInfo("");
         else optional(value(values, "contactAuthInfo"), builder::authInfo);
@@ -77,6 +77,11 @@ final class ContactMutationCommands {
             builder.disclose(
                     new Disclose(false, Set.of(Disclose.Field.VOICE, Disclose.Field.EMAIL)));
         return builder.build();
+    }
+
+    /** A number typed as 8 701…, +7 701… or 7 701… in the EPP form +7.7011234567. */
+    private static String phone(Map<String, String> values, String key, String field) {
+        return PhoneNumbers.toEpp(value(values, key), field);
     }
 
     private static PostalInfo postal(

@@ -1,10 +1,13 @@
 package kz.newt.eppclient.web.ui;
 
+import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.UI;
+import com.vaadin.flow.component.badge.Badge;
 import com.vaadin.flow.component.confirmdialog.ConfirmDialog;
 import com.vaadin.flow.component.html.Anchor;
 import com.vaadin.flow.component.html.Div;
-import com.vaadin.flow.component.orderedlayout.Scroller;
+import com.vaadin.flow.component.html.Span;
+import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.splitlayout.SplitLayout;
 import com.vaadin.flow.server.streams.DownloadHandler;
@@ -25,14 +28,15 @@ import kz.newt.eppclient.web.session.ManualXmlInspector;
 import kz.newt.eppclient.web.session.ReplySummary;
 
 /**
- * The connected workspace: navigation, the form with the manual XML under it, and the journal. It
- * turns form input into a previewed request, sends it once, and routes the reply to the exchange
- * log and the navigation marks.
+ * The connected workspace: the form with the manual XML under it, and the journal on the right; the
+ * command groups live in the shell's drawer. It turns form input into a previewed request, sends it
+ * once, and routes the reply to the exchange log and the navigation marks.
  */
 final class Workbench extends SplitLayout {
     private final EppConnectionService connections;
     private final Runnable onStatusChange;
     private final NavigationPanel navigation;
+    private final Consumer<String> openGroup;
     private final CommandForm form;
     private final XmlView xml;
 
@@ -41,17 +45,22 @@ final class Workbench extends SplitLayout {
     private long previewRevision;
     private boolean busy;
 
-    /** {@code onStatusChange} lets the shell react when a reply ends or replaces the session. */
+    /**
+     * {@code openGroup} switches the command group through the shell's navigation; {@code
+     * onStatusChange} lets the shell react when a reply ends or replaces the session.
+     */
     Workbench(
             EppConnectionService connections,
-            Runnable onStatusChange,
-            Runnable onLogout,
-            Runnable onExit) {
+            NavigationPanel navigation,
+            Consumer<String> openGroup,
+            Runnable onStatusChange) {
         this.connections = connections;
+        this.navigation = navigation;
+        this.openGroup = openGroup;
         this.onStatusChange = onStatusChange;
         setSizeFull();
         setMinHeight("0");
-        navigation = new NavigationPanel(this::selectGroup, onLogout, onExit);
+        Ui.hairline(this);
         form =
                 new CommandForm(
                         this::requestPreview,
@@ -60,48 +69,44 @@ final class Workbench extends SplitLayout {
                         () -> connections.status().connected());
 
         xml = new XmlView(this::sendXml, this::reuseParameter);
-        Scroller formScroller = new Scroller(form);
-        formScroller.setSizeFull();
-        formScroller.setMinHeight("0");
-        formScroller.setScrollDirection(Scroller.ScrollDirection.VERTICAL);
 
-        // Middle column: the form above the manual XML; the right column is the journal only.
-        SplitLayout formAndXml = new SplitLayout(formScroller, xml);
+        // Left column: the form above the manual XML; the right column is the journal only.
+        SplitLayout formAndXml = Ui.hairline(new SplitLayout(form, xml));
         formAndXml.setOrientation(SplitLayout.Orientation.VERTICAL);
         formAndXml.setSizeFull();
         formAndXml.setMinHeight("0");
-        formAndXml.setSplitterPosition(55);
-        VerticalLayout middle = new VerticalLayout(formAndXml);
-        middle.setSizeFull();
-        middle.setMinHeight("0");
-        middle.setMinWidth("20rem");
-        middle.setPadding(false);
-        middle.setSpacing(false);
+        formAndXml.setSplitterPosition(58);
+        VerticalLayout work = new VerticalLayout(formAndXml);
+        work.setSizeFull();
+        work.setMinHeight("0");
+        work.setMinWidth("22rem");
+        work.setPadding(false);
+        work.setSpacing(false);
         xml.onExpandedChange(
                 expanded -> {
-                    middle.removeAll();
+                    work.removeAll();
                     if (expanded) {
-                        formAndXml.addToPrimary(formScroller);
+                        formAndXml.addToPrimary(form);
                         formAndXml.addToSecondary(xml);
-                        middle.add(formAndXml);
+                        // The split keeps its sizes as inline flex on the panels; restore them.
+                        formAndXml.setSplitterPosition(formAndXml.getSplitterPosition());
+                        work.add(formAndXml);
                     } else {
-                        // Without a splitter the form takes all space above the XML header.
-                        middle.add(formScroller, xml);
-                        middle.expand(formScroller);
+                        // Without a splitter the form takes all space above the XML header;
+                        // the split's inline sizes would otherwise keep the old proportions.
+                        form.getStyle().remove("flex");
+                        xml.getStyle().remove("flex");
+                        work.add(form, xml);
+                        work.expand(form);
                     }
                 });
 
-        SplitLayout content = new SplitLayout(middle, xml.journal());
-        content.setSizeFull();
-        content.setMinHeight("0");
-        content.setSplitterPosition(50);
-        addToPrimary(navigation);
-        addToSecondary(content);
-        setSplitterPosition(18);
+        addToPrimary(work);
+        addToSecondary(xml.journal());
+        setSplitterPosition(62);
     }
 
     void selectGroup(String group) {
-        navigation.select(group);
         form.selectGroup(group);
         requestPreview();
         form.focusIdentifier();
@@ -113,7 +118,7 @@ final class Workbench extends SplitLayout {
     private void reuseParameter(ExchangeLog.Parameter parameter) {
         String group = groupOf(parameter.label(), form.group());
         if (!group.equals(form.group()) && NavigationPanel.GROUPS.contains(group))
-            selectGroup(group);
+            openGroup.accept(group);
         form.setIdentifier(parameter.value());
     }
 
@@ -124,10 +129,6 @@ final class Workbench extends SplitLayout {
         if (label.startsWith("host:")) return "host";
         if (label.startsWith("poll:") || "message id".equals(label)) return "poll";
         return current;
-    }
-
-    void setHost(String text) {
-        xml.setHost(text);
     }
 
     void sessionConnected() {
@@ -328,18 +329,18 @@ final class Workbench extends SplitLayout {
             submitPrepared(selected, selectedSession);
             return;
         }
+        boolean destructive = CommandCatalog.destructive(command);
         confirm(
                 "Отправить " + command + "?",
-                "Команда будет отправлена на "
-                        + connections.status().host()
-                        + " для "
-                        + form.identifier()
-                        + ". Проверьте XML: операция изменит данные реестра.",
-                "Отправить команду",
+                "Проверьте XML: операция изменит данные реестра.",
+                destructive ? "Удалить" : "Отправить команду",
+                destructive,
                 () -> {
                     if (prepared == selected && preparedSession == selectedSession)
                         submitPrepared(selected, selectedSession);
-                });
+                },
+                "Сервер: " + connections.status().host(),
+                form.identifier().isBlank() ? "" : "Объект: " + form.identifier());
     }
 
     private void submitPrepared(
@@ -407,6 +408,7 @@ final class Workbench extends SplitLayout {
                         + state.host()
                         + " с новым паролем. После успеха пароль будет записан в файл аккаунта.",
                 "Сменить пароль",
+                false,
                 () -> {
                     if (connections.status() != state) {
                         form.error("EPP-сеанс изменился. Подготовьте смену пароля заново.");
@@ -561,17 +563,18 @@ final class Workbench extends SplitLayout {
         EppConnectionService.Status confirmedSession = connections.status();
         confirm(
                 "Отправить " + inspection.action() + "?",
-                "XML будет отправлен на "
-                        + confirmedSession.host()
-                        + " без изменений. Проверьте запрос: он может изменить данные реестра.",
+                "XML будет отправлен без изменений. Проверьте запрос: он может изменить данные"
+                        + " реестра.",
                 "Отправить XML",
+                CommandCatalog.destructive(inspection.action()),
                 () -> {
                     if (!draft.equals(xml.text()) || confirmedSession != connections.status()) {
                         xml.error("XML или сеанс изменились. Проверьте запрос и нажмите OK снова.");
                         return;
                     }
                     submitManual(draft, inspection.action());
-                });
+                },
+                "Сервер: " + confirmedSession.host());
     }
 
     private void submitManual(String draft, String action) {
@@ -607,15 +610,34 @@ final class Workbench extends SplitLayout {
         onStatusChange.run();
     }
 
-    private void confirm(String header, String text, String confirmText, Runnable onConfirm) {
+    /** {@code danger} paints the confirm button red; {@code facts} become badges under the text. */
+    private void confirm(
+            String header,
+            String text,
+            String confirmText,
+            boolean danger,
+            Runnable onConfirm,
+            String... facts) {
         ConfirmDialog confirmation = new ConfirmDialog();
         confirmation.setHeader(header);
-        confirmation.setText(text);
+        confirmation.setText(confirmationText(text, facts));
         confirmation.setCancelable(true);
         confirmation.setCancelText("Отмена");
         confirmation.setConfirmText(confirmText);
+        if (danger) confirmation.setConfirmButtonTheme("error primary");
         confirmation.addConfirmListener(event -> onConfirm.run());
         confirmation.open();
+    }
+
+    /** The target server and object stand out as badges, so a wrong target is hard to miss. */
+    private static Component confirmationText(String text, String... facts) {
+        HorizontalLayout badges = new HorizontalLayout();
+        badges.setWrap(true);
+        for (String fact : facts) if (!fact.isBlank()) badges.add(new Badge(fact));
+        VerticalLayout content = new VerticalLayout(new Span(text));
+        if (badges.getComponentCount() > 0) content.add(badges);
+        content.setPadding(false);
+        return content;
     }
 
     private void exchangeFailure(Throwable failure) {

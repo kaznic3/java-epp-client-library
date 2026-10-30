@@ -1,7 +1,7 @@
 package kz.newt.eppclient.web.ui;
 
 import com.vaadin.flow.component.checkbox.Checkbox;
-import com.vaadin.flow.component.orderedlayout.VerticalLayout;
+import com.vaadin.flow.component.formlayout.FormLayout;
 import com.vaadin.flow.component.select.Select;
 import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
@@ -11,30 +11,28 @@ import java.util.List;
 import java.util.Map;
 
 /** secDNS fields of domain create and update: DS data, key data, maxSigLife and urgent. */
-final class DnssecFields extends VerticalLayout {
+final class DnssecFields extends FormLayout {
     private final Runnable changed;
     private final Select<String> action = new Select<>();
     private final Select<String> createMode = new Select<>();
-    private final TextField dsKeyTag = new TextField("DNSSEC DS: keyTag");
-    private final TextField dsAlgorithm = new TextField("DNSSEC DS: algorithm");
-    private final TextField dsDigestType = new TextField("DNSSEC DS: digestType");
-    private final TextField dsDigest = new TextField("DNSSEC DS: digest (hex)");
+    private final TextField dsKeyTag = new TextField("DS: keyTag");
+    private final TextField dsAlgorithm = new TextField("DS: algorithm");
+    private final TextField dsDigestType = new TextField("DS: digestType");
+    private final TextField dsDigest = new TextField("DS: digest (hex)");
     private final Checkbox dsIncludeKey = new Checkbox("Добавить keyData внутрь DS");
-    private final TextField keyFlags = new TextField("DNSSEC keyData: flags (256 или 257)");
-    private final TextField keyProtocol = new TextField("DNSSEC keyData: protocol");
-    private final TextField keyAlgorithm = new TextField("DNSSEC keyData: algorithm");
-    private final TextArea keyPublicKey = new TextArea("DNSSEC keyData: pubKey (Base64)");
-    private final TextField maxSigLife = new TextField("DNSSEC maxSigLife (секунд, необязательно)");
+    private final TextField keyFlags = new TextField("keyData: flags (256 или 257)");
+    private final TextField keyProtocol = new TextField("keyData: protocol");
+    private final TextField keyAlgorithm = new TextField("keyData: algorithm");
+    private final TextArea keyPublicKey = new TextArea("keyData: pubKey (Base64)");
+    private final TextField maxSigLife = new TextField("maxSigLife (секунд, необязательно)");
     private final Checkbox urgent = new Checkbox("Срочное изменение DNSSEC (urgent)");
 
     private String operation = "";
 
     DnssecFields(Runnable changed) {
         this.changed = changed;
-        setPadding(false);
-        setWidthFull();
+        Ui.responsive(this);
         for (TextField field : fields()) {
-            field.setWidthFull();
             field.setValueChangeMode(ValueChangeMode.EAGER);
             field.addValueChangeListener(event -> changed.run());
         }
@@ -48,7 +46,6 @@ final class DnssecFields extends VerticalLayout {
                             default -> "Без DNSSEC";
                         });
         createMode.setValue("none");
-        createMode.setWidthFull();
         createMode.addValueChangeListener(event -> modeChanged());
         action.setLabel("DNSSEC при обновлении");
         action.setItems("keep", "add", "rem", "add-key", "rem-key", "remall", "life");
@@ -64,27 +61,19 @@ final class DnssecFields extends VerticalLayout {
                             default -> "Не менять";
                         });
         action.setValue("keep");
-        action.setWidthFull();
         action.addValueChangeListener(event -> modeChanged());
         dsIncludeKey.addValueChangeListener(event -> modeChanged());
         urgent.addValueChangeListener(event -> changed.run());
-        keyPublicKey.setWidthFull();
         keyPublicKey.setValueChangeMode(ValueChangeMode.EAGER);
         keyPublicKey.addValueChangeListener(event -> changed.run());
-        add(
-                createMode,
-                action,
-                dsKeyTag,
-                dsAlgorithm,
-                dsDigestType,
-                dsDigest,
-                dsIncludeKey,
-                keyFlags,
-                keyProtocol,
-                keyAlgorithm,
-                keyPublicKey,
-                maxSigLife,
-                urgent);
+        add(Ui.section("DNSSEC"), 2);
+        add(createMode, action, maxSigLife);
+        add(dsKeyTag, dsAlgorithm, dsDigestType);
+        add(dsDigest, 2);
+        add(dsIncludeKey, 2);
+        add(keyFlags, keyProtocol, keyAlgorithm);
+        add(keyPublicKey, 2);
+        add(urgent, 2);
     }
 
     /** Clears the fields; create and update start from the usual algorithm 13 values. */
