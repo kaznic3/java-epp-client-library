@@ -3,11 +3,8 @@ package kz.newt.eppclient.web.session;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
 import java.io.IOException;
-import java.net.URI;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.time.Duration;
-import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import java.util.Properties;
@@ -23,23 +20,11 @@ import kz.newt.eppclient.EppPreparedRequest;
 import kz.newt.eppclient.EppSessionFactory;
 import kz.newt.eppclient.EppWireExchange;
 import kz.newt.eppclient.EppWireGreeting;
-import kz.newt.eppclient.command.ContactUpdate;
-import kz.newt.eppclient.command.DomainInfo;
-import kz.newt.eppclient.command.DomainUpdate;
 import kz.newt.eppclient.command.EppCommand;
-import kz.newt.eppclient.command.HostCreate;
-import kz.newt.eppclient.command.HostUpdate;
-import kz.newt.eppclient.command.TransferAction;
-import kz.newt.eppclient.kaznic.v2026.AccountInfo;
-import kz.newt.eppclient.kaznic.v2026.DigitalSignature;
-import kz.newt.eppclient.kaznic.v2026.Kaznic2026Profile;
-import kz.newt.eppclient.kaznic.v2026.KaznicCommandFactory;
 import kz.newt.eppclient.kaznic.v2026.RegistrantIdentityDocument;
 import kz.newt.eppclient.response.ContactInfoResult;
 import kz.newt.eppclient.response.DomainInfoResult;
-import kz.newt.eppclient.xml.StandardExtensions;
 import kz.newt.rdap.RdapClient;
-import kz.newt.rdap.RdapSummary;
 import org.springframework.stereotype.Service;
 
 /** Owns the one active, blocking EPP session on a dedicated worker thread. */
@@ -86,8 +71,7 @@ public final class EppConnectionService {
     private final EppSessionFactory factory = new EppSessionFactory();
     private final Path configDirectory = locateConfigDirectory();
     private final LoginFiles loginFiles = new LoginFiles(configDirectory);
-    private volatile Status status =
-            new Status(Phase.DISCONNECTED, "Выберите аккаунт и профиль", "", "", "");
+    private volatile Status status = idle("Выберите аккаунт и профиль");
     private CompletableFuture<Status> startup = CompletableFuture.completedFuture(status);
     private volatile EppClient client;
     private volatile CheckedSupplier<ActiveFiles> activeConfig;
@@ -108,16 +92,10 @@ public final class EppConnectionService {
 
         EppClientConfig apply(EppClientConfig config, String login, String password) {
             boolean hostChanged = host != null && !host.isBlank();
-            return EppClientConfig.builder()
+            return config.toBuilder()
                     .host(hostChanged ? host.trim() : config.host())
                     .port(port == null ? config.port() : port)
-                    .tls(config.tls())
-                    .allowPlaintextForOte(config.allowPlaintextForOte())
-                    .connectTimeout(config.connectTimeout())
-                    .readTimeout(config.readTimeout())
                     .credentials(login, password)
-                    .profile(config.profile())
-                    .tlsConfig(config.tlsConfig())
                     .build();
         }
     }
@@ -134,7 +112,7 @@ public final class EppConnectionService {
             if (automatic != null)
                 startup = connectFiles(() -> loginFiles.load(automatic), AddressOverride.NONE);
         } catch (IOException | RuntimeException exception) {
-            status = new Status(Phase.ERROR, "Автовход: " + safeMessage(exception), "", "", "");
+            status = failed("Автовход: " + safeMessage(exception));
             startup = CompletableFuture.completedFuture(status);
         }
     }
@@ -147,13 +125,7 @@ public final class EppConnectionService {
         Status current = status;
         if (current.phase() == Phase.AUTHENTICATED
                 && (client == null || client.state() != EppClient.State.AUTHENTICATED)) {
-            Status disconnected =
-                    new Status(
-                            Phase.ERROR,
-                            "Соединение с EPP закрыто. Подключитесь снова.",
-                            "",
-                            "",
-                            "");
+            Status disconnected = failed("Соединение с EPP закрыто. Подключитесь снова.");
             formDefaults = Map.of();
             status = disconnected;
             return disconnected;
@@ -213,7 +185,7 @@ public final class EppConnectionService {
             CheckedSupplier<LoginSettings> settings, CheckedSupplier<ActiveFiles> source) {
         formDefaults = Map.of();
         activeConfig = null;
-        status = new Status(Phase.CONNECTING, "Подключение к EPP…", "", "", "");
+        status = connecting("Подключение к EPP…");
         return submit(
                 () -> {
                     closeClient();
@@ -227,27 +199,17 @@ public final class EppConnectionService {
                         client = opened;
                         EppWireExchange<Void> login = opened.loginWithWire();
                         if (!login.reply().isSuccess()) {
-                            String message =
-                                    login.reply().result().code()
-                                            + " "
-                                            + login.reply().result().message();
                             closeClient();
-                            status = new Status(Phase.ERROR, message, "", "", "");
+                            status = failed(refusal(login));
                             return status;
                         }
                         activeConfig = source;
                         formDefaults = selected.defaults();
-                        status =
-                                new Status(
-                                        Phase.AUTHENTICATED,
-                                        "Подключено",
-                                        config.login(),
-                                        config.host(),
-                                        opened.profileVersion());
+                        status = authenticated(config, opened);
                         return status;
                     } catch (Exception exception) {
                         closeClient();
-                        status = new Status(Phase.ERROR, safeMessage(exception), "", "", "");
+                        status = failed(safeMessage(exception));
                         return status;
                     }
                 });
@@ -295,7 +257,7 @@ public final class EppConnectionService {
                         // A broken old session must not block the login that changes the password.
                     }
                     closeClient();
-                    status = new Status(Phase.CONNECTING, "Смена пароля…", "", "", "");
+                    status = connecting("Смена пароля…");
                     EppWireExchange<Void> login;
                     try {
                         EppClient opened = factory.open(loaded.client());
@@ -303,7 +265,7 @@ public final class EppConnectionService {
                         login = opened.loginWithWire(newPassword);
                     } catch (IOException | RuntimeException exception) {
                         closeClient();
-                        status = new Status(Phase.ERROR, safeMessage(exception), "", "", "");
+                        status = failed(safeMessage(exception));
                         throw exception;
                     }
                     String fileName = source.getFileName().toString();
@@ -316,13 +278,7 @@ public final class EppConnectionService {
                                 "",
                                 restoreSession(loaded));
                     }
-                    status =
-                            new Status(
-                                    Phase.AUTHENTICATED,
-                                    "Подключено",
-                                    loaded.client().login(),
-                                    loaded.client().host(),
-                                    client.profileVersion());
+                    status = authenticated(loaded.client(), client);
                     String fileError = "";
                     try {
                         EppConfigFile.replacePassword(source, newPassword);
@@ -341,22 +297,16 @@ public final class EppConnectionService {
             client = opened;
             EppWireExchange<Void> login = opened.loginWithWire();
             if (login.reply().isSuccess()) {
-                status =
-                        new Status(
-                                Phase.AUTHENTICATED,
-                                "Подключено",
-                                loaded.client().login(),
-                                loaded.client().host(),
-                                opened.profileVersion());
+                status = authenticated(loaded.client(), opened);
                 return "Сеанс восстановлен с прежним паролем.";
             }
             closeClient();
-            String message = login.reply().result().code() + " " + login.reply().result().message();
-            status = new Status(Phase.ERROR, message, "", "", "");
+            String message = refusal(login);
+            status = failed(message);
             return "Вход с прежним паролем не прошёл: " + message;
         } catch (IOException | RuntimeException exception) {
             closeClient();
-            status = new Status(Phase.ERROR, safeMessage(exception), "", "", "");
+            status = failed(safeMessage(exception));
             return "Не удалось восстановить сеанс: " + safeMessage(exception);
         }
     }
@@ -365,259 +315,9 @@ public final class EppConnectionService {
             String group, String operation, String identifier, Map<String, String> fields) {
         Map<String, String> selectedFields = Map.copyOf(fields);
         return submit(
-                () -> {
-                    EppClient active = requireClient();
-                    return switch (group + ':' + operation) {
-                        case "domain:check" -> {
-                            var check = active.commands().domainCheck();
-                            for (String name : commaSeparated(identifier)) check.name(name);
-                            yield active.prepare(check.build());
-                        }
-                        case "domain:info" ->
-                                active.prepare(
-                                        active.commands()
-                                                .domainInfo()
-                                                .name(identifier)
-                                                .hosts(
-                                                        DomainInfo.Hosts.valueOf(
-                                                                selectedFields.getOrDefault(
-                                                                        "infoHosts", "ALL")))
-                                                .authInfo(
-                                                        selectedFields.getOrDefault("authInfo", ""))
-                                                .build());
-                        case "domain:create" ->
-                                active.prepare(
-                                        DomainMutationCommands.create(
-                                                active.commands(), identifier, selectedFields));
-                        case "domain:update" ->
-                                active.prepare(
-                                        DomainMutationCommands.update(
-                                                active.commands(), identifier, selectedFields));
-                        case "domain:status" ->
-                                active.prepare(domainStatus(active, identifier, selectedFields));
-                        case "domain:renew" -> {
-                            LocalDate expiration;
-                            try {
-                                expiration =
-                                        LocalDate.parse(selectedFields.get("currentExpiration"));
-                            } catch (RuntimeException exception) {
-                                throw new IllegalArgumentException(
-                                        "Укажите текущую дату exDate в формате YYYY-MM-DD",
-                                        exception);
-                            }
-                            int years = positiveYears(selectedFields.get("years"));
-                            yield active.prepare(
-                                    active.commands()
-                                            .domainRenew()
-                                            .name(identifier)
-                                            .currentExpiration(expiration)
-                                            .years(years)
-                                            .build());
-                        }
-                        case "domain:transfer" -> {
-                            TransferAction action =
-                                    TransferAction.valueOf(selectedFields.get("transferAction"));
-                            var transfer =
-                                    active.commands()
-                                            .domainTransfer()
-                                            .action(action)
-                                            .name(identifier)
-                                            .authInfo(selectedFields.get("authInfo"))
-                                            .authInfoRoid(selectedFields.get("transferAuthRoid"));
-                            String period = selectedFields.get("years");
-                            if (action == TransferAction.REQUEST
-                                    && period != null
-                                    && !period.isBlank()
-                                    && !"0".equals(period)) transfer.years(positiveYears(period));
-                            yield active.prepare(transfer.build());
-                        }
-                        case "domain:delete" ->
-                                active.prepare(
-                                        active.commands().domainDelete().name(identifier).build());
-                        case "domain:restore" -> {
-                            if (!active.greeting().extensionUris().contains(StandardExtensions.RGP))
-                                throw new UnsupportedOperationException(
-                                        "Сервер не объявляет расширение rgp-1.0; восстановление недоступно");
-                            yield active.prepare(
-                                    DomainMutationCommands.restore(
-                                            active.commands(), identifier, selectedFields));
-                        }
-                        case "contact:check" -> {
-                            var check = active.commands().contactCheck();
-                            for (String id : commaSeparated(identifier)) check.id(id);
-                            yield active.prepare(check.build());
-                        }
-                        case "contact:info" ->
-                                active.prepare(
-                                        active.commands()
-                                                .contactInfo()
-                                                .id(identifier)
-                                                .authInfo(
-                                                        selectedFields.getOrDefault("authInfo", ""))
-                                                .build());
-                        case "contact:create" ->
-                                active.prepare(
-                                        ContactMutationCommands.create(
-                                                active.commands(), identifier, selectedFields));
-                        case "contact:update" ->
-                                active.prepare(
-                                        ContactMutationCommands.update(
-                                                active.commands(), identifier, selectedFields));
-                        case "contact:status" ->
-                                active.prepare(contactStatus(active, identifier, selectedFields));
-                        case "contact:transfer" -> {
-                            TransferAction action =
-                                    TransferAction.valueOf(selectedFields.get("transferAction"));
-                            yield active.prepare(
-                                    active.commands()
-                                            .contactTransfer()
-                                            .action(action)
-                                            .id(identifier)
-                                            .authInfo(selectedFields.get("authInfo"))
-                                            .build());
-                        }
-                        case "contact:delete" ->
-                                active.prepare(
-                                        active.commands().contactDelete().id(identifier).build());
-                        case "host:check" -> {
-                            var check = active.commands().hostCheck();
-                            for (String name : commaSeparated(identifier)) check.name(name);
-                            yield active.prepare(check.build());
-                        }
-                        case "host:info" ->
-                                active.prepare(
-                                        active.commands().hostInfo().name(identifier).build());
-                        case "host:create" ->
-                                active.prepare(hostCreate(active, identifier, selectedFields));
-                        case "host:update" ->
-                                active.prepare(hostUpdate(active, identifier, selectedFields));
-                        case "host:delete" ->
-                                active.prepare(
-                                        active.commands().hostDelete().name(identifier).build());
-                        case "poll:req" ->
-                                active.prepare(active.commands().poll().request().build());
-                        case "poll:ack" ->
-                                active.prepare(
-                                        active.commands().poll().acknowledge(identifier).build());
-                        case "account:info" -> {
-                            if (!(active.commands() instanceof KaznicCommandFactory kaznic))
-                                throw new UnsupportedOperationException(
-                                        "Этот профиль не поддерживает account:info");
-                            var account = kaznic.accountInfo();
-                            for (String item : commaSeparated(selectedFields.get("accountItems")))
-                                account.item(AccountInfo.Item.valueOf(item));
-                            yield active.prepare(account.build());
-                        }
-                        case "tools:sign-send" -> {
-                            if (!Kaznic2026Profile.advertises(
-                                    active.greeting(),
-                                    Kaznic2026Profile.KZ_LAW_EXTENSION_2_ALIASES))
-                                throw new UnsupportedOperationException(
-                                        "Сервер не объявляет kz-law-ext 2.0; отправка подписи недоступна");
-                            DigitalSignature signature =
-                                    new DigitalSignature(
-                                            DigitalSignature.ActionType
-                                                    .REGISTRANT_IDENTITY_VERIFICATION,
-                                            DigitalSignature.DocSpec
-                                                    .REGISTRANT_IDENTITY_CONFIRMATION_V1,
-                                            DigitalSignature.SignerRole.valueOf(
-                                                    selectedFields.get("signatureSignerRole")),
-                                            selectedFields.get("signatureCms"));
-                            yield active.prepare(
-                                    active.commands()
-                                            .domainUpdate()
-                                            .name(identifier)
-                                            .extension(signature)
-                                            .build());
-                        }
-                        default ->
-                                throw new IllegalArgumentException(
-                                        "Команда ещё не доступна в форме");
-                    };
-                });
-    }
-
-    private static DomainUpdate domainStatus(
-            EppClient client, String name, Map<String, String> fields) {
-        List<String> add = commaSeparated(fields.get("addStatus"));
-        List<String> remove = commaSeparated(fields.get("removeStatus"));
-        requireSeparateUnlock(add, remove);
-        var builder = client.commands().domainUpdate().name(name);
-        for (String code : add) builder.addStatus(code);
-        for (String code : remove) builder.removeStatus(code);
-        return builder.build();
-    }
-
-    private static ContactUpdate contactStatus(
-            EppClient client, String id, Map<String, String> fields) {
-        List<String> add = commaSeparated(fields.get("addStatus"));
-        List<String> remove = commaSeparated(fields.get("removeStatus"));
-        requireSeparateUnlock(add, remove);
-        var builder = client.commands().contactUpdate().id(id);
-        for (String code : add) builder.addStatus(code);
-        for (String code : remove) builder.removeStatus(code);
-        return builder.build();
-    }
-
-    private static void requireSeparateUnlock(List<String> add, List<String> remove) {
-        if (remove.contains("clientUpdateProhibited") && (!add.isEmpty() || remove.size() > 1))
-            throw new IllegalArgumentException(
-                    "Снимите clientUpdateProhibited отдельной командой, затем изменяйте остальные статусы");
-    }
-
-    private static HostCreate hostCreate(
-            EppClient client, String name, Map<String, String> fields) {
-        var builder = client.commands().hostCreate().name(name);
-        for (String address : commaSeparated(fields.get("hostIpv4")))
-            builder.address(address, "v4");
-        for (String address : commaSeparated(fields.get("hostIpv6")))
-            builder.address(address, "v6");
-        return builder.build();
-    }
-
-    private static HostUpdate hostUpdate(
-            EppClient client, String name, Map<String, String> fields) {
-        List<String> add = commaSeparated(fields.get("addStatus"));
-        List<String> remove = commaSeparated(fields.get("removeStatus"));
-        requireSeparateUnlock(add, remove);
-        if (remove.contains("clientUpdateProhibited")
-                && (!fields.getOrDefault("hostAddIpv4", "").isBlank()
-                        || !fields.getOrDefault("hostAddIpv6", "").isBlank()
-                        || !fields.getOrDefault("hostRemoveIpv4", "").isBlank()
-                        || !fields.getOrDefault("hostRemoveIpv6", "").isBlank()
-                        || !fields.getOrDefault("hostNewName", "").isBlank()))
-            throw new IllegalArgumentException(
-                    "Снимите clientUpdateProhibited отдельной командой перед изменением хоста");
-        var builder = client.commands().hostUpdate().name(name);
-        for (String address : commaSeparated(fields.get("hostAddIpv4")))
-            builder.addAddress(address, "v4");
-        for (String address : commaSeparated(fields.get("hostAddIpv6")))
-            builder.addAddress(address, "v6");
-        for (String address : commaSeparated(fields.get("hostRemoveIpv4")))
-            builder.removeAddress(address, "v4");
-        for (String address : commaSeparated(fields.get("hostRemoveIpv6")))
-            builder.removeAddress(address, "v6");
-        for (String code : add) builder.addStatus(code);
-        for (String code : remove) builder.removeStatus(code);
-        if (!fields.getOrDefault("hostNewName", "").isBlank())
-            builder.newName(fields.get("hostNewName"));
-        return builder.build();
-    }
-
-    private static List<String> commaSeparated(String value) {
-        if (value == null || value.isBlank()) return List.of();
-        return java.util.Arrays.stream(value.split(","))
-                .map(String::trim)
-                .filter(code -> !code.isEmpty())
-                .toList();
-    }
-
-    private static int positiveYears(String value) {
-        try {
-            return Integer.parseInt(value);
-        } catch (NumberFormatException exception) {
-            throw new IllegalArgumentException("Укажите число лет от 1 до 99", exception);
-        }
+                () ->
+                        FormCommandFactory.prepare(
+                                requireClient(), group, operation, identifier, selectedFields));
     }
 
     public CompletableFuture<EppWireExchange<?>> execute(
@@ -627,61 +327,15 @@ public final class EppConnectionService {
 
     /** Uses two read-only EPP commands to build the exact text that the registrant signs. */
     public CompletableFuture<IdentityDocumentResult> identityDocument(String name) {
-        return submit(
-                () -> {
-                    EppClient active = requireClient();
-                    EppWireExchange<DomainInfoResult> domain =
-                            active.executePrepared(
-                                    active.prepare(
-                                            active.commands().domainInfo().name(name).build()));
-                    if (!domain.reply().isSuccess() || domain.reply().data() == null)
-                        throw new IllegalStateException(
-                                "domain:info "
-                                        + domain.reply().result().code()
-                                        + " "
-                                        + domain.reply().result().message());
-                    EppWireExchange<ContactInfoResult> contact =
-                            active.executePrepared(
-                                    active.prepare(
-                                            active.commands()
-                                                    .contactInfo()
-                                                    .id(domain.reply().data().registrant())
-                                                    .build()));
-                    if (!contact.reply().isSuccess() || contact.reply().data() == null)
-                        throw new IllegalStateException(
-                                "contact:info "
-                                        + contact.reply().result().code()
-                                        + " "
-                                        + contact.reply().result().message());
-                    return new IdentityDocumentResult(
-                            RegistrantIdentityDocument.of(
-                                    domain.reply().data(), contact.reply().data()),
-                            domain,
-                            contact);
-                });
+        return submit(() -> RegistryLookups.identityDocument(requireClient(), name));
     }
 
+    /** RDAP is public HTTPS, but like every other tool it is offered inside a session only. */
     public CompletableFuture<RdapLookupResult> rdap(String type, String query, String baseUrl) {
         return submit(
                 () -> {
                     requireClient();
-                    RdapClient rdap =
-                            new RdapClient(
-                                    baseUrl == null || baseUrl.isBlank()
-                                            ? null
-                                            : URI.create(baseUrl.trim()),
-                                    Duration.ofSeconds(15));
-                    RdapClient.Response response =
-                            switch (type) {
-                                case "domain" -> rdap.domain(query);
-                                case "nameserver" -> rdap.nameserver(query);
-                                case "entity" -> rdap.entity(query);
-                                case "domains" -> rdap.searchDomains(query);
-                                case "help" -> rdap.help();
-                                default ->
-                                        throw new IllegalArgumentException("Неизвестный тип RDAP");
-                            };
-                    return new RdapLookupResult(response, RdapSummary.lines(response.json()));
+                    return RegistryLookups.rdap(type, query, baseUrl);
                 });
     }
 
@@ -718,7 +372,7 @@ public final class EppConnectionService {
                         closeClient();
                         activeConfig = null;
                         formDefaults = Map.of();
-                        status = new Status(Phase.DISCONNECTED, "Сеанс завершён", "", "", "");
+                        status = idle("Сеанс завершён");
                     }
                     return status;
                 });
@@ -778,20 +432,14 @@ public final class EppConnectionService {
                         if (client != null && client.state() == EppClient.State.CLOSED) {
                             client = null;
                             formDefaults = Map.of();
-                            status =
-                                    new Status(
-                                            Phase.DISCONNECTED,
-                                            "Сервер завершил EPP-сеанс",
-                                            "",
-                                            "",
-                                            "");
+                            status = idle("Сервер завершил EPP-сеанс");
                         }
                         return result;
                     } catch (Exception exception) {
                         if (client != null && client.state() == EppClient.State.CLOSED) {
                             client = null;
                             formDefaults = Map.of();
-                            status = new Status(Phase.ERROR, safeMessage(exception), "", "", "");
+                            status = failed(safeMessage(exception));
                         }
                         throw new CompletionException(exception);
                     }
@@ -815,6 +463,32 @@ public final class EppConnectionService {
         if (Files.isDirectory(here)) return here;
         Path parent = cwd.resolve("..").resolve("private-input").normalize();
         return Files.isDirectory(parent) ? parent : here;
+    }
+
+    private static Status authenticated(EppClientConfig config, EppClient opened) {
+        return new Status(
+                Phase.AUTHENTICATED,
+                "Подключено",
+                config.login(),
+                config.host(),
+                opened.profileVersion());
+    }
+
+    private static Status connecting(String message) {
+        return new Status(Phase.CONNECTING, message, "", "", "");
+    }
+
+    private static Status idle(String message) {
+        return new Status(Phase.DISCONNECTED, message, "", "", "");
+    }
+
+    private static Status failed(String message) {
+        return new Status(Phase.ERROR, message, "", "", "");
+    }
+
+    /** "code message" of a refused login. */
+    private static String refusal(EppWireExchange<Void> login) {
+        return login.reply().result().code() + " " + login.reply().result().message();
     }
 
     private static String safeMessage(Throwable failure) {

@@ -1,5 +1,0 @@
-<contact:disclose flag="1">
-     <contact:name type="int">
-     <contact:org type="int">
-     <contact:addr type="int">
-   </contact:disclose>

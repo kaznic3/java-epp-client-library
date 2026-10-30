@@ -1,6 +1,5 @@
 package kz.newt.eppclient.kaznic.v2026;
 
-import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -118,16 +117,7 @@ public final class Kaznic2026Codec extends AbstractEppCodec {
         if (!(command instanceof AccountInfo info)) return false;
         // Allow this read-only query even when account is absent from the greeting.
         // The registry response determines whether this endpoint supports the command.
-        var request = new AccountWire.InfoRequest();
-        for (AccountInfo.Item item : info.items()) {
-            switch (item) {
-                case BALANCE -> request.balance = new EppWire.Empty();
-                case CREDIT_LIMIT -> request.creditLimit = new EppWire.Empty();
-                case LOCKED_AMOUNT -> request.lockedAmount = new EppWire.Empty();
-                case LOCKED_DOMAINS -> request.lockedDomains = new EppWire.Empty();
-            }
-        }
-        target.info = container(request);
+        target.info = container(AccountInfoXml.encode(info));
         return true;
     }
 
@@ -135,19 +125,7 @@ public final class Kaznic2026Codec extends AbstractEppCodec {
     protected Object readCustom(EppWire.Response response, EppCommand<?> command, int code)
             throws EppClientException {
         if (!(command instanceof AccountInfo)) return super.readCustom(response, command, code);
-        var data = requiredData(response, AccountWire.InfoData.class);
-        List<AccountInfoResult.LockedDomain> locked = new ArrayList<>();
-        if (data.lockedDomains != null) {
-            for (var domain : data.lockedDomains.values) {
-                locked.add(
-                        new AccountInfoResult.LockedDomain(
-                                text(domain.domain).trim(),
-                                integer(domain.period),
-                                amount(domain.amount)));
-            }
-        }
-        return new AccountInfoResult(
-                amount(data.balance), amount(data.creditLimit), amount(data.lockedAmount), locked);
+        return AccountInfoXml.decode(requiredData(response, AccountWire.InfoData.class));
     }
 
     @Override
@@ -320,23 +298,5 @@ public final class Kaznic2026Codec extends AbstractEppCodec {
     private static EppClientException wrongCommand(EppCommand<?> command) {
         return new EppClientException(
                 "This KazNIC extension cannot be used with " + command.operation());
-    }
-
-    private static BigDecimal amount(String value) throws EppClientException {
-        if (value == null || value.isBlank()) return null;
-        try {
-            return new BigDecimal(value.trim());
-        } catch (NumberFormatException exception) {
-            throw new EppClientException("Invalid account amount " + value, exception);
-        }
-    }
-
-    private static Integer integer(String value) throws EppClientException {
-        if (value == null || value.isBlank()) return null;
-        try {
-            return Integer.valueOf(value.trim());
-        } catch (NumberFormatException exception) {
-            throw new EppClientException("Invalid period " + value, exception);
-        }
     }
 }

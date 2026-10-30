@@ -35,7 +35,7 @@ public final class RdapBootstrap {
             List<URI> urls = new ArrayList<>();
             for (Object url : Json.array(pair.get(1))) {
                 try {
-                    urls.add(RdapClient.serviceBase(URI.create(Json.string(url))));
+                    urls.add(RdapUris.serviceBase(URI.create(Json.string(url))));
                 } catch (IllegalArgumentException exception) {
                     // Ignore an insecure or malformed endpoint; never fall back to plaintext.
                 }

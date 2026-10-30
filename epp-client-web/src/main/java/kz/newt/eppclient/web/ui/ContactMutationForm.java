@@ -8,16 +8,11 @@ import com.vaadin.flow.component.select.Select;
 import com.vaadin.flow.component.textfield.PasswordField;
 import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.data.value.ValueChangeMode;
-import java.security.SecureRandom;
 import java.util.HashMap;
 import java.util.Map;
 
 /** Contact create/update fields, including KazNIC residence details. */
 final class ContactMutationForm extends VerticalLayout {
-    private static final String PASSWORD_CHARS =
-            "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!#$%&*+-=?";
-    private static final SecureRandom RANDOM = new SecureRandom();
-
     private final Runnable changed;
     private final Span hint = new Span();
     private final TextField name = new TextField("Имя физического лица");
@@ -59,7 +54,7 @@ final class ContactMutationForm extends VerticalLayout {
         authInfo.setWidthFull();
         authInfo.setValueChangeMode(ValueChangeMode.EAGER);
         authInfo.addValueChangeListener(event -> notifyChanged());
-        generateAuthInfo.addClickListener(event -> authInfo.setValue(generatePassword()));
+        generateAuthInfo.addClickListener(event -> authInfo.setValue(AuthInfoGenerator.generate()));
         clearFax.addValueChangeListener(
                 event -> {
                     fax.setEnabled(!event.getValue());
@@ -263,12 +258,5 @@ final class ContactMutationForm extends VerticalLayout {
 
     private void notifyChanged() {
         if (!configuring) changed.run();
-    }
-
-    private static String generatePassword() {
-        StringBuilder value = new StringBuilder(20);
-        for (int index = 0; index < 20; index++)
-            value.append(PASSWORD_CHARS.charAt(RANDOM.nextInt(PASSWORD_CHARS.length())));
-        return value.toString();
     }
 }

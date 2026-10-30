@@ -1,4 +1,0 @@
-<contact:disclose flag="0">
-    <contact:email/>
-    <contact:voice/>
-   </contact:disclose>

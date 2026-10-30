@@ -8,4 +8,4 @@ The console archive includes the console JAR and its `lib` directory. Run `java 
 
 Build all modules with `mvn verify`. Build the Windows application with `mvn -Pwindows-package verify` on Windows with JDK 25.
 
-See [desktop instructions](epp-client-web/README.md) and [documented XML](documented-xml/README.md).
+See [desktop instructions](epp-client-web/README.md) and [documentation](docs/).

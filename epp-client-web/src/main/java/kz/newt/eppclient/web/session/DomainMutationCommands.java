@@ -1,9 +1,12 @@
 package kz.newt.eppclient.web.session;
 
+import static kz.newt.eppclient.web.session.FormValues.list;
+import static kz.newt.eppclient.web.session.FormValues.number;
+import static kz.newt.eppclient.web.session.FormValues.required;
+
 import java.time.Instant;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import kz.newt.eppclient.command.DomainCreate;
@@ -235,15 +238,6 @@ final class DomainMutationCommands {
         return new String[] {parts[0].trim(), parts[1].trim()};
     }
 
-    private static List<String> list(Map<String, String> values, String key) {
-        String value = values.getOrDefault(key, "");
-        if (value.isBlank()) return List.of();
-        return Arrays.stream(value.split(","))
-                .map(String::trim)
-                .filter(item -> !item.isEmpty())
-                .toList();
-    }
-
     private static List<DomainHostAttribute> hostAttributes(
             Map<String, String> values, String key) {
         String input = values.getOrDefault(key, "");
@@ -263,20 +257,6 @@ final class DomainMutationCommands {
             result.add(new DomainHostAttribute(parts[0].trim(), addresses));
         }
         return result;
-    }
-
-    private static String required(Map<String, String> values, String key, String message) {
-        String value = values.getOrDefault(key, "").trim();
-        if (value.isEmpty()) throw new IllegalArgumentException(message);
-        return value;
-    }
-
-    private static int number(Map<String, String> values, String key, String message) {
-        try {
-            return Integer.parseInt(required(values, key, message));
-        } catch (NumberFormatException exception) {
-            throw new IllegalArgumentException(message, exception);
-        }
     }
 
     private static String defaultTo(String value, String fallback) {

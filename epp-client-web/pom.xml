@@ -186,6 +186,8 @@
                                         <argument>${project.build.finalName}</argument>
                                         <argument>${project.version}</argument>
                                         <argument>${project.basedir}/package/debug-launcher.properties</argument>
+                                        <argument>${project.basedir}/../config</argument>
+                                        <argument>${project.basedir}/README.md</argument>
                                     </arguments>
                                 </configuration>
                             </execution>

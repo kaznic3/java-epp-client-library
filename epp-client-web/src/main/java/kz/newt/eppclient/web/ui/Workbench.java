@@ -19,7 +19,6 @@ import kz.newt.eppclient.EppPreparedRequest;
 import kz.newt.eppclient.EppWireDecodeException;
 import kz.newt.eppclient.EppWireExchange;
 import kz.newt.eppclient.EppWireGreeting;
-import kz.newt.eppclient.command.TransferAction;
 import kz.newt.eppclient.kaznic.v2026.DetachedSignature;
 import kz.newt.eppclient.web.session.EppConnectionService;
 import kz.newt.eppclient.web.session.ManualXmlInspector;
@@ -139,8 +138,7 @@ final class Workbench extends SplitLayout {
     /** Forgets the requests, replies and inputs of this page, e.g. on logout. */
     void clear() {
         ++previewRevision;
-        prepared = null;
-        preparedSession = null;
+        forgetPrepared();
         busy = false;
         form.setDefaults(Map.of());
         form.clear();
@@ -154,8 +152,7 @@ final class Workbench extends SplitLayout {
 
     private void requestPreview() {
         long revision = ++previewRevision;
-        prepared = null;
-        preparedSession = null;
+        forgetPrepared();
         formReady(false);
         xml.setXmlCommand(form.xmlCommand());
         xml.setRequest("", false);
@@ -174,28 +171,16 @@ final class Workbench extends SplitLayout {
             return;
         }
         if ("session:hello".equals(command) || "session:passwd".equals(command)) {
-            CompletableFuture<String> preview =
+            whenPreviewed(
                     "session:hello".equals(command)
                             ? connections.helloPreview()
-                            : connections.passwordPreview(form.newPassword());
-            UI ui = UI.getCurrent();
-            preview.whenComplete(
-                    (value, error) ->
-                            ui.access(
-                                    () -> {
-                                        if (revision != previewRevision) return;
-                                        if (previewSession != connections.status()) {
-                                            form.error(
-                                                    "EPP-сеанс изменился. Подготовьте запрос заново.");
-                                            return;
-                                        }
-                                        if (error != null) {
-                                            form.error("Ошибка: " + message(unwrap(error)));
-                                            return;
-                                        }
-                                        xml.setRequest(value, false);
-                                        formReady(true);
-                                    }));
+                            : connections.passwordPreview(form.newPassword()),
+                    revision,
+                    previewSession,
+                    value -> {
+                        xml.setRequest(value, false);
+                        formReady(true);
+                    });
             return;
         }
         if ("tools:sign-doc".equals(command)) {
@@ -207,28 +192,42 @@ final class Workbench extends SplitLayout {
             formReady(true);
             return;
         }
+        whenPreviewed(
+                connections.prepare(
+                        form.group(), form.operation(), form.identifier(), form.fields()),
+                revision,
+                previewSession,
+                value -> {
+                    prepared = value;
+                    preparedSession = previewSession;
+                    xml.setRequest(value.xml(), false);
+                    formReady(!busy);
+                });
+    }
+
+    /** Shows a preview unless the form or the session moved on while it was being built. */
+    private <T> void whenPreviewed(
+            CompletableFuture<T> preview,
+            long revision,
+            EppConnectionService.Status previewSession,
+            Consumer<T> onReady) {
         UI ui = UI.getCurrent();
-        connections
-                .prepare(form.group(), form.operation(), form.identifier(), form.fields())
-                .whenComplete(
-                        (value, error) ->
-                                ui.access(
-                                        () -> {
-                                            if (revision != previewRevision) return;
-                                            if (previewSession != connections.status()) {
-                                                form.error(
-                                                        "EPP-сеанс изменился. Подготовьте запрос заново.");
-                                                return;
-                                            }
-                                            if (error != null) {
-                                                form.error("Ошибка: " + message(unwrap(error)));
-                                                return;
-                                            }
-                                            prepared = value;
-                                            preparedSession = previewSession;
-                                            xml.setRequest(value.xml(), false);
-                                            formReady(!busy);
-                                        }));
+        preview.whenComplete(
+                (value, error) ->
+                        ui.access(
+                                () -> {
+                                    if (revision != previewRevision) return;
+                                    if (previewSession != connections.status()) {
+                                        form.error(
+                                                "EPP-сеанс изменился. Подготовьте запрос заново.");
+                                        return;
+                                    }
+                                    if (error != null) {
+                                        form.error("Ошибка: " + message(unwrap(error)));
+                                        return;
+                                    }
+                                    onReady.accept(value);
+                                }));
     }
 
     private void formReady(boolean ready) {
@@ -322,14 +321,10 @@ final class Workbench extends SplitLayout {
             return;
         }
         if (selectedSession != connections.status()) {
-            prepared = null;
-            preparedSession = null;
-            formReady(false);
-            form.error("EPP-сеанс изменился. Подготовьте запрос заново.");
-            onStatusChange.run();
+            sessionChanged();
             return;
         }
-        if (!needsConfirmation(command)) {
+        if (!CommandCatalog.needsConfirmation(command, form.transferAction())) {
             submitPrepared(selected, selectedSession);
             return;
         }
@@ -347,45 +342,15 @@ final class Workbench extends SplitLayout {
                 });
     }
 
-    /** Every command that changes registry data asks first; reads go straight out. */
-    private boolean needsConfirmation(String command) {
-        return switch (command) {
-            case "poll:ack",
-                    "domain:status",
-                    "domain:create",
-                    "domain:update",
-                    "domain:renew",
-                    "domain:restore",
-                    "domain:delete",
-                    "contact:status",
-                    "contact:create",
-                    "contact:update",
-                    "contact:delete",
-                    "host:create",
-                    "host:update",
-                    "host:delete",
-                    "tools:sign-send" ->
-                    true;
-            case "domain:transfer", "contact:transfer" ->
-                    form.transferAction() != TransferAction.QUERY;
-            default -> false;
-        };
-    }
-
     private void submitPrepared(
             EppPreparedRequest<?> selected, EppConnectionService.Status selectedSession) {
         if (connections.status() != selectedSession) {
-            prepared = null;
-            preparedSession = null;
-            formReady(false);
-            form.error("EPP-сеанс изменился. Подготовьте запрос заново.");
-            onStatusChange.run();
+            sessionChanged();
             return;
         }
         String identifier = form.identifier();
         String title = identifier.isBlank() ? form.command() : form.command() + " · " + identifier;
-        prepared = null;
-        preparedSession = null;
+        forgetPrepared();
         formReady(false);
         xml.setRequest(selected.xml(), true);
         xml.log().request(title, selected.xml(), "XML запроса");
@@ -393,6 +358,19 @@ final class Workbench extends SplitLayout {
         run(
                 connections.execute(selected, selectedSession),
                 exchange -> showExchange(title, exchange));
+    }
+
+    private void forgetPrepared() {
+        prepared = null;
+        preparedSession = null;
+    }
+
+    /** The prepared request belongs to a session that has ended or been replaced. */
+    private void sessionChanged() {
+        forgetPrepared();
+        formReady(false);
+        form.error("EPP-сеанс изменился. Подготовьте запрос заново.");
+        onStatusChange.run();
     }
 
     private void hello() {
@@ -490,15 +468,13 @@ final class Workbench extends SplitLayout {
                 connections.identityDocument(name),
                 result -> {
                     String requests =
-                            "domain:info\n"
-                                    + result.domainInfo().requestXml()
-                                    + "\n\ncontact:info\n"
-                                    + result.contactInfo().requestXml();
+                            pair(
+                                    result.domainInfo().requestXml(),
+                                    result.contactInfo().requestXml());
                     String responses =
-                            "domain:info\n"
-                                    + result.domainInfo().responseXml()
-                                    + "\n\ncontact:info\n"
-                                    + result.contactInfo().responseXml();
+                            pair(
+                                    result.domainInfo().responseXml(),
+                                    result.contactInfo().responseXml());
                     byte[] bytes = result.document().bytes();
                     VerticalLayout bubble =
                             xml.log()
@@ -513,27 +489,35 @@ final class Workbench extends SplitLayout {
                                             "XML запросов",
                                             responses,
                                             "XML ответов");
-                    String fileName =
-                            result.document().domainName().replaceAll("[^A-Za-z0-9.-]", "_")
-                                    + "-identity-"
-                                    + UUID.randomUUID().toString().substring(0, 8)
-                                    + ".txt";
-                    Anchor download =
-                            new Anchor(
-                                    DownloadHandler.fromInputStream(
-                                            event ->
-                                                    new DownloadResponse(
-                                                            new ByteArrayInputStream(bytes),
-                                                            fileName,
-                                                            "text/plain; charset=utf-8",
-                                                            bytes.length)),
-                                    "⬇ Скачать документ для подписи");
-                    bubble.addComponentAtIndex(1, new Div(download));
+                    bubble.addComponentAtIndex(
+                            1, new Div(download(result.document().domainName(), bytes)));
                     if (revision == previewRevision && "tools:sign-doc".equals(form.command())) {
                         xml.setRequest(requests, true);
                         formReady(true);
                     }
                 });
+    }
+
+    /** The domain:info and contact:info texts behind one identity document. */
+    private static String pair(String domainInfo, String contactInfo) {
+        return "domain:info\n" + domainInfo + "\n\ncontact:info\n" + contactInfo;
+    }
+
+    private static Anchor download(String domainName, byte[] bytes) {
+        String fileName =
+                domainName.replaceAll("[^A-Za-z0-9.-]", "_")
+                        + "-identity-"
+                        + UUID.randomUUID().toString().substring(0, 8)
+                        + ".txt";
+        return new Anchor(
+                DownloadHandler.fromInputStream(
+                        event ->
+                                new DownloadResponse(
+                                        new ByteArrayInputStream(bytes),
+                                        fileName,
+                                        "text/plain; charset=utf-8",
+                                        bytes.length)),
+                "⬇ Скачать документ для подписи");
     }
 
     private void rdap() {
@@ -599,8 +583,7 @@ final class Workbench extends SplitLayout {
         }
         String title = "XML · " + action;
         ++previewRevision;
-        prepared = null;
-        preparedSession = null;
+        forgetPrepared();
         formReady(false);
         xml.setRequest(draft, true);
         xml.log().request(title, draft, "XML запроса");

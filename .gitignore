@@ -1,5 +1,6 @@
 # Publish only source modules, their build files and codebase documentation.
 /*
+!/docs/
 !/.gitignore
 !/README.md
 !/pom.xml
@@ -10,7 +11,7 @@
 !/epp-client-rdap/
 !/epp-client-console/
 !/epp-client-web/
-!/documented-xml/
+/docs/справочники/
 !/tools/
 
 /.github/*

@@ -1,5 +1,9 @@
 package kz.newt.eppclient.web.session;
 
+import static kz.newt.eppclient.web.session.FormValues.optional;
+import static kz.newt.eppclient.web.session.FormValues.required;
+import static kz.newt.eppclient.web.session.FormValues.value;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -162,21 +166,7 @@ final class ContactMutationCommands {
         };
     }
 
-    private static String value(Map<String, String> values, String key) {
-        return values.getOrDefault(key, "").trim();
-    }
-
-    private static String required(Map<String, String> values, String key, String message) {
-        String result = value(values, key);
-        if (result.isBlank()) throw new IllegalArgumentException(message);
-        return result;
-    }
-
     private static String emptyToNull(String value) {
         return value.isBlank() ? null : value;
-    }
-
-    private static void optional(String value, java.util.function.Consumer<String> receiver) {
-        if (!value.isBlank()) receiver.accept(value);
     }
 }

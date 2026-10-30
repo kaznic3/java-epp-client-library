@@ -1,7 +1,6 @@
 package kz.newt.eppclient.web.ui;
 
 import com.vaadin.flow.component.button.Button;
-import com.vaadin.flow.component.checkbox.Checkbox;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.select.Select;
@@ -9,16 +8,11 @@ import com.vaadin.flow.component.textfield.PasswordField;
 import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.data.value.ValueChangeMode;
-import java.security.SecureRandom;
 import java.util.HashMap;
 import java.util.Map;
 
 /** Fields specific to domain create, update and restore. */
 final class DomainMutationForm extends VerticalLayout {
-    private static final String PASSWORD_CHARS =
-            "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!#$%&*+-=?";
-    private static final SecureRandom RANDOM = new SecureRandom();
-
     private final Runnable changed;
     private final Span hint = new Span();
     private final TextField registrant = new TextField("Registrant ID");
@@ -43,19 +37,7 @@ final class DomainMutationForm extends VerticalLayout {
     private final TextField srvStreet = new TextField("Адрес сервера: улица");
     private final TextField srvCity = new TextField("Адрес сервера: город");
     private final TextField srvProvince = new TextField("Адрес сервера: область");
-    private final Select<String> dnssecAction = new Select<>();
-    private final Select<String> dnssecCreateMode = new Select<>();
-    private final TextField dsKeyTag = new TextField("DNSSEC DS: keyTag");
-    private final TextField dsAlgorithm = new TextField("DNSSEC DS: algorithm");
-    private final TextField dsDigestType = new TextField("DNSSEC DS: digestType");
-    private final TextField dsDigest = new TextField("DNSSEC DS: digest (hex)");
-    private final Checkbox dsIncludeKey = new Checkbox("Добавить keyData внутрь DS");
-    private final TextField keyFlags = new TextField("DNSSEC keyData: flags (256 или 257)");
-    private final TextField keyProtocol = new TextField("DNSSEC keyData: protocol");
-    private final TextField keyAlgorithm = new TextField("DNSSEC keyData: algorithm");
-    private final TextArea keyPublicKey = new TextArea("DNSSEC keyData: pubKey (Base64)");
-    private final TextField maxSigLife = new TextField("DNSSEC maxSigLife (секунд, необязательно)");
-    private final Checkbox dnssecUrgent = new Checkbox("Срочное изменение DNSSEC (urgent)");
+    private final DnssecFields dnssec = new DnssecFields(this::notifyChanged);
     private final Select<String> restoreAction = new Select<>();
     private final TextArea restorePreData = new TextArea("Данные до удаления (preData)");
     private final TextArea restorePostData = new TextArea("Данные после восстановления (postData)");
@@ -83,7 +65,7 @@ final class DomainMutationForm extends VerticalLayout {
         authInfo.setWidthFull();
         authInfo.setValueChangeMode(ValueChangeMode.EAGER);
         authInfo.addValueChangeListener(event -> notifyChanged());
-        generateAuthInfo.addClickListener(event -> authInfo.setValue(generatePassword()));
+        generateAuthInfo.addClickListener(event -> authInfo.setValue(AuthInfoGenerator.generate()));
         nameserverMode.setLabel("Способ задания NS");
         nameserverMode.setItems("hostObj", "hostAttr");
         nameserverMode.setItemLabelGenerator(
@@ -98,51 +80,6 @@ final class DomainMutationForm extends VerticalLayout {
                     updateNameserverVisibility();
                     notifyChanged();
                 });
-        dnssecCreateMode.setLabel("DNSSEC при создании");
-        dnssecCreateMode.setItems("none", "ds", "key");
-        dnssecCreateMode.setItemLabelGenerator(
-                value ->
-                        switch (value) {
-                            case "ds" -> "DS data";
-                            case "key" -> "Key data";
-                            default -> "Без DNSSEC";
-                        });
-        dnssecCreateMode.setValue("none");
-        dnssecCreateMode.setWidthFull();
-        dnssecCreateMode.addValueChangeListener(
-                event -> {
-                    updateDnssecVisibility();
-                    notifyChanged();
-                });
-        dnssecAction.setLabel("DNSSEC при обновлении");
-        dnssecAction.setItems("keep", "add", "rem", "add-key", "rem-key", "remall", "life");
-        dnssecAction.setItemLabelGenerator(
-                value ->
-                        switch (value) {
-                            case "add" -> "Добавить DS";
-                            case "rem" -> "Снять DS";
-                            case "remall" -> "Снять все DS";
-                            case "add-key" -> "Добавить keyData";
-                            case "rem-key" -> "Снять keyData";
-                            case "life" -> "Изменить maxSigLife";
-                            default -> "Не менять";
-                        });
-        dnssecAction.setValue("keep");
-        dnssecAction.setWidthFull();
-        dnssecAction.addValueChangeListener(
-                event -> {
-                    updateDnssecVisibility();
-                    notifyChanged();
-                });
-        dsIncludeKey.addValueChangeListener(
-                event -> {
-                    updateDnssecVisibility();
-                    notifyChanged();
-                });
-        dnssecUrgent.addValueChangeListener(event -> notifyChanged());
-        keyPublicKey.setWidthFull();
-        keyPublicKey.setValueChangeMode(ValueChangeMode.EAGER);
-        keyPublicKey.addValueChangeListener(event -> notifyChanged());
         restoreAction.setLabel("Действие RGP");
         restoreAction.setItems("request", "report");
         restoreAction.setItemLabelGenerator(
@@ -193,19 +130,7 @@ final class DomainMutationForm extends VerticalLayout {
                 srvStreet,
                 srvCity,
                 srvProvince,
-                dnssecCreateMode,
-                dnssecAction,
-                dsKeyTag,
-                dsAlgorithm,
-                dsDigestType,
-                dsDigest,
-                dsIncludeKey,
-                keyFlags,
-                keyProtocol,
-                keyAlgorithm,
-                keyPublicKey,
-                maxSigLife,
-                dnssecUrgent,
+                dnssec,
                 restoreAction,
                 restorePreData,
                 restorePostData,
@@ -248,8 +173,7 @@ final class DomainMutationForm extends VerticalLayout {
         srvStreet.setVisible(create || update);
         srvCity.setVisible(create || update);
         srvProvince.setVisible(create || update);
-        dnssecAction.setVisible(update);
-        dnssecCreateMode.setVisible(create);
+        dnssec.configure(command);
         restoreAction.setVisible(restore);
         if (create) {
             registrant.setValue(
@@ -281,13 +205,6 @@ final class DomainMutationForm extends VerticalLayout {
                 }
             }
         }
-        if (create || update) {
-            dsAlgorithm.setValue("13");
-            dsDigestType.setValue("2");
-            keyFlags.setValue("256");
-            keyProtocol.setValue("3");
-            keyAlgorithm.setValue("13");
-        }
         hint.setText(
                 switch (command) {
                     case "domain:create" ->
@@ -298,7 +215,6 @@ final class DomainMutationForm extends VerticalLayout {
                             "Сначала отправьте request для домена в redemptionPeriod. После перехода в pendingRestore отправьте report; время укажите в UTC, например 2026-10-23T10:00:00Z.";
                     default -> "";
                 });
-        updateDnssecVisibility();
         updateNameserverVisibility();
         updateRestoreVisibility();
         configuring = false;
@@ -319,12 +235,9 @@ final class DomainMutationForm extends VerticalLayout {
 
     boolean ready() {
         return switch (operation) {
-            case "domain:create" ->
-                    !registrant.isEmpty()
-                            && !authInfo.isEmpty()
-                            && dnssecFieldsReady(dnssecCreateMode.getValue());
+            case "domain:create" -> !registrant.isEmpty() && !authInfo.isEmpty() && dnssec.ready();
             case "domain:update" ->
-                    dnssecFieldsReady(dnssecAction.getValue())
+                    dnssec.ready()
                             && (!registrant.isEmpty()
                                     || !authInfo.isEmpty()
                                     || !addNameservers.isEmpty()
@@ -337,7 +250,7 @@ final class DomainMutationForm extends VerticalLayout {
                                     || !srvStreet.isEmpty()
                                     || !srvCity.isEmpty()
                                     || !srvProvince.isEmpty()
-                                    || !"keep".equals(dnssecAction.getValue()));
+                                    || dnssec.changes());
             case "domain:restore" ->
                     !"report".equals(restoreAction.getValue())
                             || (!restorePreData.isEmpty()
@@ -348,14 +261,6 @@ final class DomainMutationForm extends VerticalLayout {
                                     && !restoreStatement1.isEmpty());
             default -> false;
         };
-    }
-
-    private boolean dnssecFieldsReady(String mode) {
-        boolean ds = "ds".equals(mode) || "add".equals(mode) || "rem".equals(mode);
-        boolean key = "key".equals(mode) || "add-key".equals(mode) || "rem-key".equals(mode);
-        if (ds && (dsKeyTag.isEmpty() || dsDigest.isEmpty())) return false;
-        if ((key || (ds && dsIncludeKey.getValue())) && keyPublicKey.isEmpty()) return false;
-        return !"life".equals(mode) || !maxSigLife.isEmpty();
     }
 
     Map<String, String> values() {
@@ -379,19 +284,6 @@ final class DomainMutationForm extends VerticalLayout {
         result.put("domainSrvStreet", srvStreet.getValue());
         result.put("domainSrvCity", srvCity.getValue());
         result.put("domainSrvProvince", srvProvince.getValue());
-        result.put("domainDnssecAction", dnssecAction.getValue());
-        result.put("domainDnssecCreateMode", dnssecCreateMode.getValue());
-        result.put("domainDsKeyTag", dsKeyTag.getValue());
-        result.put("domainDsAlgorithm", dsAlgorithm.getValue());
-        result.put("domainDsDigestType", dsDigestType.getValue());
-        result.put("domainDsDigest", dsDigest.getValue());
-        result.put("domainDsIncludeKey", Boolean.toString(dsIncludeKey.getValue()));
-        result.put("domainKeyFlags", keyFlags.getValue());
-        result.put("domainKeyProtocol", keyProtocol.getValue());
-        result.put("domainKeyAlgorithm", keyAlgorithm.getValue());
-        result.put("domainKeyPublicKey", keyPublicKey.getValue());
-        result.put("domainMaxSigLife", maxSigLife.getValue());
-        result.put("domainDnssecUrgent", Boolean.toString(dnssecUrgent.getValue()));
         result.put("domainRestoreAction", restoreAction.getValue());
         result.put("domainRestorePreData", restorePreData.getValue());
         result.put("domainRestorePostData", restorePostData.getValue());
@@ -401,6 +293,7 @@ final class DomainMutationForm extends VerticalLayout {
         result.put("domainRestoreStatement1", restoreStatement1.getValue());
         result.put("domainRestoreStatement2", restoreStatement2.getValue());
         result.put("domainRestoreOther", restoreOther.getValue());
+        result.putAll(dnssec.values());
         return result;
     }
 
@@ -416,33 +309,7 @@ final class DomainMutationForm extends VerticalLayout {
         removeHostAttributes.clear();
         authInfo.clear();
         nameserverMode.setValue("hostObj");
-        keyPublicKey.clear();
-        dnssecCreateMode.setValue("none");
-        dnssecAction.setValue("keep");
-        dsIncludeKey.setValue(false);
-        dnssecUrgent.setValue(false);
         restoreAction.setValue("request");
-    }
-
-    private void updateDnssecVisibility() {
-        String mode =
-                "domain:create".equals(operation)
-                        ? dnssecCreateMode.getValue()
-                        : dnssecAction.getValue();
-        boolean ds = "ds".equals(mode) || "add".equals(mode) || "rem".equals(mode);
-        boolean key = "key".equals(mode) || "add-key".equals(mode) || "rem-key".equals(mode);
-        dsKeyTag.setVisible(ds);
-        dsAlgorithm.setVisible(ds);
-        dsDigestType.setVisible(ds);
-        dsDigest.setVisible(ds);
-        dsIncludeKey.setVisible(ds);
-        boolean keyFields = key || (ds && dsIncludeKey.getValue());
-        keyFlags.setVisible(keyFields);
-        keyProtocol.setVisible(keyFields);
-        keyAlgorithm.setVisible(keyFields);
-        keyPublicKey.setVisible(keyFields);
-        maxSigLife.setVisible(!"none".equals(mode) && !"keep".equals(mode));
-        dnssecUrgent.setVisible("domain:update".equals(operation) && !"keep".equals(mode));
     }
 
     private void updateNameserverVisibility() {
@@ -486,24 +353,9 @@ final class DomainMutationForm extends VerticalLayout {
             srvStreet,
             srvCity,
             srvProvince,
-            dsKeyTag,
-            dsAlgorithm,
-            dsDigestType,
-            dsDigest,
-            keyFlags,
-            keyProtocol,
-            keyAlgorithm,
-            maxSigLife,
             restoreDeletedAt,
             restoreRestoredAt,
             restoreReason
         };
-    }
-
-    private static String generatePassword() {
-        StringBuilder value = new StringBuilder(20);
-        for (int index = 0; index < 20; index++)
-            value.append(PASSWORD_CHARS.charAt(RANDOM.nextInt(PASSWORD_CHARS.length())));
-        return value.toString();
     }
 }

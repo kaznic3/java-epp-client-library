@@ -13,21 +13,15 @@ import com.vaadin.flow.component.select.Select;
 import com.vaadin.flow.component.textfield.PasswordField;
 import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
-import com.vaadin.flow.component.upload.Upload;
 import com.vaadin.flow.data.value.ValueChangeMode;
-import com.vaadin.flow.server.streams.UploadHandler;
-import java.util.Base64;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.function.BooleanSupplier;
 import java.util.stream.Collectors;
 import kz.newt.eppclient.command.DomainInfo;
 import kz.newt.eppclient.command.TransferAction;
 import kz.newt.eppclient.kaznic.v2026.AccountInfo;
-import kz.newt.eppclient.kaznic.v2026.DetachedSignature;
-import kz.newt.eppclient.kaznic.v2026.DigitalSignature;
 import kz.newt.eppclient.kaznic.v2026.Transliterator;
 
 /**
@@ -35,11 +29,7 @@ import kz.newt.eppclient.kaznic.v2026.Transliterator;
  * footer. It knows which inputs a command needs but never talks to the server.
  */
 final class CommandForm extends VerticalLayout {
-    private static final String SIGNATURE_PROMPT =
-            "Загрузите CMS-файл (DER, PEM или Base64; до 1 МиБ)";
-
     private final Runnable onChange;
-    private final BooleanSupplier connected;
 
     private final H3 title = new H3("Домен");
     private final Span subtitle = new Span("Форма");
@@ -58,22 +48,14 @@ final class CommandForm extends VerticalLayout {
     private final CheckboxGroup<AccountInfo.Item> accountItems = new CheckboxGroup<>();
     private final DomainMutationForm domainMutationForm = new DomainMutationForm(this::changed);
     private final ContactMutationForm contactMutationForm = new ContactMutationForm(this::changed);
-    private final TextField hostIpv4 = new TextField("IPv4 при создании (через запятую)");
-    private final TextField hostIpv6 = new TextField("IPv6 при создании (через запятую)");
-    private final TextField hostAddIpv4 = new TextField("Добавить IPv4 (через запятую)");
-    private final TextField hostAddIpv6 = new TextField("Добавить IPv6 (через запятую)");
-    private final TextField hostRemoveIpv4 = new TextField("Снять IPv4 (через запятую)");
-    private final TextField hostRemoveIpv6 = new TextField("Снять IPv6 (через запятую)");
-    private final TextField hostNewName = new TextField("Новое имя хоста");
+    private final HostForm hostForm = new HostForm(this::changed);
     private final PasswordField newPassword = new PasswordField("Новый пароль (6–16 символов)");
     private final PasswordField confirmPassword = new PasswordField("Повторите новый пароль");
     private final TextArea transliterationInput = new TextArea("Текст для транслитерации");
     private final TextArea transliterationResult = new TextArea("Результат");
     private final Select<String> rdapType = new Select<>();
     private final TextField rdapBaseUrl = new TextField("RDAP base URL (HTTPS; пусто = IANA)");
-    private final Select<DigitalSignature.SignerRole> signatureSigner = new Select<>();
-    private final Upload signatureUpload = createSignatureUpload();
-    private final Span signatureInfo = new Span(SIGNATURE_PROMPT);
+    private final SignatureForm signature;
     private final Span hint = new Span();
     private final Span note = new Span();
     private final Button send = new Button("OK");
@@ -83,10 +65,6 @@ final class CommandForm extends VerticalLayout {
     private String operation = "check";
     private boolean changing;
     private Map<String, String> defaults = Map.of();
-    private String signatureCms = "";
-    private volatile long signatureUploadVersion;
-    private volatile String signatureUploadName;
-    private volatile long signatureUploadSize = -1;
 
     /**
      * {@code onChange} fires after any user edit or command switch; {@code onSend} and {@code
@@ -98,7 +76,10 @@ final class CommandForm extends VerticalLayout {
             Runnable onPrepareAgain,
             BooleanSupplier connected) {
         this.onChange = onChange;
-        this.connected = connected;
+        signature =
+                new SignatureForm(
+                        this::changed,
+                        () -> "tools:sign-send".equals(command()) && connected.getAsBoolean());
         setWidthFull();
         setMinWidth("18rem");
         VerticalLayout head = new VerticalLayout(title, subtitle, note);
@@ -112,18 +93,7 @@ final class CommandForm extends VerticalLayout {
         identifier.addValueChangeListener(event -> changed());
         for (TextField field :
                 new TextField[] {
-                    addStatus,
-                    removeStatus,
-                    currentExpiration,
-                    years,
-                    hostIpv4,
-                    hostIpv6,
-                    hostAddIpv4,
-                    hostAddIpv6,
-                    hostRemoveIpv4,
-                    hostRemoveIpv6,
-                    hostNewName,
-                    transferAuthRoid
+                    addStatus, removeStatus, currentExpiration, years, transferAuthRoid
                 }) {
             field.setValueChangeMode(ValueChangeMode.EAGER);
             field.addValueChangeListener(event -> changed());
@@ -162,41 +132,6 @@ final class CommandForm extends VerticalLayout {
         rdapBaseUrl.setValueChangeMode(ValueChangeMode.EAGER);
         rdapBaseUrl.setPlaceholder("https://rdap.example.kz/");
         rdapBaseUrl.addValueChangeListener(event -> changed());
-        signatureSigner.setLabel("Кто подписал документ");
-        signatureSigner.setItems(DigitalSignature.SignerRole.values());
-        signatureSigner.setValue(DigitalSignature.SignerRole.CURRENT_REGISTRANT);
-        signatureSigner.addValueChangeListener(event -> changed());
-        signatureUpload.setMaxFiles(1);
-        signatureUpload.setMaxFileSize(DetachedSignature.MAX_FILE_BYTES);
-        signatureUpload.setWidthFull();
-        signatureUpload.addStartedListener(
-                event -> {
-                    signatureUploadVersion++;
-                    signatureUploadName = event.getFileName();
-                    signatureUploadSize = event.getContentLength();
-                    signatureCms = "";
-                    signatureInfo.setText("Проверяю CMS-файл…");
-                    changed();
-                });
-        signatureUpload.addFileRejectedListener(
-                event -> {
-                    forgetSignatureUpload();
-                    signatureInfo.setText("Файл отклонён: " + event.getErrorMessage());
-                    changed();
-                });
-        signatureUpload.addFailedListener(
-                event -> {
-                    forgetSignatureUpload();
-                    signatureInfo.setText("Загрузка CMS-файла не завершилась");
-                    changed();
-                });
-        signatureUpload.addFileRemovedListener(
-                event -> {
-                    forgetSignatureUpload();
-                    signatureInfo.setText(SIGNATURE_PROMPT);
-                    changed();
-                });
-
         VerticalLayout body =
                 new VerticalLayout(
                         identifier,
@@ -211,22 +146,14 @@ final class CommandForm extends VerticalLayout {
                         accountItems,
                         domainMutationForm,
                         contactMutationForm,
-                        hostIpv4,
-                        hostIpv6,
-                        hostAddIpv4,
-                        hostAddIpv6,
-                        hostRemoveIpv4,
-                        hostRemoveIpv6,
-                        hostNewName,
+                        hostForm,
                         newPassword,
                         confirmPassword,
                         transliterationInput,
                         transliterationResult,
                         rdapType,
                         rdapBaseUrl,
-                        signatureSigner,
-                        signatureUpload,
-                        signatureInfo,
+                        signature,
                         hint);
         body.setPadding(false);
         body.getChildren()
@@ -241,77 +168,6 @@ final class CommandForm extends VerticalLayout {
         prepareAgain.addClickListener(event -> onPrepareAgain.run());
         HorizontalLayout footer = new HorizontalLayout(prepareAgain, send);
         add(head, pills, body, footer);
-    }
-
-    private Upload createSignatureUpload() {
-        return new Upload(
-                UploadHandler.inMemory(
-                        (metadata, bytes) -> {
-                            long uploadVersion = signatureUploadVersion;
-                            String normalized;
-                            try {
-                                normalized = DetachedSignature.readBase64(bytes);
-                            } catch (IllegalArgumentException exception) {
-                                getUI().ifPresent(
-                                                ui ->
-                                                        ui.access(
-                                                                () -> {
-                                                                    if (!currentSignatureUpload(
-                                                                            uploadVersion,
-                                                                            metadata.fileName(),
-                                                                            metadata
-                                                                                    .contentLength()))
-                                                                        return;
-                                                                    forgetSignatureUpload();
-                                                                    signatureInfo.setText(
-                                                                            "CMS отклонён: "
-                                                                                    + exception
-                                                                                            .getMessage());
-                                                                    changed();
-                                                                }));
-                                return;
-                            }
-                            String sha256 =
-                                    DetachedSignature.sha256Hex(
-                                            Base64.getDecoder().decode(normalized));
-                            getUI().ifPresent(
-                                            ui ->
-                                                    ui.access(
-                                                            () -> {
-                                                                if (!currentSignatureUpload(
-                                                                                uploadVersion,
-                                                                                metadata.fileName(),
-                                                                                metadata
-                                                                                        .contentLength())
-                                                                        || !"tools:sign-send"
-                                                                                .equals(command())
-                                                                        || !connected
-                                                                                .getAsBoolean())
-                                                                    return;
-                                                                signatureCms = normalized;
-                                                                signatureInfo.setText(
-                                                                        "CMS: "
-                                                                                + metadata
-                                                                                        .fileName()
-                                                                                + " · SHA-256 "
-                                                                                + sha256);
-                                                                changed();
-                                                            }));
-                        }));
-    }
-
-    private boolean currentSignatureUpload(long version, String fileName, long fileSize) {
-        return signatureUploadName != null
-                && signatureUploadVersion == version
-                && signatureUploadName.equals(fileName)
-                && (signatureUploadSize < 0 || fileSize < 0 || signatureUploadSize == fileSize);
-    }
-
-    private void forgetSignatureUpload() {
-        signatureUploadVersion++;
-        signatureUploadName = null;
-        signatureUploadSize = -1;
-        signatureCms = "";
     }
 
     /** Field listeners stay quiet while the form itself rearranges fields. */
@@ -339,63 +195,25 @@ final class CommandForm extends VerticalLayout {
         contactMutationForm.setDefaults(defaults);
     }
 
-    /** Commands whose request view is not an EPP command the XML view could resend as is. */
+    /** Whether the XML view may resend the request of the current command as is. */
     boolean xmlCommand() {
-        return switch (command()) {
-            case "tools:translit",
-                    "tools:rdap",
-                    "tools:sign-doc",
-                    "session:hello",
-                    "session:passwd" ->
-                    false;
-            default -> true;
-        };
+        return CommandCatalog.xmlCommand(command());
     }
 
     /** Switches the group without notifying; the caller builds the first preview. */
     void selectGroup(String selected) {
         changing = true;
         group = selected;
-        title.setText(
-                switch (selected) {
-                    case "contact" -> "Контакт";
-                    case "host" -> "Хост";
-                    case "poll" -> "Очередь poll";
-                    case "account" -> "Аккаунт";
-                    case "tools" -> "Инструменты";
-                    case "session" -> "Сеанс";
-                    default -> "Домен";
-                });
+        title.setText(CommandCatalog.title(selected));
         identifier.clear();
         if ("domain".equals(selected))
             identifier.setValue(defaults.getOrDefault("demo.domain.name", ""));
         else if ("contact".equals(selected))
             identifier.setValue(defaults.getOrDefault("demo.contact.id", ""));
-        operation =
-                switch (selected) {
-                    case "poll" -> "req";
-                    case "account" -> "info";
-                    case "tools" -> "translit";
-                    case "session" -> "hello";
-                    default -> "check";
-                };
+        operation = CommandCatalog.firstOperation(selected);
         renderPills();
-        identifier.setLabel(
-                switch (selected) {
-                    case "contact" -> "ID контакта";
-                    case "host" -> "Имя хоста";
-                    case "poll" -> "ID сообщения для ack";
-                    default -> "Имя домена";
-                });
-        if ("check".equals(operation))
-            identifier.setLabel(identifier.getLabel() + " (можно несколько через запятую)");
-        identifier.setPlaceholder(
-                switch (selected) {
-                    case "contact" -> "CONTACT123";
-                    case "host" -> "ns1.example.kz";
-                    case "poll" -> "12345";
-                    default -> "example.kz";
-                });
+        identifier.setLabel(CommandCatalog.identifierLabel(group, operation));
+        identifier.setPlaceholder(CommandCatalog.identifierPlaceholder(selected));
         identifier.setVisible(needsIdentifier());
         configureFields();
         changing = false;
@@ -406,14 +224,7 @@ final class CommandForm extends VerticalLayout {
         operation = selected;
         markPills();
         configureFields();
-        identifier.setLabel(
-                switch (group) {
-                            case "contact" -> "ID контакта";
-                            case "host" -> "Имя хоста";
-                            case "poll" -> "ID сообщения для ack";
-                            default -> "Имя домена";
-                        }
-                        + ("check".equals(selected) ? " (можно несколько через запятую)" : ""));
+        identifier.setLabel(CommandCatalog.identifierLabel(group, selected));
         changed();
         focusIdentifierIfEmpty();
     }
@@ -422,7 +233,7 @@ final class CommandForm extends VerticalLayout {
     private void renderPills() {
         pills.removeAll();
         pillButtons.clear();
-        for (String value : operationsFor(group)) {
+        for (String value : CommandCatalog.operationsFor(group)) {
             Button pill = new Button(value, event -> selectOperation(value));
             pillButtons.put(value, pill);
             pills.add(pill);
@@ -441,36 +252,13 @@ final class CommandForm extends VerticalLayout {
         subtitle.setText("Форма · " + command());
     }
 
-    private static List<String> operationsFor(String group) {
-        return switch (group) {
-            case "poll" -> List.of("req", "ack");
-            case "account" -> List.of("info");
-            case "tools" -> List.of("translit", "sign-doc", "sign-send", "rdap");
-            case "session" -> List.of("hello", "passwd");
-            case "domain" ->
-                    List.of(
-                            "check",
-                            "info",
-                            "create",
-                            "update",
-                            "status",
-                            "renew",
-                            "transfer",
-                            "restore",
-                            "delete");
-            case "contact" ->
-                    List.of("check", "info", "create", "update", "status", "transfer", "delete");
-            case "host" -> List.of("check", "info", "create", "update", "delete");
-            default -> List.of("check", "info");
-        };
-    }
-
     private void configureFields() {
         boolean wasChanging = changing;
         changing = true;
         String command = command();
         domainMutationForm.configure(command);
         contactMutationForm.configure(command);
+        hostForm.configure(command);
         clearInputs();
         boolean statusCommand =
                 "domain:status".equals(command)
@@ -500,30 +288,14 @@ final class CommandForm extends VerticalLayout {
         transferAuthRoid.setVisible("domain:transfer".equals(command));
         accountItems.setVisible("account:info".equals(command));
         accountItems.clear();
-        hostIpv4.setVisible("host:create".equals(command));
-        hostIpv6.setVisible("host:create".equals(command));
-        hostAddIpv4.setVisible("host:update".equals(command));
-        hostAddIpv6.setVisible("host:update".equals(command));
-        hostRemoveIpv4.setVisible("host:update".equals(command));
-        hostRemoveIpv6.setVisible("host:update".equals(command));
-        hostNewName.setVisible("host:update".equals(command));
         newPassword.setVisible("session:passwd".equals(command));
         confirmPassword.setVisible("session:passwd".equals(command));
         transliterationInput.setVisible("tools:translit".equals(command));
         transliterationResult.setVisible("tools:translit".equals(command));
         rdapType.setVisible("tools:rdap".equals(command));
         rdapBaseUrl.setVisible("tools:rdap".equals(command));
-        signatureSigner.setVisible("tools:sign-send".equals(command));
-        signatureUpload.setVisible("tools:sign-send".equals(command));
-        signatureInfo.setVisible("tools:sign-send".equals(command));
-        send.setText(
-                switch (command) {
-                    case "account:info" -> "Получить данные";
-                    case "tools:sign-doc" -> "Создать документ";
-                    case "tools:rdap" -> "Выполнить RDAP";
-                    case "session:passwd" -> "Сменить пароль";
-                    default -> "OK";
-                });
+        signature.setVisible("tools:sign-send".equals(command));
+        send.setText(CommandCatalog.sendText(command));
         send.getElement()
                 .setAttribute(
                         "aria-label",
@@ -532,45 +304,9 @@ final class CommandForm extends VerticalLayout {
         prepareAgain.setVisible(xmlCommand());
         if ("domain:renew".equals(command)) years.setValue("1");
         if ("domain:transfer".equals(command)) years.setValue("0");
-        hint.setText(hintFor(command));
+        hint.setText(CommandCatalog.hintFor(command));
         hint.setVisible(!hint.getText().isBlank());
         changing = wasChanging;
-    }
-
-    private static String hintFor(String command) {
-        return switch (command) {
-            case "domain:status" ->
-                    "Только client-статусы. clientUpdateProhibited снимайте отдельной командой; clientHold отключает домен от DNS.";
-            case "contact:status" ->
-                    "Только client-статусы. clientUpdateProhibited снимайте отдельной командой.";
-            case "domain:renew" ->
-                    "exDate возьмите из domain info. Сервер проверяет эту дату перед продлением.";
-            case "domain:transfer" ->
-                    "Для request нужен authInfo. Период 0 означает без добавления лет.";
-            case "contact:transfer" -> "Для request нужен authInfo контакта.";
-            case "domain:delete" -> "Удаление домена требует отдельного подтверждения.";
-            case "contact:delete", "host:delete" ->
-                    "Удаление объекта требует отдельного подтверждения.";
-            case "host:create" ->
-                    "Для дочернего хоста внутри домена обычно нужны IP-адреса. Для внешнего хоста они могут не требоваться.";
-            case "host:update" ->
-                    "Укажите только изменения. clientUpdateProhibited снимайте отдельной командой.";
-            case "poll:ack" ->
-                    "ACK удаляет сообщение из очереди. Сначала прочитайте его через req.";
-            case "tools:translit" ->
-                    "Локальный расчёт по таблицам KazNIC. Текст не отправляется на EPP-сервер.";
-            case "tools:sign-send" ->
-                    "Отправляет detached CMS/CAdES-T подпись подтверждения личности через kz-law-ext. Перед отправкой проверьте домен, роль подписанта и XML.";
-            case "tools:sign-doc" ->
-                    "Читает domain:info и registrant contact:info, затем создаёт точный UTF-8 документ для detached подписи. Реестр не изменяется.";
-            case "tools:rdap" ->
-                    "Публичный HTTPS RDAP. Для entity, domains и help укажите base URL; domain и nameserver могут использовать IANA bootstrap.";
-            case "session:hello" ->
-                    "Проверяет доступность сервера и показывает его текущее приветствие.";
-            case "session:passwd" ->
-                    "Пароль меняется только при входе (login с newPW): текущий сеанс завершится, клиент войдёт заново. После кода 1000 новый пароль записывается в файл аккаунта. В XML пароли скрыты, clTRID при отправке будет новым.";
-            default -> "";
-        };
     }
 
     // ---------- inputs ----------
@@ -620,7 +356,7 @@ final class CommandForm extends VerticalLayout {
             return "contact:create".equals(command)
                     ? "Нужны имя или организация, улица, город, email и authInfo"
                     : "Укажите хотя бы одно изменение контакта";
-        if ("tools:sign-send".equals(command) && signatureCms.isBlank())
+        if ("tools:sign-send".equals(command) && !signature.ready())
             return "Загрузите CMS-файл подписи";
         if ("status".equals(operation) && addStatus.isEmpty() && removeStatus.isEmpty())
             return "Укажите статусы, которые нужно добавить или снять";
@@ -632,11 +368,7 @@ final class CommandForm extends VerticalLayout {
         if ("host:update".equals(command)
                 && addStatus.isEmpty()
                 && removeStatus.isEmpty()
-                && hostAddIpv4.isEmpty()
-                && hostAddIpv6.isEmpty()
-                && hostRemoveIpv4.isEmpty()
-                && hostRemoveIpv6.isEmpty()
-                && hostNewName.isEmpty()) return "Укажите хотя бы одно изменение хоста";
+                && !hostForm.hasChanges()) return "Укажите хотя бы одно изменение хоста";
         return "";
     }
 
@@ -657,17 +389,10 @@ final class CommandForm extends VerticalLayout {
                         .map(Enum::name)
                         .sorted()
                         .collect(Collectors.joining(",")));
-        fields.put("hostIpv4", hostIpv4.getValue());
-        fields.put("hostIpv6", hostIpv6.getValue());
-        fields.put("hostAddIpv4", hostAddIpv4.getValue());
-        fields.put("hostAddIpv6", hostAddIpv6.getValue());
-        fields.put("hostRemoveIpv4", hostRemoveIpv4.getValue());
-        fields.put("hostRemoveIpv6", hostRemoveIpv6.getValue());
-        fields.put("hostNewName", hostNewName.getValue());
+        fields.putAll(hostForm.values());
         fields.putAll(domainMutationForm.values());
         fields.putAll(contactMutationForm.values());
-        fields.put("signatureCms", signatureCms);
-        fields.put("signatureSignerRole", signatureSigner.getValue().name());
+        fields.putAll(signature.values());
         return fields;
     }
 
@@ -749,6 +474,7 @@ final class CommandForm extends VerticalLayout {
         identifier.clear();
         domainMutationForm.clearValues();
         contactMutationForm.clearValues();
+        hostForm.clearValues();
         clearInputs();
         note("");
         send.setEnabled(false);
@@ -767,20 +493,7 @@ final class CommandForm extends VerticalLayout {
         transliterationResult.clear();
         rdapType.setValue("domain");
         rdapBaseUrl.clear();
-        forgetSignatureUpload();
-        if (signatureUpload.isUploading()) signatureUpload.interruptUpload();
-        signatureUpload.clearFileList();
-        signatureInfo.setText(SIGNATURE_PROMPT);
-        for (TextField field :
-                new TextField[] {
-                    hostIpv4,
-                    hostIpv6,
-                    hostAddIpv4,
-                    hostAddIpv6,
-                    hostRemoveIpv4,
-                    hostRemoveIpv6,
-                    hostNewName
-                }) field.clear();
+        signature.clearValues();
         clearPasswords();
     }
 }

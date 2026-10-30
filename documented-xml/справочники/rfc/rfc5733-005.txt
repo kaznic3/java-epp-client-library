@@ -1,1 +1,0 @@
-<contact:addr type="int"/>

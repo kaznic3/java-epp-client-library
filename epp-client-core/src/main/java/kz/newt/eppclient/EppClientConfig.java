@@ -41,6 +41,20 @@ public final class EppClientConfig {
         return new Builder();
     }
 
+    /** Starts a copy with every setting preserved, for a credential or address change. */
+    public Builder toBuilder() {
+        return builder()
+                .host(host)
+                .port(port)
+                .tls(tls)
+                .allowPlaintextForOte(allowPlaintextForOte)
+                .connectTimeout(connectTimeout)
+                .readTimeout(readTimeout)
+                .credentials(login, password)
+                .profile(profile)
+                .tlsConfig(tlsConfig);
+    }
+
     public String host() {
         return host;
     }

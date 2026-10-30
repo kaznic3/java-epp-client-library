@@ -1,4 +1,0 @@
-<domain:ns>
-     <domain:hostObj>ns1.example.com</domain:hostObj>
-     <domain:hostObj>ns1.example.net</domain:hostObj>
-   </domain:ns>
