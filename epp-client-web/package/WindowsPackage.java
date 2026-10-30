@@ -10,10 +10,10 @@ public final class WindowsPackage {
     private WindowsPackage() {}
 
     public static void main(String[] args) throws IOException, InterruptedException {
-        if (args.length != 7) {
+        if (args.length != 6) {
             throw new IllegalArgumentException(
                     "Expected: build directory, output directory, JAR base name, version, "
-                            + "debug launcher, private-input directory, README");
+                            + "debug launcher, private-input directory");
         }
         if (!System.getProperty("os.name").startsWith("Windows")) {
             throw new IllegalStateException("Build the Windows image on Windows with JDK 25.");
@@ -24,7 +24,6 @@ public final class WindowsPackage {
         Path jar = build.resolve(jarName);
         Path debugLauncher = Path.of(args[4]).toAbsolutePath().normalize();
         Path input = Path.of(args[5]).toAbsolutePath().normalize();
-        Path readme = Path.of(args[6]).toAbsolutePath().normalize();
         Path jpackage = Path.of(System.getProperty("java.home"), "bin", "jpackage.exe");
         if (!Files.isRegularFile(jar)
                 || !Files.isRegularFile(jpackage)
@@ -38,7 +37,7 @@ public final class WindowsPackage {
                             + image
                             + ". Move it elsewhere or choose -Dwindows.package.directory=<directory>.");
         }
-        validateResources(input, readme);
+        validateResources(input);
         Files.createDirectories(output);
         Path staging = Files.createTempDirectory(build, "jpackage-");
         try {
@@ -71,7 +70,7 @@ public final class WindowsPackage {
                     Files.setAttribute(path, "dos:readonly", false);
                 }
             }
-            prepareImage(image, input, readme);
+            prepareImage(image, input);
             System.out.println("Ready: " + image.resolve("KazNIC-EPP.exe"));
         } finally {
             // Delete only the temporary input directory created by this invocation.
@@ -88,23 +87,18 @@ public final class WindowsPackage {
     }
 
     /** Copies the project's own private-input, so the image logs in with the same files. */
-    static void prepareImage(Path image, Path input, Path readme) throws IOException {
-        validateResources(input, readme);
+    static void prepareImage(Path image, Path input) throws IOException {
+        validateResources(input);
         Path target = image.resolve("private-input");
         try (var paths = Files.walk(input)) {
             for (Path source : paths.filter(Files::isRegularFile).toList()) {
                 copyIfMissing(source, target.resolve(input.relativize(source).toString()));
             }
         }
-        // The README is user help only; the application never reads it.
-        if (Files.exists(readme, LinkOption.NOFOLLOW_LINKS)) {
-            copyIfMissing(readme, image.resolve("README.md"));
-        }
     }
 
     /** Without a server profile the packaged application could not offer a login. */
-    private static void validateResources(Path input, Path readme) throws IOException {
-        if (Files.exists(readme, LinkOption.NOFOLLOW_LINKS)) requireFile(readme);
+    private static void validateResources(Path input) throws IOException {
         Path profiles = input.resolve("profiles");
         if (!Files.isDirectory(profiles, LinkOption.NOFOLLOW_LINKS)) {
             throw new IOException("Missing packaging resource: " + profiles);

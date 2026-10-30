@@ -1,8 +1,7 @@
-# Publish only source modules, their build files and codebase documentation.
+# Publish only source modules, their build files and the documented XML fixtures.
 /*
 !/docs/
 !/.gitignore
-!/README.md
 !/pom.xml
 !/.github/
 !/private-input/
@@ -31,7 +30,6 @@
 !/epp-client-console/src/
 /epp-client-web/*
 !/epp-client-web/pom.xml
-!/epp-client-web/README.md
 !/epp-client-web/src/
 !/epp-client-web/package/
 /epp-client-web/package/*
