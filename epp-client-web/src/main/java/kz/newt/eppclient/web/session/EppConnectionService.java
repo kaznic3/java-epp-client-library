@@ -71,6 +71,11 @@ public final class EppConnectionService {
     private final EppSessionFactory factory = new EppSessionFactory();
     private final Path configDirectory = locateConfigDirectory();
     private final LoginFiles loginFiles = new LoginFiles(configDirectory);
+    private final ObjectHistory objectHistory = new ObjectHistory(configDirectory);
+
+    private record HistorySession(Status status, ObjectHistory.Scope scope) {}
+
+    private volatile HistorySession historySession;
     private volatile Status status = idle("Выберите аккаунт и профиль");
     private CompletableFuture<Status> startup = CompletableFuture.completedFuture(status);
     private volatile EppClient client;
@@ -119,6 +124,22 @@ public final class EppConnectionService {
 
     public LoginFiles loginFiles() {
         return loginFiles;
+    }
+
+    public ObjectHistory objectHistory() {
+        return objectHistory;
+    }
+
+    /** Captured before dispatch, so a later account switch cannot reattribute an exchange. */
+    public ObjectHistory.Scope historyScope(Status expectedSession) {
+        HistorySession captured = historySession;
+        if (expectedSession == null
+                || expectedSession != status
+                || !expectedSession.connected()
+                || captured == null
+                || captured.status() != expectedSession)
+            throw new IllegalStateException("EPP-сеанс изменился");
+        return captured.scope();
     }
 
     public Status status() {
@@ -398,7 +419,8 @@ public final class EppConnectionService {
         EppClient active = requireClient();
         if (expectedSession == null || status != expectedSession)
             throw new IllegalStateException(
-                    "EPP-сеанс изменился до отправки команды. Проверьте аккаунт и отправьте заново.");
+                    "EPP-сеанс изменился до отправки команды. Проверьте аккаунт и отправьте"
+                            + " заново.");
         return active;
     }
 
@@ -465,13 +487,23 @@ public final class EppConnectionService {
         return Files.isDirectory(parent) ? parent : here;
     }
 
-    private static Status authenticated(EppClientConfig config, EppClient opened) {
-        return new Status(
-                Phase.AUTHENTICATED,
-                "Подключено",
-                config.login(),
-                config.host(),
-                opened.profileVersion());
+    private Status authenticated(EppClientConfig config, EppClient opened) {
+        Status authenticated =
+                new Status(
+                        Phase.AUTHENTICATED,
+                        "Подключено",
+                        config.login(),
+                        config.host(),
+                        opened.profileVersion());
+        historySession =
+                new HistorySession(
+                        authenticated,
+                        new ObjectHistory.Scope(
+                                config.host(),
+                                config.port(),
+                                opened.profileVersion(),
+                                config.login()));
+        return authenticated;
     }
 
     private static Status connecting(String message) {

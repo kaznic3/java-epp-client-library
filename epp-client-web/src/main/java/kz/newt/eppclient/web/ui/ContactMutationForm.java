@@ -46,7 +46,7 @@ final class ContactMutationForm extends FormLayout {
 
     ContactMutationForm(Runnable changed) {
         this.changed = changed;
-        Ui.responsive(this);
+        configureResponsive();
         for (TextField field : fields()) {
             field.setValueChangeMode(ValueChangeMode.EAGER);
             field.addValueChangeListener(event -> notifyChanged());
@@ -107,6 +107,11 @@ final class ContactMutationForm extends FormLayout {
         configure("");
     }
 
+    /** Shared form-grid rules of Ui.responsive, applied from a method, not the constructor body. */
+    private void configureResponsive() {
+        Ui.responsive(this);
+    }
+
     void configure(String command) {
         configuring = true;
         operation = command;
@@ -121,9 +126,14 @@ final class ContactMutationForm extends FormLayout {
         hint.setText(
                 switch (command) {
                     case "contact:create" ->
-                            "Укажите имя или организацию. Для будущего registrant заполните Residence Details. Кириллица автоматически транслитерируется в int. testepp.nic.kz отклоняет create с кириллическим postalInfo loc (2005), поэтому loc выключен по умолчанию.";
+                            "Укажите имя или организацию. Для будущего registrant заполните"
+                                    + " Residence Details. Кириллица автоматически транслитерируется в"
+                                    + " int. testepp.nic.kz отклоняет create с кириллическим postalInfo"
+                                    + " loc (2005), поэтому loc выключен по умолчанию.";
                     case "contact:update" ->
-                            "Пустые поля остаются без изменений. Если меняете имя, организацию или адрес, заполните весь postalInfo. Для registrant смена имени, организации и IIN/BIN может быть запрещена реестром.";
+                            "Пустые поля остаются без изменений. Если меняете имя, организацию или"
+                                    + " адрес, заполните весь postalInfo. Для registrant смена имени,"
+                                    + " организации и IIN/BIN может быть запрещена реестром.";
                     default -> "";
                 });
         country.setValue("KZ");

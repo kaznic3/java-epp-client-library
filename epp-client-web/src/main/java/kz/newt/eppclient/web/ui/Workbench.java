@@ -13,6 +13,7 @@ import com.vaadin.flow.component.splitlayout.SplitLayout;
 import com.vaadin.flow.server.streams.DownloadHandler;
 import com.vaadin.flow.server.streams.DownloadResponse;
 import java.io.ByteArrayInputStream;
+import java.io.IOException;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
@@ -25,7 +26,9 @@ import kz.newt.eppclient.EppWireGreeting;
 import kz.newt.eppclient.kaznic.v2026.DetachedSignature;
 import kz.newt.eppclient.web.session.EppConnectionService;
 import kz.newt.eppclient.web.session.ManualXmlInspector;
+import kz.newt.eppclient.web.session.ObjectHistory;
 import kz.newt.eppclient.web.session.ReplySummary;
+import kz.newt.eppclient.web.session.SessionHandles;
 
 /**
  * The connected workspace: the form with the manual XML under it, and the journal on the right; the
@@ -44,6 +47,7 @@ final class Workbench extends SplitLayout {
     private EppConnectionService.Status preparedSession;
     private long previewRevision;
     private boolean busy;
+    private final SessionHandles handles = new SessionHandles();
 
     /**
      * {@code openGroup} switches the command group through the shell's navigation; {@code
@@ -60,7 +64,14 @@ final class Workbench extends SplitLayout {
         this.onStatusChange = onStatusChange;
         setSizeFull();
         setMinHeight("0");
-        Ui.hairline(this);
+        // Keep constructor setup local until every child is initialized.
+        getStyle()
+                .set("--vaadin-split-layout-splitter-size", "1px")
+                .set("--vaadin-split-layout-splitter-target-size", "9px")
+                .set(
+                        "--vaadin-split-layout-splitter-background",
+                        "var(--vaadin-border-color-secondary)")
+                .set("--vaadin-split-layout-handle-background", "var(--vaadin-border-color)");
         form =
                 new CommandForm(
                         this::requestPreview,
@@ -68,7 +79,7 @@ final class Workbench extends SplitLayout {
                         this::requestPreview,
                         () -> connections.status().connected());
 
-        xml = new XmlView(this::sendXml, this::reuseParameter);
+        xml = new XmlView(this::sendXml, this::reuseParameter, this::openHistory);
 
         // Left column: the form above the manual XML; the right column is the journal only.
         SplitLayout formAndXml = Ui.hairline(new SplitLayout(form, xml));
@@ -141,6 +152,8 @@ final class Workbench extends SplitLayout {
         ++previewRevision;
         forgetPrepared();
         busy = false;
+        handles.clear();
+        form.suggest(handles);
         form.setDefaults(Map.of());
         form.clear();
         xml.setRequest("", false);
@@ -298,7 +311,8 @@ final class Workbench extends SplitLayout {
                                             }
                                             if (selectedSession != connections.status()) {
                                                 form.error(
-                                                        "EPP-сеанс изменился. Подготовьте запрос заново.");
+                                                        "EPP-сеанс изменился. Подготовьте запрос"
+                                                                + " заново.");
                                                 formReady(false);
                                                 return;
                                             }
@@ -349,6 +363,8 @@ final class Workbench extends SplitLayout {
             sessionChanged();
             return;
         }
+        ObjectHistory.Scope scope = captureHistoryScope(selectedSession);
+        if (scope == null) return;
         String identifier = form.identifier();
         String title = identifier.isBlank() ? form.command() : form.command() + " · " + identifier;
         forgetPrepared();
@@ -357,8 +373,8 @@ final class Workbench extends SplitLayout {
         xml.log().request(title, selected.xml(), "XML запроса");
         xml.log().waiting("Ожидание ответа сервера…");
         run(
-                connections.execute(selected, selectedSession),
-                exchange -> showExchange(title, exchange));
+                recordHistory(connections.execute(selected, selectedSession), scope),
+                result -> showExchange(title, result.exchange(), result.warning()));
     }
 
     private void forgetPrepared() {
@@ -584,6 +600,8 @@ final class Workbench extends SplitLayout {
             onStatusChange.run();
             return;
         }
+        ObjectHistory.Scope scope = captureHistoryScope(selectedSession);
+        if (scope == null) return;
         String title = "XML · " + action;
         ++previewRevision;
         forgetPrepared();
@@ -592,18 +610,62 @@ final class Workbench extends SplitLayout {
         xml.log().request(title, draft, "XML запроса");
         xml.log().waiting("Ожидание ответа сервера…");
         run(
-                connections.executeXml(draft, selectedSession),
-                exchange -> showExchange(title, exchange));
+                recordHistory(connections.executeXml(draft, selectedSession), scope),
+                result -> showExchange(title, result.exchange(), result.warning()));
     }
 
-    private void showExchange(String title, EppWireExchange<?> exchange) {
+    private void openHistory() {
+        EppConnectionService.Status current = connections.status();
+        if (!current.connected()) {
+            xml.error("Для просмотра истории подключитесь к EPP.");
+            onStatusChange.run();
+            return;
+        }
+        ObjectHistory.Scope scope = captureHistoryScope(current);
+        if (scope == null) return;
+        new ObjectHistoryDialog(connections.objectHistory(), scope).open();
+    }
+
+    private ObjectHistory.Scope captureHistoryScope(EppConnectionService.Status session) {
+        try {
+            return connections.historyScope(session);
+        } catch (IllegalStateException exception) {
+            sessionChanged();
+            return null;
+        }
+    }
+
+    private record HistoryResult(EppWireExchange<?> exchange, String warning) {}
+
+    /** Saves before the UI reply callback, even if its window has detached. */
+    private CompletableFuture<HistoryResult> recordHistory(
+            CompletableFuture<EppWireExchange<?>> task, ObjectHistory.Scope scope) {
+        return task.thenApply(
+                exchange -> {
+                    String warning = "";
+                    try {
+                        connections.objectHistory().record(scope, exchange);
+                    } catch (IOException | RuntimeException exception) {
+                        warning =
+                                "\n"
+                                        + "ВНИМАНИЕ: команда обработана сервером, но история действий"
+                                        + " не сохранена. Проверьте доступность и целостность базы"
+                                        + " истории SQLite.";
+                    }
+                    return new HistoryResult(exchange, warning);
+                });
+    }
+
+    private void showExchange(String title, EppWireExchange<?> exchange, String warning) {
         xml.setRequest(exchange.requestXml(), true);
         String code = ReplySummary.code(exchange);
+        handles.observe(form.command(), form.identifier(), exchange);
+        form.suggest(handles);
         xml.log()
                 .reply(
                         title,
                         code,
-                        ReplySummary.of(exchange),
+                        ReplySummary.of(exchange) + warning,
                         exchange.responseXml(),
                         "XML ответа");
         navigation.mark(form.group(), code);

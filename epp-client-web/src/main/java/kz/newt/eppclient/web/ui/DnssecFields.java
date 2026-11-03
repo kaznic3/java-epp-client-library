@@ -29,9 +29,14 @@ final class DnssecFields extends FormLayout {
 
     private String operation = "";
 
+    /** Shared form-grid rules of Ui.responsive, applied from a method, not the constructor body. */
+    private void configureResponsive() {
+        Ui.responsive(this);
+    }
+
     DnssecFields(Runnable changed) {
         this.changed = changed;
-        Ui.responsive(this);
+        configureResponsive();
         for (TextField field : fields()) {
             field.setValueChangeMode(ValueChangeMode.EAGER);
             field.addValueChangeListener(event -> changed.run());

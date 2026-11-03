@@ -18,7 +18,7 @@ final class HostForm extends FormLayout {
     private final TextField newName = new TextField("Новое имя хоста");
 
     HostForm(Runnable changed) {
-        Ui.responsive(this);
+        configureResponsive();
         for (TextField field : fields()) {
             field.setValueChangeMode(ValueChangeMode.EAGER);
             field.addValueChangeListener(event -> changed.run());
@@ -28,6 +28,11 @@ final class HostForm extends FormLayout {
         add(ipv4, ipv6, addIpv4, addIpv6, removeIpv4, removeIpv6);
         add(newName, 2);
         configure("");
+    }
+
+    /** Shared form-grid rules of Ui.responsive, applied from a method, not the constructor body. */
+    private void configureResponsive() {
+        Ui.responsive(this);
     }
 
     void configure(String command) {

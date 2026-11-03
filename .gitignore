@@ -88,3 +88,8 @@ nbactions.xml
 *.iml
 .DS_Store
 Thumbs.db
+
+# Runtime object history belongs to this local installation.
+/private-input/object-history.properties
+/private-input/.object-history-*
+/private-input/object-history.sqlite*

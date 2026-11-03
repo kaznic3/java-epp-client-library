@@ -2,6 +2,7 @@ package kz.newt.eppclient.web.ui;
 
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
+import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.formlayout.FormLayout;
 import com.vaadin.flow.component.html.H5;
 import com.vaadin.flow.component.icon.VaadinIcon;
@@ -12,7 +13,9 @@ import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.data.value.ValueChangeMode;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 /** Fields specific to domain create, update and restore, grouped into titled sections. */
 final class DomainMutationForm extends FormLayout {
@@ -22,14 +25,14 @@ final class DomainMutationForm extends FormLayout {
     private final H5 nameserverSection = Ui.section("Серверы имён");
     private final H5 contactSection = Ui.section("Контакты");
     private final H5 purposeSection = Ui.section("Назначение и адрес сервера");
-    private final TextField registrant = new TextField("Registrant ID");
+    private final ComboBox<String> registrant = new ComboBox<>("Registrant ID");
     private final IntegerSlider years = new IntegerSlider("Период регистрации", 1, 10);
     private final TextField nameservers = new TextField("NS через запятую");
     private final Select<String> nameserverMode = new Select<>();
     private final TextArea hostAttributes = new TextArea("NS hostAttr (по одному в строке)");
-    private final TextField admin = new TextField("Admin ID (пусто = registrant)");
-    private final TextField tech = new TextField("Tech ID (пусто = registrant)");
-    private final TextField billing = new TextField("Billing ID (необязательно)");
+    private final ComboBox<String> admin = new ComboBox<>("Admin ID (пусто = registrant)");
+    private final ComboBox<String> tech = new ComboBox<>("Tech ID (пусто = registrant)");
+    private final ComboBox<String> billing = new ComboBox<>("Billing ID (необязательно)");
     private final PasswordField authInfo = new PasswordField("authInfo домена");
     private final Button generateAuthInfo = new Button(VaadinIcon.MAGIC.create());
     private final TextField addNameservers = new TextField("Добавить NS через запятую");
@@ -62,9 +65,16 @@ final class DomainMutationForm extends FormLayout {
 
     DomainMutationForm(Runnable changed) {
         this.changed = changed;
-        Ui.responsive(this);
+        configureResponsive();
         for (TextField field : fields()) {
             field.setValueChangeMode(ValueChangeMode.EAGER);
+            field.addValueChangeListener(event -> notifyChanged());
+        }
+        // Contact-ID fields: free text stays valid, the drop-down lists known contacts.
+        for (ComboBox<String> field : contactIds()) {
+            field.setItems(List.of());
+            field.setAllowCustomValue(true);
+            field.addCustomValueSetListener(event -> setContactId(field, event.getDetail()));
             field.addValueChangeListener(event -> notifyChanged());
         }
         years.setMinMaxVisible(true);
@@ -144,6 +154,11 @@ final class DomainMutationForm extends FormLayout {
         configure("");
     }
 
+    /** Shared form-grid rules of Ui.responsive, applied from a method, not the constructor body. */
+    private void configureResponsive() {
+        Ui.responsive(this);
+    }
+
     void configure(String command) {
         configuring = true;
         operation = command;
@@ -181,7 +196,8 @@ final class DomainMutationForm extends FormLayout {
         dnssec.configure(command);
         restoreAction.setVisible(restore);
         if (create) {
-            registrant.setValue(
+            setContactId(
+                    registrant,
                     defaultValue("registrant", defaults.getOrDefault("demo.contact.id", "")));
             years.setValue(defaultYears());
             nameservers.setValue(defaultValue("nameservers"));
@@ -195,14 +211,14 @@ final class DomainMutationForm extends FormLayout {
                 if (entry.isEmpty()) continue;
                 String[] pair = entry.split("=", 2);
                 if (pair.length == 1) {
-                    admin.setValue(entry);
-                    tech.setValue(entry);
+                    setContactId(admin, entry);
+                    setContactId(tech, entry);
                 } else {
                     switch (pair[0].trim().toLowerCase(java.util.Locale.ROOT)) {
-                        case "admin" -> admin.setValue(pair[1].trim());
-                        case "tech" -> tech.setValue(pair[1].trim());
-                        case "billing" -> billing.setValue(pair[1].trim());
-                        case "registrant" -> registrant.setValue(pair[1].trim());
+                        case "admin" -> setContactId(admin, pair[1].trim());
+                        case "tech" -> setContactId(tech, pair[1].trim());
+                        case "billing" -> setContactId(billing, pair[1].trim());
+                        case "registrant" -> setContactId(registrant, pair[1].trim());
                         default -> {
                             /* Keep unsupported contact types out of the form. */
                         }
@@ -213,11 +229,15 @@ final class DomainMutationForm extends FormLayout {
         hint.setText(
                 switch (command) {
                     case "domain:create" ->
-                            "Registrant и контакты должны существовать. Пустые admin/tech берутся из registrant. DNSSEC заполняйте целиком.";
+                            "Registrant и контакты должны существовать. Пустые admin/tech берутся"
+                                    + " из registrant. DNSSEC заполняйте целиком.";
                     case "domain:update" ->
-                            "Укажите только изменения. Контакты вводите как type=id; для srvloc заполните все три поля.";
+                            "Укажите только изменения. Контакты вводите как type=id; для srvloc"
+                                    + " заполните все три поля.";
                     case "domain:restore" ->
-                            "Сначала отправьте request для домена в redemptionPeriod. После перехода в pendingRestore отправьте report; время укажите в UTC, например 2026-10-23T10:00:00Z.";
+                            "Сначала отправьте request для домена в redemptionPeriod. После"
+                                    + " перехода в pendingRestore отправьте report; время укажите в"
+                                    + " UTC, например 2026-10-23T10:00:00Z.";
                     default -> "";
                 });
         updateNameserverVisibility();
@@ -284,14 +304,14 @@ final class DomainMutationForm extends FormLayout {
 
     Map<String, String> values() {
         Map<String, String> result = new HashMap<>();
-        result.put("domainRegistrant", registrant.getValue());
+        result.put("domainRegistrant", value(registrant));
         result.put("domainYears", String.valueOf(years.getValue()));
         result.put("domainNameservers", nameservers.getValue());
         result.put("domainNameserverMode", nameserverMode.getValue());
         result.put("domainHostAttributes", hostAttributes.getValue());
-        result.put("domainAdmin", admin.getValue());
-        result.put("domainTech", tech.getValue());
-        result.put("domainBilling", billing.getValue());
+        result.put("domainAdmin", value(admin));
+        result.put("domainTech", value(tech));
+        result.put("domainBilling", value(billing));
         result.put("domainAuthInfo", authInfo.getValue());
         result.put("domainAddNameservers", addNameservers.getValue());
         result.put("domainRemoveNameservers", removeNameservers.getValue());
@@ -322,6 +342,7 @@ final class DomainMutationForm extends FormLayout {
 
     private void clearFields() {
         for (TextField field : fields()) field.clear();
+        for (ComboBox<String> field : contactIds()) field.clear();
         for (TextArea field : reportAreas()) field.clear();
         hostAttributes.clear();
         addHostAttributes.clear();
@@ -353,17 +374,42 @@ final class DomainMutationForm extends FormLayout {
         };
     }
 
+    /** Shows the contacts this session has seen in the Registrant/Admin/Tech/Billing drop-downs. */
+    void suggest(List<String> contacts) {
+        boolean wasConfiguring = configuring;
+        configuring = true;
+        try {
+            for (ComboBox<String> field : contactIds()) {
+                String previous = field.getValue();
+                field.setItems(contacts);
+                if (!Objects.equals(previous, field.getValue())) field.setValue(previous);
+            }
+        } finally {
+            configuring = wasConfiguring;
+        }
+    }
+
+    private static void setContactId(ComboBox<String> field, String value) {
+        field.setValue(value == null || value.isEmpty() ? null : value);
+    }
+
+    private List<ComboBox<String>> contactIds() {
+        return List.of(registrant, admin, tech, billing);
+    }
+
+    /** ComboBox yields null when empty; the fields map must not carry null values. */
+    private static String value(ComboBox<String> field) {
+        String value = field.getValue();
+        return value == null ? "" : value;
+    }
+
     private void notifyChanged() {
         if (!configuring) changed.run();
     }
 
     private TextField[] fields() {
         return new TextField[] {
-            registrant,
             nameservers,
-            admin,
-            tech,
-            billing,
             addNameservers,
             removeNameservers,
             addContacts,

@@ -43,6 +43,10 @@ final class XmlView extends VerticalLayout {
     }
 
     XmlView(Runnable onSend, Consumer<ExchangeLog.Parameter> onReuse) {
+        this(onSend, onReuse, null);
+    }
+
+    XmlView(Runnable onSend, Consumer<ExchangeLog.Parameter> onReuse, Runnable onHistory) {
         this.log = new ExchangeLog(onReuse);
         setSizeFull();
         setMinHeight("0");
@@ -91,8 +95,17 @@ final class XmlView extends VerticalLayout {
         Button clear = new Button("Очистить", VaadinIcon.TRASH.create(), event -> log.clear());
         clear.addThemeVariants(ButtonVariant.TERTIARY);
         clear.setTooltipText("Убрать записи журнала с этой страницы");
+        Button savedHistory = new Button("История", VaadinIcon.CLOCK.create());
+        savedHistory.addThemeVariants(ButtonVariant.TERTIARY);
+        savedHistory.setTooltipText("История действий этого сервера и аккаунта");
+        savedHistory.setEnabled(onHistory != null);
+        savedHistory.addClickListener(
+                event -> {
+                    if (onHistory != null) onHistory.run();
+                });
         H4 historyTitle = new H4("Журнал обмена");
-        HorizontalLayout historyHeader = new HorizontalLayout(historyTitle, clear);
+        HorizontalLayout historyHeader = new HorizontalLayout(historyTitle, savedHistory, clear);
+        historyHeader.setWrap(true);
         historyHeader.setWidthFull();
         historyHeader.setPadding(true);
         historyHeader.setAlignItems(Alignment.CENTER);

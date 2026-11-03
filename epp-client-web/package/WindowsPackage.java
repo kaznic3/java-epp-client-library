@@ -35,7 +35,8 @@ public final class WindowsPackage {
             throw new IOException(
                     "The image already exists: "
                             + image
-                            + ". Move it elsewhere or choose -Dwindows.package.directory=<directory>.");
+                            + ". Move it elsewhere or choose"
+                            + " -Dwindows.package.directory=<directory>.");
         }
         validateResources(input);
         Files.createDirectories(output);
@@ -59,6 +60,8 @@ public final class WindowsPackage {
                             output.toString(),
                             "--java-options",
                             "-Depp.packageRoot=$ROOTDIR",
+                            "--java-options",
+                            "--enable-native-access=ALL-UNNAMED",
                             "--add-launcher",
                             "KazNIC-EPP-Debug=" + debugLauncher);
             int exit = new ProcessBuilder(command).inheritIO().start().waitFor();
@@ -91,7 +94,24 @@ public final class WindowsPackage {
         validateResources(input);
         Path target = image.resolve("private-input");
         try (var paths = Files.walk(input)) {
-            for (Path source : paths.filter(Files::isRegularFile).toList()) {
+            for (Path source :
+                    paths.filter(Files::isRegularFile)
+                            .filter(
+                                    path ->
+                                            !path.getFileName()
+                                                    .toString()
+                                                    .equals("object-history.properties"))
+                            .filter(
+                                    path ->
+                                            !path.getFileName()
+                                                    .toString()
+                                                    .startsWith("object-history.sqlite"))
+                            .filter(
+                                    path ->
+                                            !path.getFileName()
+                                                    .toString()
+                                                    .startsWith(".object-history-"))
+                            .toList()) {
                 copyIfMissing(source, target.resolve(input.relativize(source).toString()));
             }
         }

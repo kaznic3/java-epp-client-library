@@ -3,6 +3,7 @@ package kz.newt.eppclient.web.ui;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.checkbox.CheckboxGroup;
+import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.formlayout.FormLayout;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.icon.VaadinIcon;
@@ -20,13 +21,16 @@ import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.data.value.ValueChangeMode;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.function.BooleanSupplier;
 import java.util.stream.Collectors;
 import kz.newt.eppclient.command.DomainInfo;
 import kz.newt.eppclient.command.TransferAction;
 import kz.newt.eppclient.kaznic.v2026.AccountInfo;
 import kz.newt.eppclient.kaznic.v2026.Transliterator;
+import kz.newt.eppclient.web.session.SessionHandles;
 
 /**
  * Upper panel: operation tabs of the selected group, the fields of the selected command and the OK
@@ -39,7 +43,8 @@ final class CommandForm extends VerticalLayout {
     private final Tabs operations = new Tabs();
     private final Map<String, Tab> operationTabs = new LinkedHashMap<>();
     private final FormHint hint = new FormHint();
-    private final TextField identifier = new TextField("Имя домена");
+    private final ComboBox<String> identifier = new ComboBox<>("Имя домена");
+    private SessionHandles handles;
     private final TextField addStatus = new TextField("Добавить статусы (через запятую)");
     private final TextField removeStatus = new TextField("Снять статусы (через запятую)");
     private final TextField currentExpiration = new TextField("Текущий exDate (YYYY-MM-DD)");
@@ -100,9 +105,12 @@ final class CommandForm extends VerticalLayout {
                 });
 
         identifier.setPlaceholder("example.kz");
-        identifier.setValueChangeMode(ValueChangeMode.EAGER);
         identifier.setClearButtonVisible(true);
+        // Vaadin refuses setValue before any items are set; the lists fill in suggest(...).
+        identifier.setItems(List.of());
         identifier.addValueChangeListener(event -> changed());
+        identifier.setAllowCustomValue(true);
+        identifier.addCustomValueSetListener(event -> setIdentifier(event.getDetail()));
         for (TextField field :
                 new TextField[] {addStatus, removeStatus, currentExpiration, transferAuthRoid}) {
             field.setValueChangeMode(ValueChangeMode.EAGER);
@@ -234,16 +242,16 @@ final class CommandForm extends VerticalLayout {
         changing = true;
         group = selected;
         identifier.clear();
-        if ("domain".equals(selected))
-            identifier.setValue(defaults.getOrDefault("demo.domain.name", ""));
+        if ("domain".equals(selected)) setIdentifier(defaults.getOrDefault("demo.domain.name", ""));
         else if ("contact".equals(selected))
-            identifier.setValue(defaults.getOrDefault("demo.contact.id", ""));
+            setIdentifier(defaults.getOrDefault("demo.contact.id", ""));
         operation = CommandCatalog.firstOperation(selected);
         renderOperations();
         identifier.setLabel(CommandCatalog.identifierLabel(group, operation));
         identifier.setPlaceholder(CommandCatalog.identifierPlaceholder(selected));
         identifier.setVisible(needsIdentifier());
         configureFields();
+        if (handles != null) suggest(handles);
         changing = false;
     }
 
@@ -364,14 +372,46 @@ final class CommandForm extends VerticalLayout {
     }
 
     String identifier() {
-        return identifier.getValue();
+        // An empty ComboBox yields null, not "", and Map.copyOf(fields) rejects null values.
+        String value = identifier.getValue();
+        return value == null ? "" : value;
+    }
+
+    /** Fills the identifier field; its listener refreshes the request preview automatically. */
+    void setIdentifier(String value) {
+        identifier.setValue(value == null || value.isEmpty() ? null : value);
     }
 
     /**
-     * Fills the identifier field; the eager listener refreshes the request preview automatically.
+     * Shows the handles this session has seen for the current group in the identifier drop-down.
+     * The typed text stays the value; the drop-down opens over it on demand.
      */
-    void setIdentifier(String value) {
-        identifier.setValue(value == null ? "" : value);
+    void suggest(SessionHandles handles) {
+        this.handles = handles;
+        boolean wasChanging = changing;
+        changing = true;
+        try {
+            String previous = identifier.getValue();
+            List<String> suggestions =
+                    switch (group) {
+                        case "contact" -> handles.contacts();
+                        case "host" -> handles.hosts();
+                        default -> handles.domains();
+                    };
+            identifier.setItems(suggestions);
+            if (!Objects.equals(previous, identifier.getValue())) identifier.setValue(previous);
+            identifier.setAllowCustomValue(true);
+            identifier.getElement().setAttribute("title", sessionHint(suggestions));
+            domainMutationForm.suggest(handles.contacts());
+        } finally {
+            changing = wasChanging;
+        }
+    }
+
+    private static String sessionHint(List<String> suggestions) {
+        return suggestions.isEmpty()
+                ? "В этом сеансе объекты ещё не открывались"
+                : "Объекты этого сеанса: " + suggestions.size();
     }
 
     /** Which required input is empty, or an empty string when the command can be built. */
@@ -461,7 +501,7 @@ final class CommandForm extends VerticalLayout {
     String rdapPreview() {
         return "GET "
                 + rdapType.getValue()
-                + (identifier.isVisible() ? "/" + identifier.getValue() : "")
+                + (identifier.isVisible() ? "/" + identifier() : "")
                 + (rdapBaseUrl.isEmpty()
                         ? " · адрес через IANA bootstrap"
                         : " · " + rdapBaseUrl.getValue());
