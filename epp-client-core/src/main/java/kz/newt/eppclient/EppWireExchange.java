@@ -3,7 +3,11 @@ package kz.newt.eppclient;
 import java.util.Objects;
 import kz.newt.eppclient.xml.XmlRedactor;
 
-/** Exact XML sent and received in one exchange, with its typed reply. */
+/**
+ * Exact XML sent and received in one exchange, with its typed reply.
+ *
+ * @param <R> Decoded result type associated with the wire exchange.
+ */
 public final class EppWireExchange<R> {
     private final String requestXml;
     private final String responseXml;

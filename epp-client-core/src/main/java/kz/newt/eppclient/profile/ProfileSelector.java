@@ -64,6 +64,12 @@ public final class ProfileSelector {
                 new ProfileSelectionReport(greeting, preference, candidates, null, message));
     }
 
+    /**
+     * The profile chosen for a server greeting and the report explaining the choice.
+     *
+     * @param profile profile used for the session
+     * @param report greeting, preference and candidate profiles that led to the choice
+     */
     public record Selection(EppProfile profile, ProfileSelectionReport report) {}
 
     private static String profiles(ProfileRegistry registry) {

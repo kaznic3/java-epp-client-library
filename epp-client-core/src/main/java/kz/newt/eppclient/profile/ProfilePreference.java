@@ -1,6 +1,10 @@
 package kz.newt.eppclient.profile;
 
-/** Explicit profile selection. The legacy auto value is rejected before opening a socket. */
+/**
+ * Explicit profile selection. The legacy auto value is rejected before opening a socket.
+ *
+ * @param pinned Profile explicitly selected by the application, or empty for automatic selection.
+ */
 public record ProfilePreference(ProfileId pinned) {
     public static ProfilePreference auto() {
         return new ProfilePreference(null);

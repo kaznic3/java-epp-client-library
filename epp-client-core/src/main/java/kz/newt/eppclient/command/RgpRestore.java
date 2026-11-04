@@ -7,6 +7,9 @@ import java.util.Objects;
 /**
  * RFC 3915 rgp:update for domain:update: a restore request for a domain in redemptionPeriod, or the
  * restore report that must follow it within the pendingRestore period.
+ *
+ * @param operation RGP restore action (request or report).
+ * @param report Restore report required when {@code operation} is {@code REPORT}.
  */
 public record RgpRestore(Operation operation, Report report) implements CommandExtension {
     public enum Operation {
@@ -24,7 +27,17 @@ public record RgpRestore(Operation operation, Report report) implements CommandE
         }
     }
 
-    /** RFC 3915 section 4.2.5 restore report. Up to two statements are required by the RFC. */
+    /**
+     * RFC 3915 section 4.2.5 restore report. Up to two statements are required by the RFC.
+     *
+     * @param preData Domain data before deletion.
+     * @param postData Domain data after restoration.
+     * @param deletedAt Timestamp when the domain was deleted.
+     * @param restoredAt Timestamp when the domain was restored.
+     * @param reason Explanation for the restore request.
+     * @param statements One or two statements required by RFC 3915.
+     * @param other Additional free-text explanation, when supplied.
+     */
     public record Report(
             String preData,
             String postData,

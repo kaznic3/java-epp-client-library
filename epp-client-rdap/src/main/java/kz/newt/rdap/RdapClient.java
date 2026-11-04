@@ -34,7 +34,14 @@ public final class RdapClient {
         transport = new RdapHttp(timeout);
     }
 
-    /** One RDAP answer: HTTP status, parsed JSON (null if not JSON) and the raw body. */
+    /**
+     * One RDAP answer: HTTP status, parsed JSON (null if not JSON) and the raw body.
+     *
+     * @param uri URI requested from the RDAP server.
+     * @param status HTTP status code returned by the server.
+     * @param json Parsed JSON response body.
+     * @param body Raw response body as text.
+     */
     public record Response(URI uri, int status, Object json, String body) {
         public boolean found() {
             return status == 200;

@@ -4,8 +4,23 @@ import java.util.List;
 import kz.newt.eppclient.command.ResidenceDetails;
 
 /**
- * Typed contact:info data from the {@code int} postal form (or the only one present). Names are
- * kept exactly as the server returned them.
+ * Typed contact:info data returned by the registry.
+ *
+ * @param id Client identifier of the contact object.
+ * @param roid Registry object identifier assigned by the server.
+ * @param name Contact name.
+ * @param organization Contact organization, when supplied.
+ * @param streets Contact street address lines.
+ * @param city Contact city.
+ * @param province Contact province or region.
+ * @param postalCode Contact postal code.
+ * @param country Contact country code.
+ * @param voice Contact voice telephone number.
+ * @param fax Contact fax number.
+ * @param email Contact email address.
+ * @param residenceDetails KazNIC residence details, when returned.
+ * @param statuses Statuses currently assigned to the contact.
+ * @param sponsoringClientId Identifier of the sponsoring registrar.
  */
 public record ContactInfoResult(
         String id,
@@ -23,12 +38,30 @@ public record ContactInfoResult(
         ResidenceDetails residenceDetails,
         List<String> statuses,
         String sponsoringClientId) {
+    /** Copies nullable collection components to immutable lists. */
     public ContactInfoResult {
         streets = streets == null ? List.of() : List.copyOf(streets);
         statuses = statuses == null ? List.of() : List.copyOf(statuses);
         sponsoringClientId = sponsoringClientId == null ? "" : sponsoringClientId;
     }
 
+    /**
+     * Creates contact information without statuses or sponsoring client details.
+     *
+     * @param id client identifier of the contact object
+     * @param roid registry object identifier assigned by the server
+     * @param name contact name
+     * @param organization contact organization
+     * @param streets street address lines
+     * @param city city
+     * @param province province or region
+     * @param postalCode postal code
+     * @param country two-letter country code
+     * @param voice voice telephone number
+     * @param fax fax number
+     * @param email email address
+     * @param residenceDetails KazNIC residence details, when returned
+     */
     public ContactInfoResult(
             String id,
             String roid,
@@ -61,7 +94,11 @@ public record ContactInfoResult(
                 "");
     }
 
-    /** RFC 5733 2.3: the contact is referenced by another object, e.g. as a registrant. */
+    /**
+     * RFC 5733 2.3: the contact is referenced by another object, e.g. as a registrant.
+     *
+     * @return {@code true} when another object references this contact
+     */
     public boolean linked() {
         return statuses.contains("linked");
     }

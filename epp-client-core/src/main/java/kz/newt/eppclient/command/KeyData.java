@@ -5,6 +5,11 @@ import java.util.Base64;
 /**
  * RFC 5910 secDNS:keyData: the DNSKEY RDATA of RFC 4034 section 2. The Zone Key flag (bit 7, value
  * 256) must be set; 257 also sets the Secure Entry Point bit (KSK). The protocol is always 3.
+ *
+ * @param flags DNSKEY flags value.
+ * @param protocol DNSKEY protocol value.
+ * @param algorithm DNSKEY algorithm value.
+ * @param publicKey Base64-encoded DNSKEY public key.
  */
 public record KeyData(int flags, int protocol, int algorithm, String publicKey) {
     public static final int ZONE_KEY = 0x0100;

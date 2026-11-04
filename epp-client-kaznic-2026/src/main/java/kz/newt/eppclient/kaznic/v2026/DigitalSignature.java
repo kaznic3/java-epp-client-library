@@ -8,6 +8,11 @@ import kz.newt.eppclient.command.CommandExtension;
  * kz-law-ext 2.0 digitalSignature for domain:update: a detached CMS/CAdES-T signature (Base64) of
  * the document built by {@link #docSpecAlgorithm}. The registry accepts certificates of the
  * National Certification Authority of Kazakhstan (НУЦ РК) only and requires a TSP timestamp.
+ *
+ * @param actionType registry operation the signature confirms
+ * @param docSpecAlgorithm algorithm that builds the signed document from domain and registrant data
+ * @param signerRole party who signed the document
+ * @param base64Cms detached CMS signature in Base64; whitespace is removed and the value is checked
  */
 public record DigitalSignature(
         ActionType actionType, DocSpec docSpecAlgorithm, SignerRole signerRole, String base64Cms)

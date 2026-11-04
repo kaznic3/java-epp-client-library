@@ -13,6 +13,20 @@ import kz.newt.eppclient.response.EmptyResult;
 /**
  * RFC 5731 domain:update. Only client statuses can be added or removed (see {@link StatusCodes}).
  * An update that carries only extension data (registry fields, secDNS, an RGP restore) is valid.
+ *
+ * @param profileId EPP profile used to validate and encode the command.
+ * @param name Domain name to update.
+ * @param addNameservers Host object nameservers to add.
+ * @param removeNameservers Host object nameservers to remove.
+ * @param addHostAttributes Host attributes and addresses to add.
+ * @param removeHostAttributes Host attribute names to remove.
+ * @param addContacts Contact references to add.
+ * @param removeContacts Contact references to remove.
+ * @param addStatuses Domain statuses to add.
+ * @param removeStatuses Domain statuses to remove.
+ * @param registrant Replacement registrant contact identifier, when supplied.
+ * @param authInfo Replacement authorization information, when supplied.
+ * @param extensions Profile-specific extensions included in the update.
  */
 @EppOperation("domain:update")
 public record DomainUpdate(

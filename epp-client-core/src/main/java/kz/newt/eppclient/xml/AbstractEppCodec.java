@@ -57,12 +57,22 @@ public abstract class AbstractEppCodec implements EppCodec {
     private final ProfileId profileId;
     private final EppXmlBinding binding;
 
+    /**
+     * Initializes the common EPP XML codec for a protocol profile.
+     *
+     * @param profileId profile identifier used to validate commands
+     * @param extensionTypes JAXB classes accepted in extension blocks
+     */
     protected AbstractEppCodec(ProfileId profileId, Class<?>... extensionTypes) {
         this.profileId = java.util.Objects.requireNonNull(profileId, "profileId");
         binding = new EppXmlBinding(extensionTypes);
     }
 
-    /** Whether this registry compares contact handles without regard to letter case. */
+    /**
+     * Whether this registry compares contact handles without regard to letter case.
+     *
+     * @return {@code true} when contact handles are compared without regard to case.
+     */
     protected boolean contactIdentifiersIgnoreCase() {
         return false;
     }
@@ -138,22 +148,42 @@ public abstract class AbstractEppCodec implements EppCodec {
                 results.subList(1, results.size()));
     }
 
+    /**
+     * Encodes profile-specific contact creation data when the selected profile requires it.
+     *
+     * @param command contact creation command
+     * @return JAXB extension value, or {@code null} when no extra value is needed
+     */
     protected Object createExtension(ContactCreate command) {
         return null;
     }
 
+    /**
+     * Extracts KazNIC residence details from unmarshalled response extensions.
+     *
+     * @param extensionValues JAXB values in the response extension block
+     * @return residence details, or {@code null} when absent
+     */
     protected ResidenceDetails residenceDetails(List<Object> extensionValues) {
         return null;
     }
 
     /**
      * Registry legal data of a domain:info response; null when the profile has no such extension.
+     *
+     * @param extensionValues unmarshalled values from the response extension block
+     * @return profile-specific legal data, or {@code null} when none is available
      */
     protected DomainInfoResult.LegalInfo legalInfo(List<Object> extensionValues) {
         return null;
     }
 
-    /** Further typed domain:info extension data, exposed by {@link DomainInfoResult#extension}. */
+    /**
+     * Further typed domain:info extension data, exposed by {@link DomainInfoResult#extension}.
+     *
+     * @param extensionValues unmarshalled values from the domain:info response extension block
+     * @return typed extension values to expose through {@link DomainInfoResult#extension(Class)}
+     */
     protected List<Object> domainInfoExtensions(List<Object> extensionValues) {
         return List.of();
     }
@@ -162,6 +192,12 @@ public abstract class AbstractEppCodec implements EppCodec {
      * JAXB elements for the registry extensions of one command. The core has already consumed the
      * standard secDNS and RGP extensions; any value left over that the profile does not know must
      * be rejected.
+     *
+     * @param command command whose extension block is being encoded
+     * @param extensions profile-specific extension values not consumed by the core codec
+     * @param greeting server capabilities used for extension negotiation
+     * @return JAXB values to append to the EPP extension block
+     * @throws EppClientException if an extension value cannot be encoded by this profile
      */
     protected List<Object> profileExtensions(
             EppCommand<?> command, List<CommandExtension> extensions, EppGreeting greeting)
@@ -178,20 +214,42 @@ public abstract class AbstractEppCodec implements EppCodec {
         return List.of();
     }
 
-    /** Encodes a registry-only command; returns false when the command is unknown. */
+    /**
+     * Encodes a registry-only command; returns false when the command is unknown.
+     *
+     * @param command command to encode
+     * @param target JAXB command element to populate
+     * @param greeting server capabilities used for extension negotiation
+     * @return {@code true} when this profile encoded the command; {@code false} when it is unknown
+     * @throws EppClientException if the profile cannot encode the command
+     */
     protected boolean marshalCustom(
             EppCommand<?> command, EppWire.Command target, EppGreeting greeting)
             throws EppClientException {
         return false;
     }
 
-    /** Typed data of a successful registry-only command response. */
+    /**
+     * Typed data of a successful registry-only command response.
+     *
+     * @param response unmarshalled EPP response
+     * @param command command whose response is being decoded
+     * @param code numeric EPP result code
+     * @return profile-specific typed response data
+     * @throws EppClientException if the command or response data is unsupported or malformed
+     */
     protected Object readCustom(EppWire.Response response, EppCommand<?> command, int code)
             throws EppClientException {
         throw new EppClientException("Unsupported response for " + command.getClass().getName());
     }
 
-    /** Typed payload of a poll message; profiles add registry notices and fall back to super. */
+    /**
+     * Typed payload of a poll message; profiles add registry notices and fall back to super.
+     *
+     * @param response unmarshalled poll response containing the message queue payload
+     * @return decoded typed payload, or {@code null} when the message has no supported data
+     * @throws EppClientException if the response payload is malformed
+     */
     protected Object pollData(EppWire.Response response) throws EppClientException {
         if (response.resData == null) return null;
         var transfer = value(response.resData, DomainWire.TransferData.class);
@@ -211,17 +269,35 @@ public abstract class AbstractEppCodec implements EppCodec {
         return null;
     }
 
-    /** Canonical namespace to every accepted server alias. */
+    /**
+     * Canonical namespace to every accepted server alias.
+     *
+     * @return mapping from canonical namespace URIs to server-accepted aliases
+     */
     protected Map<String, List<String>> namespaceAliases() {
         return Map.of();
     }
 
-    /** Typed value of one container ({@code resData} or {@code extension}), or null. */
+    /**
+     * Typed value of one container ({@code resData} or {@code extension}), or null.
+     *
+     * @param <T> type of the requested extension value
+     * @param container JAXB container whose values are searched
+     * @param type class token of the requested value
+     * @return first value of the requested type, or {@code null} when absent
+     */
     protected static <T> T value(EppWire.Extension container, Class<T> type) {
         return EppResponseValues.value(container, type);
     }
 
-    /** Fails early when the command needs an extension the server did not announce. */
+    /**
+     * Fails early when the command needs an extension the server did not announce.
+     *
+     * @param greeting server capabilities advertised during session setup
+     * @param acceptedUris canonical or alternate namespace URIs accepted by the profile
+     * @param extension display name used in the exception message
+     * @throws EppClientException if the server advertises none of the accepted URIs
+     */
     protected static void requireAdvertised(
             EppGreeting greeting, List<String> acceptedUris, String extension)
             throws EppClientException {
@@ -235,10 +311,23 @@ public abstract class AbstractEppCodec implements EppCodec {
         }
     }
 
+    /**
+     * Parses an optional EPP timestamp.
+     *
+     * @param value timestamp text returned by the registry
+     * @return parsed timestamp, or {@code null} when blank
+     * @throws EppClientException if the timestamp is malformed
+     */
     protected static Instant instant(String value) throws EppClientException {
         return EppResponseValues.instant(value);
     }
 
+    /**
+     * Converts a nullable JAXB text value to a non-null string.
+     *
+     * @param value JAXB text value
+     * @return the supplied text, or an empty string when {@code value} is {@code null}
+     */
     protected static String text(String value) {
         return EppResponseValues.text(value);
     }
@@ -317,6 +406,12 @@ public abstract class AbstractEppCodec implements EppCodec {
         }
     }
 
+    /**
+     * Wraps a value in the standard EPP object container.
+     *
+     * @param value JAXB value to wrap
+     * @return object container accepted by the standard command encoder
+     */
     protected static EppWire.ObjectContainer container(Object value) {
         return StandardCommandXml.container(value);
     }
@@ -406,6 +501,15 @@ public abstract class AbstractEppCodec implements EppCodec {
                 code == 1301 ? pollData(response) : null);
     }
 
+    /**
+     * Reads required typed data from a successful EPP response.
+     *
+     * @param <T> expected JAXB data type
+     * @param response unmarshalled EPP response
+     * @param type class token for the expected response data
+     * @return decoded response data
+     * @throws EppClientException if the response does not contain the requested data
+     */
     protected static <T> T requiredData(EppWire.Response response, Class<T> type)
             throws EppClientException {
         return EppResponseValues.requiredData(response, type);

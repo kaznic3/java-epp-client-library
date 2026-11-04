@@ -3,10 +3,14 @@ package kz.newt.eppclient.response;
 import java.time.Instant;
 
 /**
- * One poll message. {@code data} is the typed object payload when the codec recognizes it: {@link
- * TransferResult} for a transfer notice, {@link PendingActionResult} for an RFC 5731 panData, or a
- * profile-defined type for registry notices; it is null otherwise, and {@code rawObjectXml} always
- * carries the redacted payload.
+ * Message returned by an EPP poll operation.
+ *
+ * @param count Number of messages remaining in the server queue.
+ * @param messageId Identifier of the queue message returned by the server.
+ * @param message Text of the poll message.
+ * @param queuedAt Time when the message entered the server queue.
+ * @param rawObjectXml Redacted XML for an object included with the message.
+ * @param data Typed result decoded from the poll message, when supported.
  */
 public record PollResult(
         int count,

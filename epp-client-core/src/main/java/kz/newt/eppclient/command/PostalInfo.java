@@ -8,6 +8,15 @@ import java.util.List;
  * RFC 5733 contact:postalInfo. {@code int} must use the 7-bit US-ASCII-compatible Latin form;
  * {@code loc} may use any script. A null field is not sent; in contact:update a null name,
  * organization or address leaves the server value unchanged.
+ *
+ * @param type Postal information form: {@code int} for international or {@code loc} for localized.
+ * @param name Contact name.
+ * @param organization Contact organization, when supplied.
+ * @param streets Street address lines, up to the protocol limit.
+ * @param city City name.
+ * @param province Province or region.
+ * @param postalCode Postal code.
+ * @param country Two-letter country code.
  */
 public record PostalInfo(
         String type,

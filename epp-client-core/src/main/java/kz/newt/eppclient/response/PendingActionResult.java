@@ -2,7 +2,15 @@ package kz.newt.eppclient.response;
 
 import java.time.Instant;
 
-/** RFC 5731 3.3 domain:panData: the outcome of an action the server had left pending. */
+/**
+ * Result of a pending domain action reported by the registry.
+ *
+ * @param name Object name affected by the pending action.
+ * @param success Whether the pending action completed successfully.
+ * @param clientTransactionId Client transaction identifier associated with the action.
+ * @param serverTransactionId Server transaction identifier associated with the action.
+ * @param actedAt Time when the action was completed.
+ */
 public record PendingActionResult(
         String name,
         boolean success,

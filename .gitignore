@@ -1,5 +1,7 @@
 # Publish only source modules, their build files and the documented XML fixtures.
 /*
+!/README.md
+!/README.developer.md
 !/docs/
 !/.gitignore
 !/pom.xml
@@ -12,6 +14,8 @@
 !/epp-client-web/
 /docs/справочники/
 !/tools/
+!/AGENTS.md
+!/CLAUDE.md
 
 /.github/*
 !/.github/workflows/

@@ -4,7 +4,15 @@ import java.util.Locale;
 import kz.newt.eppclient.profile.ProfileId;
 import kz.newt.eppclient.response.DomainInfoResult;
 
-/** RFC 5731 domain:info; a Unicode name such as {@code пример.қаз} is sent as its A-label. */
+/**
+ * RFC 5731 domain:info; a Unicode name such as {@code пример.қаз} is sent as its A-label.
+ *
+ * @param profileId EPP profile used to validate and encode the command
+ * @param name domain name to query
+ * @param hosts which name server and subordinate host data to return; {@code ALL} when null
+ * @param authInfo domain authorization information; lets a non-sponsoring registrar read full data,
+ *     empty when not sent
+ */
 @EppOperation("domain:info")
 public record DomainInfo(ProfileId profileId, String name, Hosts hosts, String authInfo)
         implements EppCommand<DomainInfoResult> {

@@ -12,6 +12,18 @@ import kz.newt.eppclient.response.EmptyResult;
 /**
  * RFC 5733 contact:update. A null voice, fax, email or authInfo is left unchanged; an empty fax
  * clears it ({@code <contact:fax/>}), an empty authInfo sends {@code <contact:null/>}.
+ *
+ * @param profileId EPP profile used to validate and encode the command.
+ * @param id Client identifier of the contact object to update.
+ * @param addStatuses Contact statuses to add.
+ * @param removeStatuses Contact statuses to remove.
+ * @param postalInfo International and localized postal information to set.
+ * @param voice Replacement voice number; null leaves the stored value unchanged.
+ * @param fax Replacement fax number; null leaves it unchanged and an empty value clears it.
+ * @param email Replacement email address; null leaves it unchanged.
+ * @param authInfo Replacement authorization information; null leaves it unchanged.
+ * @param disclose Disclosure preferences to set.
+ * @param extensions Profile-specific extensions included in the update.
  */
 @EppOperation("contact:update")
 public record ContactUpdate(

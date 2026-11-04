@@ -7,6 +7,15 @@ import java.util.Objects;
 import kz.newt.eppclient.profile.ProfileId;
 import kz.newt.eppclient.response.DomainRenewResult;
 
+/**
+ * RFC 5731 domain:renew: extends the registration period. The current expiration date must match
+ * the registry's, which keeps a repeated request from renewing twice.
+ *
+ * @param profileId EPP profile used to validate and encode the command
+ * @param name domain name to renew
+ * @param currentExpiration expiration date the registry currently holds for the domain
+ * @param years renewal period of 1..99 years; null leaves the period to the registry default
+ */
 @EppOperation("domain:renew")
 public record DomainRenew(
         ProfileId profileId, String name, LocalDate currentExpiration, Integer years)

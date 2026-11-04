@@ -6,6 +6,10 @@ package kz.newt.eppclient;
  * <p>{@code element} is the qualified name as sent by the server, {@code value} its redacted text
  * and {@code reason} the optional server explanation. KazNIC often leaves the reason empty and puts
  * the element straight into {@code extValue} without the RFC 5730 {@code <value>} wrapper.
+ *
+ * @param element XML element or path associated with the error.
+ * @param value Value reported by the server for the affected element.
+ * @param reason Server explanation of the extended error.
  */
 public record EppExtendedError(String element, String value, String reason) {
     public EppExtendedError {

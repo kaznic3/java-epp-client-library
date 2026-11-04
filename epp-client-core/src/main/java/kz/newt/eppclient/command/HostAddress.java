@@ -8,6 +8,9 @@ import java.util.regex.Pattern;
 /**
  * RFC 5732 host:addr. The literal must match its declared version: dotted-quad IPv4 (RFC 791) or an
  * RFC 4291 IPv6 text form without a zone index.
+ *
+ * @param address IP address assigned to the host object.
+ * @param ipVersion Address family, either IPv4 or IPv6.
  */
 public record HostAddress(String address, String ipVersion) {
     private static final String OCTET = "(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9])";

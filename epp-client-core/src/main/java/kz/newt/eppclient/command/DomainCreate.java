@@ -14,6 +14,17 @@ import kz.newt.eppclient.response.CreatedResult;
  * RFC 5731 domain:create. Name servers are host objects ({@code domain:hostObj}); the period unit
  * is {@code y} or {@code m} with a value of 1..99. Extensions such as secDNS or registry data are
  * attached with {@link Builder#extension(CommandExtension)}.
+ *
+ * @param profileId EPP profile used to validate and encode the command.
+ * @param name Domain name to register.
+ * @param years Registration period value, when supplied.
+ * @param nameservers Host object nameservers to associate with the domain.
+ * @param registrant Registrant contact identifier.
+ * @param contacts Administrative, billing, and technical contact references.
+ * @param authInfo Authorization information assigned to the new domain.
+ * @param periodUnit Registration period unit: {@code y} for years or {@code m} for months.
+ * @param hostAttributes Host attributes and addresses to associate with the domain.
+ * @param extensions Profile-specific extensions included in the create command.
  */
 @EppOperation("domain:create")
 public record DomainCreate(

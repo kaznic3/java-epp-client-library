@@ -3,7 +3,11 @@ package kz.newt.eppclient;
 import java.util.Objects;
 import kz.newt.eppclient.command.EppCommand;
 
-/** One XML request prepared for a specific authenticated EPP session. */
+/**
+ * One XML request prepared for a specific authenticated EPP session.
+ *
+ * @param <R> Response type expected when the prepared request is sent.
+ */
 public final class EppPreparedRequest<R> {
     private final EppClient owner;
     private final EppCommand<R> command;

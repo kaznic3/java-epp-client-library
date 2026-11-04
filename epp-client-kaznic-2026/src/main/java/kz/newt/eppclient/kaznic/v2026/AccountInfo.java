@@ -11,6 +11,9 @@ import kz.newt.eppclient.profile.ProfileId;
  * KazNIC account-1.0 {@code <info><account:info>}: registrar balance, credit limit, locked amount
  * and the domains the amount is locked for. With no items the server returns balance, credit limit
  * and locked amount.
+ *
+ * @param profileId KazNIC profile used to encode the request.
+ * @param items Account information items requested from the registry.
  */
 @EppOperation("account:info")
 public record AccountInfo(ProfileId profileId, Set<Item> items)

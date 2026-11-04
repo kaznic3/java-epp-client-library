@@ -6,6 +6,14 @@ import java.util.List;
  * RFC 5910 secDNS:update for domain:update. {@code removeAll} sends {@code <secDNS:all>true}; it
  * cannot be combined with individual removals. {@code urgent} asks the server for a high priority
  * change.
+ *
+ * @param urgent Whether the DNSSEC update is urgent.
+ * @param removeAll Whether all DNSSEC data should be removed.
+ * @param removeDs DS digest records to remove.
+ * @param removeKeys DNSKEY records to remove.
+ * @param addDs DS digest records to add.
+ * @param addKeys DNSKEY records to add.
+ * @param maxSigLife Maximum signature lifetime in seconds, when supplied.
  */
 public record SecDnsUpdate(
         boolean urgent,

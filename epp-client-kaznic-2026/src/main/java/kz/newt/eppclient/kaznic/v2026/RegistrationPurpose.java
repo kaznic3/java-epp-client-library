@@ -5,6 +5,8 @@ import kz.newt.eppclient.command.CommandExtension;
 /**
  * kz-law-ext registration-purpose for domain:create and domain:update: the intended use of the
  * domain required by the Rules of registration of domain names in the Kazakhstan segment.
+ *
+ * @param text purpose in free text; trimmed, inner whitespace collapsed to single spaces
  */
 public record RegistrationPurpose(String text) implements CommandExtension {
     public RegistrationPurpose {

@@ -2,7 +2,12 @@ package kz.newt.eppclient.profile;
 
 import java.util.Objects;
 
-/** Stable identifier of one exact registry profile. */
+/**
+ * Stable identifier of one exact registry profile.
+ *
+ * @param family Identifier for the EPP server or profile family.
+ * @param version Version of the profile within that family.
+ */
 public record ProfileId(String family, String version) {
     public ProfileId {
         family = requirePart(family, "family");

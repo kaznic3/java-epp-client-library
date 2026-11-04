@@ -9,6 +9,12 @@ import java.util.List;
 import kz.newt.eppclient.profile.ProfileId;
 import kz.newt.eppclient.response.CheckResult;
 
+/**
+ * RFC 5732 host:check: asks whether each host name can be created in the registry.
+ *
+ * @param profileId EPP profile used to validate and encode the command
+ * @param names host names to check; at least one
+ */
 @EppOperation("host:check")
 public record HostCheck(ProfileId profileId, List<String> names)
         implements EppCommand<CheckResult> {

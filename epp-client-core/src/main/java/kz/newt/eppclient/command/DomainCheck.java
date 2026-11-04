@@ -9,6 +9,13 @@ import java.util.List;
 import kz.newt.eppclient.profile.ProfileId;
 import kz.newt.eppclient.response.CheckResult;
 
+/**
+ * RFC 5731 domain:check: asks whether the registry would accept each name for registration. A
+ * Unicode name is sent as its A-label.
+ *
+ * @param profileId EPP profile used to validate and encode the command
+ * @param names domain names to check; at least one
+ */
 @EppOperation("domain:check")
 public record DomainCheck(ProfileId profileId, List<String> names)
         implements EppCommand<CheckResult> {

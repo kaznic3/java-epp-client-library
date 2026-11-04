@@ -67,7 +67,7 @@ public final class EppClientConfig {
         return tls;
     }
 
-    /** Explicit exception for an OT&E endpoint that does not support TLS. */
+    /** Explicit exception for an OT&amp;E endpoint that does not support TLS. */
     public boolean allowPlaintextForOte() {
         return allowPlaintextForOte;
     }
@@ -139,7 +139,9 @@ public final class EppClientConfig {
             return this;
         }
 
-        /** Sends credentials and EPP data without encryption; only for a known OT&E endpoint. */
+        /**
+         * Sends credentials and EPP data without encryption; only for a known OT&amp;E endpoint.
+         */
         public Builder allowPlaintextForOte(boolean value) {
             allowPlaintextForOte = value;
             return this;
@@ -176,7 +178,18 @@ public final class EppClientConfig {
         }
     }
 
-    /** Optional JSSE stores; null paths mean system defaults. */
+    /**
+     * Optional JSSE stores; null paths mean system defaults.
+     *
+     * @param keyStore Client identity key store path; null uses the JSSE default.
+     * @param keyStorePassword Password for the client identity key store.
+     * @param keyStoreType Client identity key store format, such as PKCS12.
+     * @param trustStore Trust store path; null uses the JSSE default.
+     * @param trustStorePassword Password for the trust store.
+     * @param trustStoreType Trust store format, such as PKCS12.
+     * @param verifyHostname Whether TLS hostname verification is enabled; this setting must be
+     *     true.
+     */
     public record TlsConfig(
             Path keyStore,
             String keyStorePassword,

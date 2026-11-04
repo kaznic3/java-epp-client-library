@@ -7,6 +7,9 @@ import java.util.Set;
 /**
  * RFC 5733 2.9 contact:disclose. {@code flag=false} asks the server not to publish the listed
  * fields (for example in Whois/RDAP); {@code flag=true} asks it to publish them.
+ *
+ * @param flag Whether the selected contact fields are disclosed.
+ * @param fields Contact fields governed by the disclosure setting.
  */
 public record Disclose(boolean flag, Set<Field> fields) {
     public enum Field {

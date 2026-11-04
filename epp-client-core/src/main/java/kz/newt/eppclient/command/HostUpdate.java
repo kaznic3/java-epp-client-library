@@ -9,6 +9,18 @@ import java.util.List;
 import kz.newt.eppclient.profile.ProfileId;
 import kz.newt.eppclient.response.EmptyResult;
 
+/**
+ * RFC 5732 host:update: adds or removes addresses and client statuses, or renames the host. At
+ * least one change is required.
+ *
+ * @param profileId EPP profile used to validate and encode the command
+ * @param name current host name
+ * @param addAddresses addresses to add
+ * @param removeAddresses addresses to remove
+ * @param addStatuses client status codes to set, such as {@code clientDeleteProhibited}
+ * @param removeStatuses client status codes to clear
+ * @param newName new host name; empty to keep the current one
+ */
 @EppOperation("host:update")
 public record HostUpdate(
         ProfileId profileId,

@@ -116,5 +116,11 @@ public final class EppTransport implements AutoCloseable {
         socket.close();
     }
 
+    /**
+     * A connected transport together with the greeting the server sent on connect.
+     *
+     * @param transport open TLS connection to the EPP server
+     * @param greetingXml greeting frame exactly as received
+     */
     public record Opened(EppTransport transport, String greetingXml) {}
 }

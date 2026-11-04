@@ -5,10 +5,17 @@ import static kz.newt.eppclient.command.CommandValidation.required;
 import java.util.Locale;
 import java.util.Set;
 
-/** RFC 5731 domain:contact; the type is one of admin, billing or tech. */
+/**
+ * RFC 5731 domain:contact association. The role is one of {@code admin}, {@code billing}, or {@code
+ * tech}.
+ *
+ * @param type role assigned to the contact within the domain
+ * @param id client identifier of the referenced contact object
+ */
 public record ContactReference(String type, String id) {
     public static final Set<String> TYPES = Set.of("admin", "billing", "tech");
 
+    /** Validates the contact role and client identifier. */
     public ContactReference {
         type = required(type, "contact type").toLowerCase(Locale.ROOT);
         if (!TYPES.contains(type))

@@ -20,6 +20,14 @@ import kz.newt.eppclient.response.DomainInfoResult;
  * <p>The template is the "эталонный шаблон" of section 4 of the specification. Its reference
  * example in section 5 differs in two places (the Russian title ends with "РЕГИСТРАНТА" and one
  * blank line holds two spaces); the template wins, because the server rebuilds the text from it.
+ *
+ * @param domainName domain name, lower-cased
+ * @param domainCreationTime domain crDate exactly as the server returned it
+ * @param registrantName registrant's full name; may be empty when the organization is given
+ * @param registrantOrg registrant's organization; may be empty when the name is given
+ * @param country residence country of the registrant, upper-cased
+ * @param externalIdType type of the registrant's identifier, such as IIN or BIN, upper-cased
+ * @param externalIdValue the registrant's identifier
  */
 public record RegistrantIdentityDocument(
         String domainName,

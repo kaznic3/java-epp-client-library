@@ -8,6 +8,14 @@ import java.util.List;
 import kz.newt.eppclient.profile.ProfileId;
 import kz.newt.eppclient.response.CreatedResult;
 
+/**
+ * RFC 5732 host:create: registers a name server host. A host inside a domain of this registry needs
+ * glue addresses; an external host is created without them.
+ *
+ * @param profileId EPP profile used to validate and encode the command
+ * @param name fully qualified host name
+ * @param addresses IPv4 and IPv6 addresses of the host; may be empty
+ */
 @EppOperation("host:create")
 public record HostCreate(ProfileId profileId, String name, List<HostAddress> addresses)
         implements EppCommand<CreatedResult> {

@@ -7,6 +7,18 @@ import java.util.Objects;
 import kz.newt.eppclient.profile.ProfileId;
 import kz.newt.eppclient.response.TransferResult;
 
+/**
+ * RFC 5731 domain:transfer: queries, requests, approves, rejects or cancels a move of the domain to
+ * another registrar.
+ *
+ * @param profileId EPP profile used to validate and encode the command
+ * @param action transfer action to perform
+ * @param name domain name to transfer
+ * @param authInfo domain authorization information; required for a transfer request
+ * @param years period added on transfer, 1..99 years; only with a request, null for none
+ * @param authInfoRoid ROID of the contact whose authInfo is given instead of the domain's; empty
+ *     when {@code authInfo} belongs to the domain
+ */
 @EppOperation("domain:transfer")
 public record DomainTransfer(
         ProfileId profileId,

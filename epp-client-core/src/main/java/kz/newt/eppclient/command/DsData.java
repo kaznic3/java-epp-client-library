@@ -6,6 +6,12 @@ import java.util.Locale;
  * RFC 5910 secDNS:dsData: a DS record (RFC 4034 section 5) for the delegation. Digest types: 1
  * SHA-1, 2 SHA-256 (RFC 4509), 3 GOST R 34.11-94 (RFC 5933), 4 SHA-384 (RFC 6605). The optional key
  * data carries the DNSKEY the DS was computed from.
+ *
+ * @param keyTag DNSKEY key tag calculated for the DNSSEC key.
+ * @param algorithm DNSSEC algorithm number.
+ * @param digestType Digest algorithm number.
+ * @param digest Digest of the DNSKEY record in hexadecimal form.
+ * @param keyData DNSKEY public key data, when using key data instead of a DS digest.
  */
 public record DsData(int keyTag, int algorithm, int digestType, String digest, KeyData keyData) {
     public DsData {

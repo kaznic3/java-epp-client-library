@@ -5,6 +5,13 @@ import static kz.newt.eppclient.command.CommandValidation.profile;
 import kz.newt.eppclient.profile.ProfileId;
 import kz.newt.eppclient.response.EmptyResult;
 
+/**
+ * RFC 5731 domain:delete: removes the sponsoring registrar's domain. The registry may keep the
+ * domain in a redemption period instead of releasing the name at once.
+ *
+ * @param profileId EPP profile used to validate and encode the command
+ * @param name domain name to delete
+ */
 @EppOperation("domain:delete")
 public record DomainDelete(ProfileId profileId, String name) implements EppCommand<EmptyResult> {
     public DomainDelete {

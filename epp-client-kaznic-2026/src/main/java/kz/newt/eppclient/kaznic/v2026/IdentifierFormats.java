@@ -18,7 +18,14 @@ import kz.newt.eppclient.command.ResidenceDetails;
  * </ul>
  */
 public final class IdentifierFormats {
-    /** Reference formats from top-10-countries-tax-and-civil-identifiers-reference-guide. */
+    /**
+     * Reference formats from top-10-countries-tax-and-civil-identifiers-reference-guide.
+     *
+     * @param country ISO 3166 alpha-2 country code
+     * @param types externalIdType values the guide lists for the country
+     * @param pattern expected format of externalIdValue
+     * @param note short Russian hint shown to the user when the value does not match
+     */
     public record Reference(String country, List<String> types, Pattern pattern, String note) {}
 
     public static final List<Reference> REFERENCES =
