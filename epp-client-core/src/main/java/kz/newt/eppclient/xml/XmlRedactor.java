@@ -18,6 +18,12 @@ public final class XmlRedactor {
 
     private XmlRedactor() {}
 
+    /**
+     * Replaces passwords, identity values and signatures with ***.
+     *
+     * @param xml document text
+     * @return formatted redacted XML, or a placeholder when the input cannot be parsed
+     */
     public static String redact(String xml) {
         try {
             Document document = SecureXml.parse(xml);

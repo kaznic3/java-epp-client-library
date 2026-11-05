@@ -17,6 +17,11 @@ public record ProfileSelectionReport(
         List<Candidate> candidates,
         ProfileId selected,
         String message) {
+    /**
+     * Copies the candidate list.
+     *
+     * @throws NullPointerException if candidates is null or contains null
+     */
     public ProfileSelectionReport {
         candidates = List.copyOf(candidates);
     }
@@ -29,6 +34,11 @@ public record ProfileSelectionReport(
      * @param reasons reasons recorded while evaluating the profile
      */
     public record Candidate(ProfileId id, boolean compatible, List<String> reasons) {
+        /**
+         * Copies the reasons.
+         *
+         * @throws NullPointerException if reasons is null or contains null
+         */
         public Candidate {
             reasons = List.copyOf(reasons);
         }

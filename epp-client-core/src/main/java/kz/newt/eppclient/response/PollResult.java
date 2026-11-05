@@ -19,6 +19,15 @@ public record PollResult(
         Instant queuedAt,
         String rawObjectXml,
         Object data) {
+    /**
+     * Creates a result without decoded message data.
+     *
+     * @param count number of messages remaining in the queue
+     * @param messageId identifier of the returned message
+     * @param message text of the message
+     * @param queuedAt enqueue time, or null
+     * @param rawObjectXml redacted XML of the object carried by the message
+     */
     public PollResult(
             int count, String messageId, String message, Instant queuedAt, String rawObjectXml) {
         this(count, messageId, message, queuedAt, rawObjectXml, null);

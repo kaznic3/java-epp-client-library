@@ -21,8 +21,13 @@ import kz.newt.eppclient.xml.StandardExtensions;
  * advertises is used on the wire.
  */
 public final class Kaznic2026Profile implements EppProfile {
+    /** Exact identifier kaznic:2026; the configuration may also use the label v1. */
     public static final ProfileId ID = new ProfileId("kaznic", "2026");
+
+    /** Shared stateless instance returned by the service provider. */
     public static final Kaznic2026Profile INSTANCE = new Kaznic2026Profile();
+
+    /** URI forms of contact-ext-1.0 found in the KazNIC documents, canonical first. */
     public static final List<String> CONTACT_EXTENSION_ALIASES =
             List.of(
                     ContactExtensionWire.NAMESPACE,
@@ -37,22 +42,26 @@ public final class Kaznic2026Profile implements EppProfile {
                     "http://www.nic.kz/kz-law-ext-2.0",
                     "http://nic.kz/kz-law-ext-2.0");
 
+    /** URI forms of kz-law-ext 1.0, which carries only the registration purpose. */
     public static final List<String> KZ_LAW_EXTENSION_1_ALIASES =
             List.of(
                     "urn:kaznic:params:xml:ns:kz-law-ext-1.0",
                     "http://www.nic.kz/kz-law-ext-1.0",
                     "http://nic.kz/kz-law-ext-1.0");
 
+    /** All kz-law-ext URI forms in preference order: 2.0 before 1.0. */
     public static final List<String> KZ_LAW_EXTENSION_ALIASES =
             Stream.concat(KZ_LAW_EXTENSION_2_ALIASES.stream(), KZ_LAW_EXTENSION_1_ALIASES.stream())
                     .toList();
 
+    /** URI forms of srvloc-1.0, canonical first. */
     public static final List<String> SERVER_LOCATION_ALIASES =
             List.of(
                     ServerLocationWire.NAMESPACE,
                     "http://nic.kz/srvloc-1.0",
                     "http://www.nic.kz/srvloc-1.0");
 
+    /** URI forms of account-1.0, including the request namespace of the registry example. */
     public static final List<String> ACCOUNT_ALIASES =
             List.of(
                     AccountWire.NAMESPACE,
@@ -137,7 +146,13 @@ public final class Kaznic2026Profile implements EppProfile {
         return SessionXml.commandHello();
     }
 
-    /** True when the server advertises one of the URI forms of an extension. */
+    /**
+     * True when the server advertises one of the URI forms of an extension.
+     *
+     * @param greeting capabilities advertised before login
+     * @param aliases URI forms of one extension
+     * @return true when at least one form is advertised
+     */
     public static boolean advertises(EppGreeting greeting, List<String> aliases) {
         return matchingExtension(greeting, aliases) != null;
     }

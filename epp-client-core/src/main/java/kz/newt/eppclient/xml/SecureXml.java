@@ -20,6 +20,13 @@ import org.xml.sax.helpers.DefaultHandler;
 public final class SecureXml {
     private SecureXml() {}
 
+    /**
+     * Parses namespace-aware XML with DOCTYPE, external entities and XInclude disabled.
+     *
+     * @param xml document text
+     * @return parsed document
+     * @throws IllegalArgumentException if the XML is malformed or uses a forbidden construct
+     */
     public static Document parse(String xml) {
         try {
             DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
@@ -53,6 +60,12 @@ public final class SecureXml {
         }
     }
 
+    /**
+     * Creates an empty namespace-aware document.
+     *
+     * @return new document
+     * @throws IllegalStateException if the XML parser cannot be configured
+     */
     public static Document newDocument() {
         try {
             DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
@@ -63,10 +76,24 @@ public final class SecureXml {
         }
     }
 
+    /**
+     * Serializes a document with an XML declaration and indentation.
+     *
+     * @param document document to serialize
+     * @return UTF-8 XML text
+     * @throws IllegalStateException if serialization fails
+     */
     public static String serialize(Document document) {
         return serialize(document, true);
     }
 
+    /**
+     * Serializes a document with an XML declaration and without added whitespace.
+     *
+     * @param document document to serialize
+     * @return UTF-8 XML text
+     * @throws IllegalStateException if serialization fails
+     */
     public static String serializeCompact(Document document) {
         return serialize(document, false);
     }
@@ -88,6 +115,14 @@ public final class SecureXml {
         }
     }
 
+    /**
+     * Moves elements and attributes from one namespace URI to another, keeping prefixes.
+     *
+     * @param xml document text
+     * @param replacements map from the namespace URI to replace to its replacement
+     * @return compact rewritten XML, or the input unchanged when replacements is empty
+     * @throws IllegalArgumentException if the XML is malformed or uses a forbidden construct
+     */
     public static String rewriteNamespaces(String xml, Map<String, String> replacements) {
         if (replacements.isEmpty()) return xml;
         Document document = parse(xml);

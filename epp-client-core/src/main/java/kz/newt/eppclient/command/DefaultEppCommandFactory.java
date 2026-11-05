@@ -8,6 +8,13 @@ public final class DefaultEppCommandFactory implements EppCommandFactory {
     private final ProfileId profileId;
     private final ContactRules rules;
 
+    /**
+     * Creates the standard RFC command factory bound to a profile and its contact rules.
+     *
+     * @param profileId non-null profile identifier assigned to every command
+     * @param rules non-null contact constraints used by contact creation builders
+     * @throws NullPointerException if either argument is null
+     */
     public DefaultEppCommandFactory(ProfileId profileId, ContactRules rules) {
         this.profileId = java.util.Objects.requireNonNull(profileId, "profileId");
         this.rules = java.util.Objects.requireNonNull(rules, "rules");

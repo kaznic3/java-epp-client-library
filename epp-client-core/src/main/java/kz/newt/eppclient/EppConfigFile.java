@@ -35,6 +35,15 @@ public final class EppConfigFile {
         this.properties = properties;
     }
 
+    /**
+     * Loads a combined properties file, or a manifest whose files.account, files.profile and
+     * optional files.tls and files.demoinfo entries point to separate files.
+     *
+     * @param source properties file or manifest; relative manifest paths resolve against it
+     * @return loaded configuration
+     * @throws IOException if a file cannot be read
+     * @throws IllegalArgumentException if a required key is missing or a value is invalid
+     */
     public static EppConfigFile load(Path source) throws IOException {
         Path normalized = source.toAbsolutePath().normalize();
         Properties properties = read(normalized);
@@ -54,6 +63,14 @@ public final class EppConfigFile {
      * credentials. TLS and demoinfo are optional; store paths are relative to the TLS file. The
      * account file is the source, so a password change rewrites only that file. Without an account
      * the credentials stay empty and the profile is the source.
+     *
+     * @param account file with credentials.* keys, or null
+     * @param profile non-null file with server.* and rdap.* keys
+     * @param tls file with tls.* keys and the TLS server switches, or null
+     * @param demoinfo file with demo.* form defaults, or null
+     * @return combined configuration
+     * @throws IOException if a file cannot be read
+     * @throws IllegalArgumentException if a required key is missing or a value is invalid
      */
     public static EppConfigFile load(Path account, Path profile, Path tls, Path demoinfo)
             throws IOException {
@@ -108,6 +125,13 @@ public final class EppConfigFile {
                 .build();
     }
 
+    /**
+     * Reads a UTF-8 properties file.
+     *
+     * @param file properties file
+     * @return loaded properties
+     * @throws IOException if the file cannot be read
+     */
     public static Properties read(Path file) throws IOException {
         Properties properties = new Properties();
         try (Reader reader = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {
@@ -116,6 +140,15 @@ public final class EppConfigFile {
         return properties;
     }
 
+    /**
+     * Resolves a files.&lt;part&gt; entry of a manifest against the manifest directory.
+     *
+     * @param manifest manifest file
+     * @param properties properties read from the manifest
+     * @param part component name such as account or profile
+     * @return normalized component path
+     * @throws IllegalArgumentException if the entry is missing
+     */
     public static Path component(Path manifest, Properties properties, String part) {
         return path(
                 manifest.toAbsolutePath().normalize().getParent(),
@@ -134,15 +167,29 @@ public final class EppConfigFile {
         }
     }
 
+    /**
+     * Returns the file a password change rewrites: the account file, or the loaded file.
+     *
+     * @return normalized absolute path
+     */
     public Path source() {
         return source;
     }
 
+    /**
+     * Returns the connection settings built from the loaded properties.
+     *
+     * @return client configuration
+     */
     public EppClientConfig client() {
         return client;
     }
 
-    /** Returns a copy so callers cannot alter the loaded settings of this connection. */
+    /**
+     * Returns a copy so callers cannot alter the loaded settings of this connection.
+     *
+     * @return copy of the merged properties, including credentials; keep it out of logs
+     */
     public Properties properties() {
         Properties copy = new Properties();
         copy.putAll(properties);
@@ -159,6 +206,12 @@ public final class EppConfigFile {
      * credentials.password entry changes; comments, other entries and line endings stay as they
      * are. The rewritten text must load back with the new password and otherwise identical
      * properties before it atomically replaces the file.
+     *
+     * @param source account file, or a manifest whose files.account entry is followed
+     * @param newPassword nonempty password accepted by the registry
+     * @throws IllegalArgumentException if newPassword is null or empty
+     * @throws IllegalStateException if the file has no password entry or cannot be rewritten safely
+     * @throws IOException if reading or replacing the file fails
      */
     public static void replacePassword(Path source, String newPassword) throws IOException {
         if (newPassword == null || newPassword.isEmpty())

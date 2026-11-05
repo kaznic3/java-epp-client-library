@@ -32,6 +32,14 @@ public final class EppTransport implements AutoCloseable {
                         new BufferedOutputStream(socket.getOutputStream()));
     }
 
+    /**
+     * Connects, completes TLS when configured, and reads the greeting frame.
+     *
+     * @param config connection settings including timeouts and TLS stores
+     * @return open transport with the greeting XML
+     * @throws IOException if connecting, the TLS handshake or reading the greeting fails; the
+     *     socket is closed
+     */
     public static Opened open(EppClientConfig config) throws IOException {
         Socket raw = new Socket();
         try {
@@ -52,6 +60,13 @@ public final class EppTransport implements AutoCloseable {
         }
     }
 
+    /**
+     * Sends one RFC 5734 frame and reads the next frame as the response.
+     *
+     * @param xml UTF-8 request of at most {@link #MAX_PAYLOAD_LENGTH} bytes
+     * @return response XML
+     * @throws IOException if writing or reading fails, the read times out, or a frame is invalid
+     */
     public String exchange(String xml) throws IOException {
         return frames.exchange(xml);
     }

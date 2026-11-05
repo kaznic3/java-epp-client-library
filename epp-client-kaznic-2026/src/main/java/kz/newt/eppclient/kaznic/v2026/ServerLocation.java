@@ -12,6 +12,11 @@ import kz.newt.eppclient.command.CommandExtension;
  */
 public record ServerLocation(String street, String city, String province)
         implements CommandExtension {
+    /**
+     * Trims each line and collapses inner whitespace.
+     *
+     * @throws IllegalArgumentException if a line is blank or longer than 255 characters
+     */
     public ServerLocation {
         street = line(street, "srvloc:street");
         city = line(city, "srvloc:city");

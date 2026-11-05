@@ -23,6 +23,7 @@ public record DigitalSignature(
      * guide prose names it REGISTRANT-IDENTITY-CONFIRMATION. The formal schema value is sent.
      */
     public enum ActionType {
+        /** Confirms the identity of the registrant. */
         REGISTRANT_IDENTITY_VERIFICATION("REGISTRANT-IDENTITY-VERIFICATION");
 
         private final String wire;
@@ -31,12 +32,19 @@ public record DigitalSignature(
             this.wire = wire;
         }
 
+        /**
+         * Returns the value sent in XML.
+         *
+         * @return wire value
+         */
         public String wire() {
             return wire;
         }
     }
 
+    /** Algorithm that builds the signed document from domain and registrant data. */
     public enum DocSpec {
+        /** First version of the registrant identity confirmation document. */
         REGISTRANT_IDENTITY_CONFIRMATION_V1("DOC-SPEC-REGISTRANT-IDENTITY-CONFIRMATION-V1");
 
         private final String wire;
@@ -45,21 +53,41 @@ public record DigitalSignature(
             this.wire = wire;
         }
 
+        /**
+         * Returns the value sent in XML.
+         *
+         * @return wire value
+         */
         public String wire() {
             return wire;
         }
     }
 
+    /** Party that signed the document. */
     public enum SignerRole {
+        /** Registrant currently recorded for the domain. */
         CURRENT_REGISTRANT,
+        /** Registrant that takes over the domain. */
         NEW_REGISTRANT,
+        /** Sponsoring registrar. */
         REGISTRAR;
 
+        /**
+         * Returns the value sent in XML.
+         *
+         * @return wire value
+         */
         public String wire() {
             return name();
         }
     }
 
+    /**
+     * Validates the attributes and normalizes the CMS value.
+     *
+     * @throws NullPointerException if an attribute is null
+     * @throws IllegalArgumentException if base64Cms is not a valid DER-encoded CMS structure
+     */
     public DigitalSignature {
         Objects.requireNonNull(actionType, "actionType");
         Objects.requireNonNull(docSpecAlgorithm, "docSpecAlg");
@@ -67,7 +95,11 @@ public record DigitalSignature(
         base64Cms = DetachedSignature.normalizeBase64(base64Cms);
     }
 
-    /** SHA-256 of the CMS bytes as hex; domain:info returns it as signatureHash. */
+    /**
+     * SHA-256 of the CMS bytes as hex; domain:info returns it as signatureHash.
+     *
+     * @return lower-case hexadecimal digest
+     */
     public String sha256() {
         return DetachedSignature.sha256Hex(Base64.getDecoder().decode(base64Cms));
     }

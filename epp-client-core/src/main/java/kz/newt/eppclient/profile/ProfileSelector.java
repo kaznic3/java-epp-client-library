@@ -6,6 +6,19 @@ import java.util.List;
 
 /** Resolves the explicitly configured profile and validates it against the greeting. */
 public final class ProfileSelector {
+    /** Creates a selector; it holds no state. */
+    public ProfileSelector() {}
+
+    /**
+     * Selects the pinned profile after checking it against the greeting.
+     *
+     * @param greeting capabilities advertised by the server
+     * @param registry installed profiles
+     * @param preference application preference; it must pin a profile
+     * @return selected profile and the report explaining the choice
+     * @throws ProfileSelectionException if no profile is pinned, the pinned profile is not
+     *     installed, or it is incompatible with the greeting
+     */
     public Selection select(
             EppGreeting greeting, ProfileRegistry registry, ProfilePreference preference)
             throws ProfileSelectionException {

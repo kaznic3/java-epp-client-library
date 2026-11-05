@@ -19,21 +19,38 @@ public final class EppWireExchange<R> {
         this.reply = Objects.requireNonNull(reply, "reply");
     }
 
-    /** Exact, unredacted request XML. Keep it in memory and out of logs. */
+    /**
+     * Exact, unredacted request XML. Keep it in memory and out of logs.
+     *
+     * @return request XML as sent, unless replaced by {@link #withRedactedRequest()}
+     */
     public String requestXml() {
         return requestXml;
     }
 
-    /** Exact, unredacted server response XML. Keep it in memory and out of logs. */
+    /**
+     * Exact, unredacted server response XML. Keep it in memory and out of logs.
+     *
+     * @return response XML as received
+     */
     public String responseXml() {
         return responseXml;
     }
 
+    /**
+     * Returns the reply decoded from the response.
+     *
+     * @return typed reply with redacted diagnostic XML
+     */
     public EppReply<R> reply() {
         return reply;
     }
 
-    /** Same exchange with credentials masked in the request, for views that must not show them. */
+    /**
+     * Same exchange with credentials masked in the request, for views that must not show them.
+     *
+     * @return new exchange with a redacted request and the original response and reply
+     */
     public EppWireExchange<R> withRedactedRequest() {
         return new EppWireExchange<>(XmlRedactor.redact(requestXml), responseXml, reply);
     }

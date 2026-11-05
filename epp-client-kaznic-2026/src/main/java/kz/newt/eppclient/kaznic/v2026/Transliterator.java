@@ -14,8 +14,11 @@ import java.util.Map;
  * characters outside the tables (Latin letters, digits, punctuation) are kept.
  */
 public final class Transliterator {
+    /** Transliteration table to apply. */
     public enum Language {
+        /** Russian table (translit_ru.txt). */
         RU,
+        /** Kazakh table with its pre-processing rules (translit_kk.txt). */
         KK
     }
 
@@ -109,7 +112,12 @@ public final class Transliterator {
 
     private Transliterator() {}
 
-    /** Kazakh when the text contains a letter specific to the Kazakh alphabet, else Russian. */
+    /**
+     * Kazakh when the text contains a letter specific to the Kazakh alphabet, else Russian.
+     *
+     * @param text non-null text to inspect
+     * @return detected table
+     */
     public static Language detect(String text) {
         for (int i = 0; i < text.length(); i++) {
             if (KAZAKH_LETTERS.indexOf(text.charAt(i)) >= 0) return Language.KK;
@@ -117,16 +125,34 @@ public final class Transliterator {
         return Language.RU;
     }
 
+    /**
+     * Transliterates with the table chosen by {@link #detect(String)}.
+     *
+     * @param text non-null text to transliterate
+     * @return Latin text; characters outside the table are kept
+     */
     public static String transliterate(String text) {
         return transliterate(text, detect(text));
     }
 
+    /**
+     * Transliterates with an explicit table.
+     *
+     * @param text text to transliterate; null yields an empty string
+     * @param language table to apply
+     * @return Latin text; characters outside the table are kept
+     */
     public static String transliterate(String text, Language language) {
         if (text == null || text.isEmpty()) return text == null ? "" : text;
         return language == Language.KK ? kazakh(text) : russian(text);
     }
 
-    /** True when the text has a Cyrillic letter that must be transliterated. */
+    /**
+     * True when the text has a Cyrillic letter that must be transliterated.
+     *
+     * @param text text to inspect, or null
+     * @return true when a Cyrillic letter is present
+     */
     public static boolean containsCyrillic(String text) {
         return text != null
                 && text.codePoints()
@@ -140,6 +166,9 @@ public final class Transliterator {
     /**
      * True when every letter of the text is in the Latin script; digits, spaces and punctuation are
      * allowed. Letters such as Ä, Ğ, Ñ, Ş, ı that the Kazakh table produces are Latin.
+     *
+     * @param text text to inspect; null counts as Latin
+     * @return true when no letter is outside the Latin script
      */
     public static boolean isLatin(String text) {
         return text == null

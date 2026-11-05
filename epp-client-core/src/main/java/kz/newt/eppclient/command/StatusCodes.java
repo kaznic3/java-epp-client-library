@@ -9,6 +9,7 @@ import java.util.Set;
  * set only by the registry.
  */
 public final class StatusCodes {
+    /** Domain statuses a client may add or remove. */
     public static final Set<String> DOMAIN_CLIENT =
             Set.of(
                     "clientDeleteProhibited",
@@ -16,8 +17,12 @@ public final class StatusCodes {
                     "clientRenewProhibited",
                     "clientTransferProhibited",
                     "clientUpdateProhibited");
+
+    /** Contact statuses a client may add or remove. */
     public static final Set<String> CONTACT_CLIENT =
             Set.of("clientDeleteProhibited", "clientTransferProhibited", "clientUpdateProhibited");
+
+    /** Host statuses a client may add or remove. */
     public static final Set<String> HOST_CLIENT =
             Set.of("clientDeleteProhibited", "clientUpdateProhibited");
 

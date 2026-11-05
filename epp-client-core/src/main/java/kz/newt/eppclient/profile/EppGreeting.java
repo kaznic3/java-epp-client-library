@@ -17,6 +17,11 @@ public record EppGreeting(
         Set<String> languages,
         Set<String> objectUris,
         Set<String> extensionUris) {
+    /**
+     * Replaces a null server identifier with an empty string and copies the sets.
+     *
+     * @throws NullPointerException if a set is null or contains null
+     */
     public EppGreeting {
         serverId = serverId == null ? "" : serverId;
         versions = Set.copyOf(versions);

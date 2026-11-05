@@ -14,24 +14,49 @@ import kz.newt.eppclient.response.EmptyResult;
  */
 @EppOperation("host:delete")
 public record HostDelete(ProfileId profileId, String name) implements EppCommand<EmptyResult> {
+    /**
+     * Normalizes the host name.
+     *
+     * @throws IllegalArgumentException if the name is invalid
+     * @throws NullPointerException if the profile is null
+     */
     public HostDelete {
         profileId = profile(profileId);
         name = DomainNames.normalize(name, "host name");
     }
 
+    /** Collects the parameters of a host:delete command. */
     public static final class Builder {
         private final ProfileId profileId;
         private String name;
 
+        /**
+         * Starts a deletion request for a profile.
+         *
+         * @param profileId non-null profile used to encode the request
+         * @throws NullPointerException if profileId is null
+         */
         public Builder(ProfileId profileId) {
             this.profileId = profile(profileId);
         }
 
+        /**
+         * Sets the host to delete.
+         *
+         * @param value Unicode or ASCII host name, normalized by build()
+         * @return this builder
+         */
         public Builder name(String value) {
             name = value;
             return this;
         }
 
+        /**
+         * Creates the validated deletion command.
+         *
+         * @return immutable host:delete command
+         * @throws IllegalArgumentException if the host name is invalid
+         */
         public HostDelete build() {
             return new HostDelete(profileId, name);
         }

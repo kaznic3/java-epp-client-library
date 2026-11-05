@@ -11,6 +11,11 @@ package kz.newt.eppclient.command;
  */
 public record ResidenceDetails(String country, String externalIdType, String externalIdValue)
         implements CommandExtension {
+    /**
+     * Trims the values and upper-cases the country and document type.
+     *
+     * @throws IllegalArgumentException if a value is blank or the country is not two letters
+     */
     public ResidenceDetails {
         country = required(country, "residence country").toUpperCase(java.util.Locale.ROOT);
         if (!country.matches("[A-Z]{2}"))

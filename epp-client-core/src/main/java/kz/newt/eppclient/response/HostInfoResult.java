@@ -23,6 +23,11 @@ public record HostInfoResult(
         String sponsoringClient,
         Instant createdAt,
         Instant updatedAt) {
+    /**
+     * Copies the status and address lists.
+     *
+     * @throws NullPointerException if a list is null or contains null
+     */
     public HostInfoResult {
         statuses = List.copyOf(statuses);
         addresses = List.copyOf(addresses);

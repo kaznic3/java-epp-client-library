@@ -11,7 +11,7 @@ import kz.newt.eppclient.profile.ProfileId;
 import kz.newt.eppclient.response.CreatedResult;
 
 /**
- * RFC 5731 domain:create. Name servers are host objects ({@code domain:hostObj}); the period unit
+ * RFC 5731 domain:create. Name servers use either host objects or host attributes; the period unit
  * is {@code y} or {@code m} with a value of 1..99. Extensions such as secDNS or registry data are
  * attached with {@link Builder#extension(CommandExtension)}.
  *
@@ -39,6 +39,13 @@ public record DomainCreate(
         List<DomainHostAttribute> hostAttributes,
         List<CommandExtension> extensions)
         implements EppCommand<CreatedResult> {
+    /**
+     * Normalizes domain names and copies collections. A missing period unit defaults to years.
+     *
+     * @throws IllegalArgumentException if names, period, registrant or authorization data are
+     *     invalid, nameservers repeat, or host objects and attributes are mixed
+     * @throws NullPointerException if the profile or a collection element is null
+     */
     public DomainCreate {
         profileId = profile(profileId);
         name = DomainNames.normalize(name, "domain name");
@@ -67,6 +74,19 @@ public record DomainCreate(
         extensions = CommandValidation.extensions(extensions);
     }
 
+    /**
+     * Creates a domain request using host object nameservers.
+     *
+     * @param profileId profile used to encode the request
+     * @param name domain name to register
+     * @param years period value from 1 to 99, or null to omit the period
+     * @param nameservers host object nameservers; null means none
+     * @param registrant registrant contact ID; null or blank omits it
+     * @param contacts contact role references; null means none
+     * @param authInfo nonblank authorization value for the new domain
+     * @throws IllegalArgumentException if a supplied value violates the canonical constructor rules
+     * @throws NullPointerException if the profile or a collection element is null
+     */
     public DomainCreate(
             ProfileId profileId,
             String name,
@@ -88,6 +108,21 @@ public record DomainCreate(
                 List.of());
     }
 
+    /**
+     * Creates a domain request using host object nameservers.
+     *
+     * @param profileId profile used to encode the request
+     * @param name domain name to register
+     * @param years period value from 1 to 99, or null to omit the period
+     * @param nameservers host object nameservers; null means none
+     * @param registrant registrant contact ID; null or blank omits it
+     * @param contacts contact role references; null means none
+     * @param authInfo nonblank authorization value for the new domain
+     * @param periodUnit y for years or m for months; null or blank defaults to y
+     * @param extensions profile extensions; null means none
+     * @throws IllegalArgumentException if a supplied value violates the canonical constructor rules
+     * @throws NullPointerException if the profile or a collection element is null
+     */
     public DomainCreate(
             ProfileId profileId,
             String name,
@@ -116,6 +151,7 @@ public record DomainCreate(
         return "DomainCreate[profileId=" + profileId + ", name=" + name + ", authInfo=***]";
     }
 
+    /** Collects registration data; the last period setter selects the period unit. */
     public static final class Builder {
         private final ProfileId profileId;
         private String name, registrant, authInfo;
@@ -126,57 +162,126 @@ public record DomainCreate(
         private final List<ContactReference> contacts = new ArrayList<>();
         private final List<CommandExtension> extensions = new ArrayList<>();
 
+        /**
+         * Starts a registration request for a profile.
+         *
+         * @param profileId non-null profile used to encode the command
+         * @throws NullPointerException if profileId is null
+         */
         public Builder(ProfileId profileId) {
             this.profileId = profile(profileId);
         }
 
+        /**
+         * Sets the domain to register.
+         *
+         * @param value Unicode or ASCII domain name, normalized by build()
+         * @return this builder
+         */
         public Builder name(String value) {
             name = value;
             return this;
         }
 
+        /**
+         * Sets the registration period in years, replacing any previous month period.
+         *
+         * @param value number of years from 1 to 99
+         * @return this builder
+         */
         public Builder years(int value) {
             years = value;
             periodUnit = "y";
             return this;
         }
 
+        /**
+         * Appends a host object nameserver; cannot be combined with host attributes.
+         *
+         * @param value nonblank nameserver name
+         * @return this builder
+         */
         public Builder nameserver(String value) {
             nameservers.add(required(value, "nameserver"));
             return this;
         }
 
+        /**
+         * Appends a host attribute nameserver; cannot be combined with host objects.
+         *
+         * @param value non-null host name and optional glue addresses
+         * @return this builder
+         */
         public Builder hostAttribute(DomainHostAttribute value) {
             hostAttributes.add(java.util.Objects.requireNonNull(value, "hostAttribute"));
             return this;
         }
 
+        /**
+         * Sets the registration period in months, replacing any previous year period.
+         *
+         * @param value number of months from 1 to 99
+         * @return this builder
+         */
         public Builder months(int value) {
             years = value;
             periodUnit = "m";
             return this;
         }
 
+        /**
+         * Sets the registrant contact reference.
+         *
+         * @param value contact ID; null or blank omits the reference
+         * @return this builder
+         */
         public Builder registrant(String value) {
             registrant = value;
             return this;
         }
 
+        /**
+         * Appends a contact reference with its domain role.
+         *
+         * @param type admin, billing or tech role
+         * @param id contact identifier
+         * @return this builder
+         * @throws IllegalArgumentException if the role or identifier is invalid
+         */
         public Builder contact(String type, String id) {
             contacts.add(new ContactReference(type, id));
             return this;
         }
 
+        /**
+         * Sets authorization information for the new domain.
+         *
+         * @param value nonblank authorization value; sensitive data
+         * @return this builder
+         */
         public Builder authInfo(String value) {
             authInfo = value;
             return this;
         }
 
+        /**
+         * Appends a profile-specific registration extension.
+         *
+         * @param value non-null extension supported by the selected profile
+         * @return this builder
+         */
         public Builder extension(CommandExtension value) {
             extensions.add(java.util.Objects.requireNonNull(value, "extension"));
             return this;
         }
 
+        /**
+         * Validates the collected values and creates an immutable registration request.
+         *
+         * @return domain creation command with independent collection snapshots
+         * @throws IllegalArgumentException if required data is absent, values are invalid,
+         *     nameservers repeat, or host objects and attributes are mixed
+         */
         public DomainCreate build() {
             return new DomainCreate(
                     profileId,

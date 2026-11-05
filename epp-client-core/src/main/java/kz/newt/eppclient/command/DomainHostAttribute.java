@@ -9,6 +9,12 @@ import java.util.List;
  * @param addresses IP addresses supplied for the host attribute.
  */
 public record DomainHostAttribute(String hostName, List<HostAddress> addresses) {
+    /**
+     * Normalizes the nameserver name and makes an immutable copy of its glue addresses.
+     *
+     * @throws IllegalArgumentException if hostName is absent or invalid
+     * @throws NullPointerException if addresses contains null
+     */
     public DomainHostAttribute {
         hostName = DomainNames.normalize(hostName, "nameserver");
         addresses = CommandValidation.copy(addresses);

@@ -16,6 +16,7 @@ public record AccountInfoResult(
         BigDecimal creditLimit,
         BigDecimal lockedAmount,
         List<LockedDomain> lockedDomains) {
+    /** Copies the locked domains, treating a null list as empty. */
     public AccountInfoResult {
         lockedDomains = lockedDomains == null ? List.of() : List.copyOf(lockedDomains);
     }

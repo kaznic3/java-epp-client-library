@@ -16,6 +16,12 @@ public record HostAddress(String address, String ipVersion) {
     private static final String OCTET = "(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9])";
     private static final Pattern IPV4 = Pattern.compile(OCTET + "(\\." + OCTET + "){3}");
 
+    /**
+     * Trims both values and checks the literal against its family.
+     *
+     * @throws IllegalArgumentException if a value is blank, the family is not v4 or v6, or the
+     *     address is not a valid literal of that family
+     */
     public HostAddress {
         address = required(address, "host address");
         ipVersion = required(ipVersion, "IP version");

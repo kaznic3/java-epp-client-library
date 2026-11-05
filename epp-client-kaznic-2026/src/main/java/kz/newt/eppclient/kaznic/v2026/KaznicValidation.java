@@ -28,10 +28,18 @@ import kz.newt.eppclient.command.ResidenceDetails;
  * </ul>
  */
 public final class KaznicValidation {
+    /** Zones served by the registry in ASCII form: .kz and .қаз. */
     public static final List<String> ZONES = List.of("kz", "xn--80ao21a");
 
     private KaznicValidation() {}
 
+    /**
+     * Applies the registry rules to a command before it is encoded.
+     *
+     * @param command command to check; commands without registry rules pass unchanged
+     * @throws IllegalArgumentException if a domain is outside the KazNIC zones, a domain is created
+     *     without a registrant, or contact text or residence details break appendix 1
+     */
     public static void validate(EppCommand<?> command) {
         switch (command) {
             case ContactCreate create -> contactCreate(create);
@@ -52,7 +60,12 @@ public final class KaznicValidation {
         }
     }
 
-    /** Rejects names outside the KazNIC zones. */
+    /**
+     * Rejects names outside the KazNIC zones.
+     *
+     * @param asciiName normalized ASCII domain name
+     * @throws IllegalArgumentException if the name is not below .kz or .қаз
+     */
     public static void zone(String asciiName) {
         if (ZONES.stream().noneMatch(zone -> DomainNames.isWithin(asciiName, zone))) {
             throw new IllegalArgumentException(

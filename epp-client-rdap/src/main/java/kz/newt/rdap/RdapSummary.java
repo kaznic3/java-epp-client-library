@@ -11,6 +11,12 @@ import java.util.Map;
 public final class RdapSummary {
     private RdapSummary() {}
 
+    /**
+     * Renders the main fields of a parsed RDAP response as indented text lines.
+     *
+     * @param json value returned by {@link Json#parse(String)}, or null
+     * @return lines for display; a placeholder line when the value is not an object
+     */
     public static List<String> lines(Object json) {
         Map<String, Object> root = Json.object(json);
         List<String> lines = new ArrayList<>();

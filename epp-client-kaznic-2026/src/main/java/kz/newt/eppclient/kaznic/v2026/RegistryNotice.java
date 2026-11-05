@@ -33,6 +33,7 @@ public sealed interface RegistryNotice {
     record DomainChange(
             String domain, Instant operationDate, List<Status> added, List<Status> removed)
             implements RegistryNotice {
+        /** Copies the status lists, treating null as empty. */
         public DomainChange {
             added = added == null ? List.of() : List.copyOf(added);
             removed = removed == null ? List.of() : List.copyOf(removed);

@@ -15,7 +15,9 @@ import java.util.HexFormat;
  * no GOST 34.10 provider and the registrant's key never belongs on the registrar's side.
  */
 public final class DetachedSignature {
+    /** Largest accepted CMS signature, 1 MiB. */
     public static final int MAX_FILE_BYTES = 1024 * 1024;
+
     private static final int MAX_BASE64_CHARS = 4 * ((MAX_FILE_BYTES + 2) / 3);
 
     private DetachedSignature() {}
@@ -23,6 +25,11 @@ public final class DetachedSignature {
     /**
      * Reads a signature file as DER bytes, PEM ({@code -----BEGIN CMS-----} or {@code PKCS7}) or
      * plain Base64 and returns the canonical Base64 text for kz-law-ext:signatureValue.
+     *
+     * @param file signature file of at most {@link #MAX_FILE_BYTES} bytes
+     * @return canonical Base64 of the DER structure
+     * @throws IOException if the file cannot be read or exceeds the limit
+     * @throws IllegalArgumentException if the content is not a DER-encoded CMS structure
      */
     public static String readBase64(Path file) throws IOException {
         if (Files.size(file) > MAX_FILE_BYTES)
@@ -37,7 +44,14 @@ public final class DetachedSignature {
         return readBase64(bytes);
     }
 
-    /** Accepts the bytes of an uploaded DER, PEM or plain Base64 CMS file. */
+    /**
+     * Accepts the bytes of an uploaded DER, PEM or plain Base64 CMS file.
+     *
+     * @param bytes file content of at most {@link #MAX_FILE_BYTES} bytes
+     * @return canonical Base64 of the DER structure
+     * @throws IllegalArgumentException if bytes is null, too large, or not a DER-encoded CMS
+     *     structure
+     */
     public static String readBase64(byte[] bytes) {
         if (bytes == null || bytes.length > MAX_FILE_BYTES)
             throw new IllegalArgumentException("CMS signature exceeds 1 MiB");
@@ -49,7 +63,14 @@ public final class DetachedSignature {
         return normalizeBase64(body);
     }
 
-    /** Removes whitespace and checks that the value is Base64 of a DER structure (SEQUENCE). */
+    /**
+     * Removes whitespace and checks that the value is Base64 of a DER structure (SEQUENCE).
+     *
+     * @param value Base64 text, possibly with whitespace
+     * @return canonical Base64 without whitespace
+     * @throws IllegalArgumentException if value is blank, not Base64, too large, or does not decode
+     *     to a DER SEQUENCE of at least 16 bytes
+     */
     public static String normalizeBase64(String value) {
         if (value != null && value.length() > MAX_BASE64_CHARS)
             throw new IllegalArgumentException("signatureValue exceeds the 1 MiB CMS limit");
@@ -70,6 +91,13 @@ public final class DetachedSignature {
         return Base64.getEncoder().encodeToString(decoded);
     }
 
+    /**
+     * Computes the SHA-256 digest in the form domain:info returns as signatureHash.
+     *
+     * @param value bytes to hash
+     * @return lower-case hexadecimal digest
+     * @throws IllegalStateException if SHA-256 is unavailable
+     */
     public static String sha256Hex(byte[] value) {
         try {
             return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(value));

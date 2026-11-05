@@ -15,14 +15,29 @@ public final class EppWireGreeting {
         this.greeting = Objects.requireNonNull(greeting, "greeting");
     }
 
+    /**
+     * Returns the exact hello request XML.
+     *
+     * @return hello XML as sent
+     */
     public String requestXml() {
         return requestXml;
     }
 
+    /**
+     * Returns the exact greeting XML received from the server.
+     *
+     * @return greeting XML as received
+     */
     public String responseXml() {
         return responseXml;
     }
 
+    /**
+     * Returns the capabilities parsed from the greeting.
+     *
+     * @return parsed greeting
+     */
     public EppGreeting greeting() {
         return greeting;
     }

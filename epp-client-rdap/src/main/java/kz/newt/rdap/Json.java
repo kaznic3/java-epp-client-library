@@ -21,6 +21,13 @@ public final class Json {
         this.text = text;
     }
 
+    /**
+     * Parses one JSON value that spans the whole text.
+     *
+     * @param text JSON document
+     * @return Map, List, BigDecimal, String, Boolean, or null for the JSON null literal
+     * @throws IllegalArgumentException if the text is not valid JSON or nests too deeply
+     */
     public static Object parse(String text) {
         Json parser = new Json(text);
         parser.whitespace();
@@ -30,16 +37,34 @@ public final class Json {
         return value;
     }
 
+    /**
+     * Views a parsed value as an object.
+     *
+     * @param value parsed JSON value
+     * @return the map, or an empty map when value is not an object
+     */
     @SuppressWarnings("unchecked")
     public static Map<String, Object> object(Object value) {
         return value instanceof Map<?, ?> map ? (Map<String, Object>) map : Map.of();
     }
 
+    /**
+     * Views a parsed value as an array.
+     *
+     * @param value parsed JSON value
+     * @return the list, or an empty list when value is not an array
+     */
     @SuppressWarnings("unchecked")
     public static List<Object> array(Object value) {
         return value instanceof List<?> list ? (List<Object>) list : List.of();
     }
 
+    /**
+     * Converts a parsed value to text.
+     *
+     * @param value parsed JSON value
+     * @return the string itself, its toString() form, or an empty string for null
+     */
     public static String string(Object value) {
         return value instanceof String string ? string : value == null ? "" : value.toString();
     }

@@ -45,6 +45,12 @@ public record DomainInfoResult(
         List<String> rgpStatuses,
         List<Object> extensions,
         List<NameServerAttribute> nameServerAttributes) {
+    /**
+     * Copies response lists, replaces null lists with empty lists, and preserves absent scalar
+     * values. A missing creation-time text becomes an empty string.
+     *
+     * @throws NullPointerException if a supplied list contains null
+     */
     public DomainInfoResult {
         statuses = statuses == null ? List.of() : List.copyOf(statuses);
         contacts = contacts == null ? List.of() : List.copyOf(contacts);
@@ -57,6 +63,27 @@ public record DomainInfoResult(
                 nameServerAttributes == null ? List.of() : List.copyOf(nameServerAttributes);
     }
 
+    /**
+     * Creates a response without host attribute nameservers.
+     *
+     * @param name Domain name returned by the registry.
+     * @param roid Registry object identifier assigned by the server.
+     * @param statuses Statuses currently assigned to the domain.
+     * @param registrant Registrant contact identifier.
+     * @param contacts Administrative, billing, and technical contact references.
+     * @param nameservers Host object nameservers associated with the domain.
+     * @param subordinateHosts Host objects subordinate to the domain.
+     * @param sponsoringClientId Identifier of the sponsoring registrar.
+     * @param createdAt Domain creation timestamp.
+     * @param updatedAt Most recent domain update timestamp, when provided.
+     * @param expiresAt Domain expiration timestamp, when provided.
+     * @param legalInfo KazNIC legal information, when returned.
+     * @param createdAtText Original creation-time text returned by the registry.
+     * @param secDns DNSSEC data returned for the domain.
+     * @param rgpStatuses Redemption Grace Period statuses returned by the server.
+     * @param extensions Profile-specific extension values returned with the domain.
+     * @throws NullPointerException if a supplied list contains null
+     */
     public DomainInfoResult(
             String name,
             String roid,
@@ -120,6 +147,11 @@ public record DomainInfoResult(
      * @param addresses glue IP addresses supplied for the host
      */
     public record NameServerAttribute(String hostName, List<Address> addresses) {
+        /**
+         * Copies glue addresses, treating a missing address list as empty.
+         *
+         * @throws NullPointerException if a supplied list contains null
+         */
         public NameServerAttribute {
             addresses = addresses == null ? List.of() : List.copyOf(addresses);
         }
@@ -140,6 +172,11 @@ public record DomainInfoResult(
      * @param signatures hashes and metadata for submitted registrant signatures
      */
     public record LegalInfo(String registrationPurpose, List<SignatureHash> signatures) {
+        /**
+         * Copies signature metadata and maps an absent purpose to an empty string.
+         *
+         * @throws NullPointerException if a supplied list contains null
+         */
         public LegalInfo {
             registrationPurpose = registrationPurpose == null ? "" : registrationPurpose;
             signatures = signatures == null ? List.of() : List.copyOf(signatures);
@@ -165,6 +202,11 @@ public record DomainInfoResult(
      * @param keyData DNSKEY records published for the domain
      */
     public record SecDnsInfo(Integer maxSigLife, List<Ds> dsData, List<Key> keyData) {
+        /**
+         * Copies DNSSEC records, treating absent lists as empty.
+         *
+         * @throws NullPointerException if a supplied list contains null
+         */
         public SecDnsInfo {
             dsData = dsData == null ? List.of() : List.copyOf(dsData);
             keyData = keyData == null ? List.of() : List.copyOf(keyData);
@@ -182,6 +224,14 @@ public record DomainInfoResult(
      */
     public record Ds(
             Integer keyTag, Integer algorithm, Integer digestType, String digest, Key keyData) {
+        /**
+         * Creates a DS response value without embedded DNSKEY data.
+         *
+         * @param keyTag DNSKEY key tag returned by the registry
+         * @param algorithm DNSKEY algorithm number
+         * @param digestType digest algorithm number
+         * @param digest digest text returned by the registry
+         */
         public Ds(Integer keyTag, Integer algorithm, Integer digestType, String digest) {
             this(keyTag, algorithm, digestType, digest, null);
         }

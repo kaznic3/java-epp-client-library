@@ -176,6 +176,14 @@
                     </execution>
                 </executions>
             </plugin>
+            <plugin>
+                <!-- Application, not a published API: markup and references stay strict. -->
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-javadoc-plugin</artifactId>
+                <configuration>
+                    <doclint>all,-missing</doclint>
+                </configuration>
+            </plugin>
         </plugins>
     </build>
     <profiles>

@@ -9,5 +9,10 @@ import java.lang.annotation.Target;
 @Retention(RetentionPolicy.RUNTIME)
 @Target(ElementType.TYPE)
 public @interface EppOperation {
+    /**
+     * Names the operation in object:verb form, such as domain:create or session:poll.
+     *
+     * @return operation identifier
+     */
     String value();
 }

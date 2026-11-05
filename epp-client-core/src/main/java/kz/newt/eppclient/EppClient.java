@@ -21,9 +21,13 @@ import org.w3c.dom.Element;
  * are intentionally not thread-safe.
  */
 public final class EppClient implements AutoCloseable {
+    /** Lifecycle state of this sequential EPP session. */
     public enum State {
+        /** Transport is open and login has not succeeded. */
         CONNECTED,
+        /** Login succeeded; object commands and logout are permitted. */
         AUTHENTICATED,
+        /** Session is terminal and cannot be reused. */
         CLOSED
     }
 
@@ -50,34 +54,76 @@ public final class EppClient implements AutoCloseable {
         this.selectionReport = selectionReport;
     }
 
+    /**
+     * Returns the current lifecycle state.
+     *
+     * @return current state; reading it does not make command execution thread-safe
+     */
     public State state() {
         return state;
     }
 
+    /**
+     * Returns the greeting captured when the session was opened.
+     *
+     * @return original greeting; hello() does not replace this snapshot
+     */
     public EppGreeting greeting() {
         return greeting;
     }
 
+    /**
+     * Identifies the profile selected when opening this session.
+     *
+     * @return selected profile identifier
+     */
     public ProfileId profileId() {
         return profile.id();
     }
 
+    /**
+     * Returns the selected profile implementation version label.
+     *
+     * @return profile version label
+     */
     public String profileVersion() {
         return profile.versionLabel();
     }
 
+    /**
+     * Returns the EPP protocol version declared by the selected profile.
+     *
+     * @return protocol version
+     */
     public String eppVersion() {
         return profile.eppVersion();
     }
 
+    /**
+     * Returns the report produced during profile selection.
+     *
+     * @return selection report captured when opening the session
+     */
     public ProfileSelectionReport selectionReport() {
         return selectionReport;
     }
 
+    /**
+     * Provides builders bound to the selected profile.
+     *
+     * @return profile command factory
+     */
     public EppCommandFactory commands() {
         return profile.commands();
     }
 
+    /**
+     * Authenticates using the configured credentials without rotating the password.
+     *
+     * @return registry reply; an ordinary refusal is returned as data
+     * @throws IllegalStateException if the session is not CONNECTED or credentials are absent
+     * @throws IOException if transport or response decoding fails; the session is closed
+     */
     public EppReply<Void> login() throws IOException {
         return login(null);
     }
@@ -86,17 +132,41 @@ public final class EppClient implements AutoCloseable {
      * RFC 5730 2.9.1.1 login; {@code null} keeps the password, otherwise {@code newPassword} is
      * sent as {@code <newPW>}. After success the caller must use the new password for future
      * sessions.
+     *
+     * @param newPassword replacement password, or null to retain the current password
+     * @return registry reply, including ordinary authentication refusals
+     * @throws IllegalArgumentException if the new password is invalid
+     * @throws IllegalStateException if the session is not CONNECTED or login configuration is
+     *     invalid
+     * @throws IOException if transport or decoding fails; the session is closed
      */
     public EppReply<Void> login(String newPassword) throws IOException {
         return loginWithWire(newPassword).reply();
     }
 
-    /** Login with the exact request and response XML for a local connection view. */
+    /**
+     * Authenticates without password rotation and retains the exact wire exchange.
+     *
+     * @return reply and raw XML containing credentials; keep it out of logs and persistent storage
+     * @throws IllegalStateException if the session is not CONNECTED or login configuration is
+     *     invalid
+     * @throws IOException if transport or decoding fails; the session is closed
+     */
     public EppWireExchange<Void> loginWithWire() throws IOException {
         return loginWithWire(null);
     }
 
-    /** Login and optionally change the password, returning the exact wire exchange. */
+    /**
+     * Authenticates and optionally rotates the password. Result code 1000 authenticates the
+     * session.
+     *
+     * @param newPassword replacement password, or null to retain the current password
+     * @return registry reply and raw XML containing credentials; do not persist this exchange
+     * @throws IllegalArgumentException if the new password is invalid
+     * @throws IllegalStateException if the session is not CONNECTED or login configuration is
+     *     invalid
+     * @throws IOException if transport or decoding fails; the session is closed
+     */
     public EppWireExchange<Void> loginWithWire(String newPassword) throws IOException {
         requireState(State.CONNECTED);
         if (newPassword != null) validateNewPassword(newPassword, config.password());
@@ -107,7 +177,14 @@ public final class EppClient implements AutoCloseable {
         return exchange;
     }
 
-    /** Redacted login XML with newPW, shown before a password change replaces the session. */
+    /**
+     * Renders redacted login XML for a prospective password change without sending it.
+     *
+     * @param newPassword replacement password to validate
+     * @return redacted login XML containing a masked newPW element
+     * @throws IllegalArgumentException if the new password is invalid
+     * @throws IllegalStateException if the session is closed or login configuration is invalid
+     */
     public String passwordChangePreview(String newPassword) {
         requireOpen();
         validateNewPassword(newPassword, config.password());
@@ -141,16 +218,33 @@ public final class EppClient implements AutoCloseable {
                         : greeting.languages().stream().sorted().findFirst().orElseThrow());
     }
 
-    /** The exact hello XML this profile sends, for showing it before the request. */
+    /**
+     * Renders the hello XML used by this profile without sending it.
+     *
+     * @return hello request XML
+     */
     public String helloRequestXml() {
         return profile.helloRequest();
     }
 
+    /**
+     * Requests a fresh greeting without replacing the original session capabilities.
+     *
+     * @return greeting received for this hello exchange
+     * @throws IllegalStateException if the session is closed
+     * @throws IOException if transport or decoding fails; the session is closed
+     */
     public EppGreeting hello() throws IOException {
         return helloWithWire().greeting();
     }
 
-    /** Request a fresh server greeting and retain the exact XML for the local session view. */
+    /**
+     * Requests a fresh greeting and retains the exact XML without replacing the original greeting.
+     *
+     * @return hello exchange and parsed greeting
+     * @throws IllegalStateException if the session is closed
+     * @throws IOException if transport or decoding fails; the session is closed
+     */
     public EppWireGreeting helloWithWire() throws IOException {
         requireOpen();
         String request = profile.helloRequest();
@@ -159,7 +253,13 @@ public final class EppClient implements AutoCloseable {
                 response -> new EppWireGreeting(request, response, GreetingParser.parse(response)));
     }
 
-    /** Checks a password change before the application closes its existing session. */
+    /**
+     * Validates password rotation before the application replaces its current session.
+     *
+     * @param newPassword nonblank replacement password of 6..16 characters
+     * @param currentPassword current password used to reject an unchanged value
+     * @throws IllegalArgumentException if the replacement is invalid or unchanged
+     */
     public static void validateNewPassword(String newPassword, String currentPassword) {
         if (newPassword == null
                 || newPassword.isBlank()
@@ -171,6 +271,19 @@ public final class EppClient implements AutoCloseable {
             throw new IllegalArgumentException("New password equals the current one");
     }
 
+    /**
+     * Validates, encodes and sends a typed command. Mutating commands are never retried: after a
+     * transport failure the outcome on the server is unknown.
+     *
+     * @param <R> typed response data of the command
+     * @param command command bound to this session's profile
+     * @return registry reply; an ordinary refusal is returned as data, not thrown
+     * @throws IllegalArgumentException if the command belongs to another profile or is invalid
+     * @throws UnsupportedOperationException if the profile does not support the operation
+     * @throws IllegalStateException if the session is not AUTHENTICATED or the server does not
+     *     advertise the object namespace
+     * @throws IOException if transport or decoding fails; the session is closed
+     */
     public <R> EppReply<R> execute(EppCommand<R> command) throws IOException {
         return executeInternal(command, null);
     }
@@ -178,6 +291,13 @@ public final class EppClient implements AutoCloseable {
     /**
      * Prepare a typed command once for display before sending. The resulting XML includes the
      * transaction ID and is the exact request later sent by {@link #executePrepared}.
+     *
+     * @param <R> typed response data of the command
+     * @param command command bound to this session's profile
+     * @return request owned by this client that can be sent once
+     * @throws EppClientException if the command cannot be encoded
+     * @throws IllegalArgumentException if the command belongs to another profile or is invalid
+     * @throws IllegalStateException if the session is not AUTHENTICATED
      */
     public <R> EppPreparedRequest<R> prepare(EppCommand<R> command) throws EppClientException {
         requireState(State.AUTHENTICATED);
@@ -185,7 +305,19 @@ public final class EppClient implements AutoCloseable {
         return new EppPreparedRequest<>(this, command, profile.codec().marshal(command, greeting));
     }
 
-    /** Send a prepared request once and return the full unredacted wire exchange. */
+    /**
+     * Send a prepared request once and return the full unredacted wire exchange.
+     *
+     * @param <R> typed response data of the prepared command
+     * @param prepared request created by {@link #prepare} on this client and not yet sent
+     * @return exact request and response XML with the decoded reply; keep it out of logs
+     * @throws IllegalStateException if the session is not AUTHENTICATED or the request was already
+     *     sent
+     * @throws IllegalArgumentException if the request was prepared by another client
+     * @throws NullPointerException if prepared is null
+     * @throws EppWireDecodeException if the response arrived but cannot be decoded
+     * @throws IOException if transport or decoding fails; the session is closed
+     */
     public <R> EppWireExchange<R> executePrepared(EppPreparedRequest<R> prepared)
             throws IOException {
         requireState(State.AUTHENTICATED);
@@ -210,6 +342,13 @@ public final class EppClient implements AutoCloseable {
      * Send an explicitly submitted EPP command envelope unchanged. The caller is responsible for
      * confirming the action with the user and keeping the unredacted XML out of logs and storage.
      * The generic reply contains the EPP result codes; object data remains in responseXml().
+     *
+     * @param request complete EPP document with one command
+     * @return exact request and response XML with the session-level reply
+     * @throws IllegalArgumentException if the XML is not a single safe EPP command
+     * @throws IllegalStateException if the session is not AUTHENTICATED
+     * @throws EppWireDecodeException if the response arrived but cannot be decoded
+     * @throws IOException if transport or decoding fails; the session is closed
      */
     public EppWireExchange<Void> executeRawXml(String request) throws IOException {
         requireState(State.AUTHENTICATED);
@@ -222,6 +361,15 @@ public final class EppClient implements AutoCloseable {
     /**
      * Send XML unchanged and decode its response with a matching typed command. The caller must
      * derive the command from the submitted XML, never from a separate form draft.
+     *
+     * @param <R> typed response data of the matching command
+     * @param request complete EPP document with one command
+     * @param responseType command of the same operation, used only to decode the response
+     * @return exact request and response XML with the typed reply
+     * @throws IllegalArgumentException if the XML is unsafe or does not match responseType
+     * @throws IllegalStateException if the session is not AUTHENTICATED
+     * @throws EppWireDecodeException if the response arrived but cannot be decoded
+     * @throws IOException if transport or decoding fails; the session is closed
      */
     public <R> EppWireExchange<R> executeRawXml(String request, EppCommand<R> responseType)
             throws IOException {
@@ -270,6 +418,15 @@ public final class EppClient implements AutoCloseable {
      * Observer hook reporting the redacted XML of the actual request before sending it. The
      * observer is called once after validation and marshalling; if it throws, the request is not
      * sent.
+     *
+     * @param <R> typed response data of the command
+     * @param command command bound to this session's profile
+     * @param redactedRequestObserver non-null receiver of the redacted request XML
+     * @return registry reply; an ordinary refusal is returned as data, not thrown
+     * @throws NullPointerException if redactedRequestObserver is null
+     * @throws IllegalArgumentException if the command belongs to another profile or is invalid
+     * @throws IllegalStateException if the session is not AUTHENTICATED
+     * @throws IOException if transport or decoding fails; the session is closed
      */
     public <R> EppReply<R> execute(EppCommand<R> command, Consumer<String> redactedRequestObserver)
             throws IOException {
@@ -288,7 +445,15 @@ public final class EppClient implements AutoCloseable {
         return accept(exchange(request, xml -> profile.codec().unmarshal(xml, command, greeting)));
     }
 
-    /** Offline rendering sample; execute generates its own transaction ID for each exchange. */
+    /**
+     * Offline rendering sample; execute generates its own transaction ID for each exchange.
+     *
+     * @param command command bound to this session's profile
+     * @return redacted request XML; nothing is sent
+     * @throws EppClientException if the command cannot be encoded
+     * @throws IllegalArgumentException if the command belongs to another profile or is invalid
+     * @throws IllegalStateException if the session is closed
+     */
     public String preview(EppCommand<?> command) throws EppClientException {
         requireOpen();
         validate(command);
@@ -319,11 +484,24 @@ public final class EppClient implements AutoCloseable {
         commands().validate(command);
     }
 
+    /**
+     * Ends the EPP session; the transport is closed afterward even when logout fails.
+     *
+     * @return registry reply to the logout command
+     * @throws IllegalStateException if the session is not AUTHENTICATED
+     * @throws IOException if transport or decoding fails
+     */
     public EppReply<Void> logout() throws IOException {
         return logoutWithWire().reply();
     }
 
-    /** Logout with the exact request and response XML; the session always closes afterward. */
+    /**
+     * Logout with the exact request and response XML; the session always closes afterward.
+     *
+     * @return exact logout exchange with the decoded reply
+     * @throws IllegalStateException if the session is not AUTHENTICATED
+     * @throws IOException if transport or decoding fails
+     */
     public EppWireExchange<Void> logoutWithWire() throws IOException {
         requireState(State.AUTHENTICATED);
         try {

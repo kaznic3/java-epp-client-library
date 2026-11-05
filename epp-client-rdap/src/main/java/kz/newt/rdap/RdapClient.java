@@ -17,8 +17,13 @@ import kz.newt.eppclient.command.DomainNames;
  * a contact's disclosure.
  */
 public final class RdapClient {
+    /** Media type sent in the Accept header. */
     public static final String MEDIA_TYPE = "application/rdap+json";
+
+    /** Largest response body read, 8 MiB. */
     public static final int MAX_RESPONSE_BYTES = 8 * 1024 * 1024;
+
+    /** Largest number of redirects followed for one request. */
     public static final int MAX_REDIRECTS = 5;
 
     private final RdapHttp transport;
@@ -26,7 +31,12 @@ public final class RdapClient {
     private RdapBootstrap bootstrap;
 
     /**
+     * Creates a client for one RDAP service, or one that locates the service by bootstrap.
+     *
      * @param baseUrl RDAP service root such as {@code https://rdap.nic.kz/}; null to bootstrap
+     * @param timeout non-null connect and request timeout
+     * @throws NullPointerException if timeout is null
+     * @throws IllegalArgumentException if baseUrl is not an HTTPS URL
      */
     public RdapClient(URI baseUrl, Duration timeout) {
         Objects.requireNonNull(timeout, "timeout");
@@ -37,40 +47,86 @@ public final class RdapClient {
     /**
      * One RDAP answer: HTTP status, parsed JSON (null if not JSON) and the raw body.
      *
-     * @param uri URI requested from the RDAP server.
-     * @param status HTTP status code returned by the server.
-     * @param json Parsed JSON response body.
-     * @param body Raw response body as text.
+     * @param uri final URI of the answer after redirects
+     * @param status HTTP status code returned by the server
+     * @param json parsed JSON body, or null when the body is empty or not JSON
+     * @param body raw response body as text
      */
     public record Response(URI uri, int status, Object json, String body) {
+        /**
+         * Tells whether the server returned the requested object.
+         *
+         * @return true for HTTP 200
+         */
         public boolean found() {
             return status == 200;
         }
     }
 
-    /** RFC 7482 3.1.3 domain lookup; a U-label name is sent in A-label form. */
+    /**
+     * RFC 7482 3.1.3 domain lookup; a U-label name is sent in A-label form.
+     *
+     * @param name Unicode or ASCII domain name
+     * @return server answer, including 404 for an unknown domain
+     * @throws IllegalArgumentException if the name is invalid
+     * @throws IOException if the request or the bootstrap fails, or no service covers the name
+     * @throws InterruptedException if the calling thread is interrupted
+     */
     public Response domain(String name) throws IOException, InterruptedException {
         String ascii = DomainNames.normalize(name, "domain name");
         return get(base(ascii), "domain/" + ascii);
     }
 
-    /** RFC 7482 3.1.4 nameserver lookup. */
+    /**
+     * RFC 7482 3.1.4 nameserver lookup.
+     *
+     * @param name Unicode or ASCII host name
+     * @return server answer, including 404 for an unknown host
+     * @throws IllegalArgumentException if the name is invalid
+     * @throws IOException if the request or the bootstrap fails, or no service covers the name
+     * @throws InterruptedException if the calling thread is interrupted
+     */
     public Response nameserver(String name) throws IOException, InterruptedException {
         String ascii = DomainNames.normalize(name, "nameserver");
         return get(base(ascii), "nameserver/" + ascii);
     }
 
-    /** RFC 7482 3.1.5 entity (contact or registrar) lookup by handle. */
+    /**
+     * RFC 7482 3.1.5 entity (contact or registrar) lookup by handle.
+     *
+     * @param handle nonblank entity handle; it is URL-encoded
+     * @return server answer, including 404 for an unknown handle
+     * @throws IllegalStateException if no base URL is configured
+     * @throws IllegalArgumentException if the handle is blank
+     * @throws IOException if the request fails
+     * @throws InterruptedException if the calling thread is interrupted
+     */
     public Response entity(String handle) throws IOException, InterruptedException {
         return get(configuredBase(), "entity/" + segment(handle));
     }
 
-    /** RFC 7482 3.1.6 help: server policy and notices. */
+    /**
+     * RFC 7482 3.1.6 help: server policy and notices.
+     *
+     * @return server answer
+     * @throws IllegalStateException if no base URL is configured
+     * @throws IOException if the request fails
+     * @throws InterruptedException if the calling thread is interrupted
+     */
     public Response help() throws IOException, InterruptedException {
         return get(configuredBase(), "help");
     }
 
-    /** RFC 7482 3.2.1 domain search by name pattern, e.g. {@code vlad*.edu.kz}. */
+    /**
+     * RFC 7482 3.2.1 domain search by name pattern, e.g. {@code vlad*.edu.kz}.
+     *
+     * @param pattern nonblank name pattern; * is kept as the wildcard
+     * @return server answer; many registries refuse searches
+     * @throws IllegalStateException if no base URL is configured
+     * @throws IllegalArgumentException if the pattern is blank
+     * @throws IOException if the request fails
+     * @throws InterruptedException if the calling thread is interrupted
+     */
     public Response searchDomains(String pattern) throws IOException, InterruptedException {
         return get(configuredBase(), "domains?name=" + query(pattern));
     }

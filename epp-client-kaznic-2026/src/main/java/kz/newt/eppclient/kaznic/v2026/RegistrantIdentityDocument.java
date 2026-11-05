@@ -79,6 +79,12 @@ public record RegistrantIdentityDocument(
 
             KazNIC. Все права защищены.""";
 
+    /**
+     * Trims the values, lower-cases the domain and upper-cases country and identifier type.
+     *
+     * @throws IllegalArgumentException if a required value is blank, or both name and organization
+     *     are blank
+     */
     public RegistrantIdentityDocument {
         domainName = required(domainName, "domain-name").toLowerCase(Locale.ROOT);
         domainCreationTime = required(domainCreationTime, "domain-creation-time");
@@ -96,6 +102,13 @@ public record RegistrantIdentityDocument(
     /**
      * Builds the document from domain:info and the registrant's contact:info. The creation time is
      * the crDate text exactly as the server returned it.
+     *
+     * @param domain domain:info data of the domain to confirm
+     * @param registrant contact:info data of the domain's registrant
+     * @return document to be signed by the registrant
+     * @throws NullPointerException if an argument is null
+     * @throws IllegalArgumentException if the contact is not the registrant of the domain or has no
+     *     residence details
      */
     public static RegistrantIdentityDocument of(
             DomainInfoResult domain, ContactInfoResult registrant) {
@@ -124,7 +137,11 @@ public record RegistrantIdentityDocument(
                 residence.externalIdValue());
     }
 
-    /** The document text with LF line breaks and no final line break. */
+    /**
+     * The document text with LF line breaks and no final line break.
+     *
+     * @return filled template
+     */
     public String text() {
         return TEMPLATE.replace("{domain-name}", domainName)
                 .replace("{domain-creation-time}", domainCreationTime)
@@ -135,12 +152,22 @@ public record RegistrantIdentityDocument(
                 .replace("{registrant-residencedetails-externalidvalue}", externalIdValue);
     }
 
-    /** UTF-8 bytes without BOM: exactly what has to be signed. */
+    /**
+     * UTF-8 bytes without BOM: exactly what has to be signed.
+     *
+     * @return new array with the encoded text
+     */
     public byte[] bytes() {
         return text().getBytes(StandardCharsets.UTF_8);
     }
 
-    /** Creates a new document; an existing file or symbolic link is never overwritten. */
+    /**
+     * Creates a new document; an existing file or symbolic link is never overwritten.
+     *
+     * @param file path of the file to create
+     * @throws java.nio.file.FileAlreadyExistsException if the file already exists
+     * @throws IOException if the file cannot be written
+     */
     public void writeNew(Path file) throws IOException {
         Files.write(file, bytes(), StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE);
     }

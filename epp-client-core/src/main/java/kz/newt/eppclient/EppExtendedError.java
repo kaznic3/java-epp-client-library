@@ -12,6 +12,7 @@ package kz.newt.eppclient;
  * @param reason Server explanation of the extended error.
  */
 public record EppExtendedError(String element, String value, String reason) {
+    /** Replaces null components with empty strings. */
     public EppExtendedError {
         element = element == null ? "" : element;
         value = value == null ? "" : value;

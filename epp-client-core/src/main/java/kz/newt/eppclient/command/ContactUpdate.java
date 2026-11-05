@@ -39,6 +39,13 @@ public record ContactUpdate(
         Disclose disclose,
         List<CommandExtension> extensions)
         implements EppCommand<EmptyResult> {
+    /**
+     * Validates the contact identifier and requested changes and copies all lists.
+     *
+     * @throws IllegalArgumentException if the identifier, status, phone, email or postal entries
+     *     are invalid, or no change is supplied
+     * @throws NullPointerException if the profile or a list element is null
+     */
     public ContactUpdate {
         profileId = profile(profileId);
         id = CommandValidation.clientIdentifier(id, "contact ID");
@@ -65,7 +72,11 @@ public record ContactUpdate(
             throw new IllegalArgumentException("contact:update has no changes");
     }
 
-    /** Value of the residence details extension, or null when it is not changed. */
+    /**
+     * Returns the first residence extension in this update.
+     *
+     * @return residence details, or null when no residence extension is supplied
+     */
     public ResidenceDetails residenceDetails() {
         return extensions.stream()
                 .filter(ResidenceDetails.class::isInstance)
@@ -79,6 +90,7 @@ public record ContactUpdate(
         return "ContactUpdate[profileId=" + profileId + ", id=" + id + ", authInfo=***]";
     }
 
+    /** Accumulates changes for one contact; scalar setters replace previous values. */
     public static final class Builder {
         private final ProfileId profileId;
         private String id, voice, fax, email, authInfo;
@@ -88,64 +100,145 @@ public record ContactUpdate(
                 removeStatuses = new ArrayList<>();
         private final List<CommandExtension> extensions = new ArrayList<>();
 
+        /**
+         * Starts an update for the selected profile.
+         *
+         * @param profileId non-null profile used to encode the command
+         * @throws NullPointerException if profileId is null
+         */
         public Builder(ProfileId profileId) {
             this.profileId = profile(profileId);
         }
 
+        /**
+         * Selects the contact to update.
+         *
+         * @param value contact identifier; validated as a 3..16-character token by build()
+         * @return this builder
+         */
         public Builder id(String value) {
             id = value;
             return this;
         }
 
+        /**
+         * Appends a contact status to add.
+         *
+         * @param value RFC 5733 contact status
+         * @return this builder
+         */
         public Builder addStatus(String value) {
             addStatuses.add(StatusCodes.contact(value));
             return this;
         }
 
+        /**
+         * Appends a contact status to remove.
+         *
+         * @param value RFC 5733 contact status
+         * @return this builder
+         */
         public Builder removeStatus(String value) {
             removeStatuses.add(StatusCodes.contact(value));
             return this;
         }
 
+        /**
+         * Appends replacement postal information; build() allows one entry per type.
+         *
+         * @param value non-null international or localized postal information
+         * @return this builder
+         */
         public Builder postalInfo(PostalInfo value) {
             postalInfo.add(Objects.requireNonNull(value, "postalInfo"));
             return this;
         }
 
+        /**
+         * Sets the replacement voice number.
+         *
+         * @param value E.164 number, empty to send an empty element, or null to leave it unchanged
+         * @return this builder
+         */
         public Builder voice(String value) {
             voice = value;
             return this;
         }
 
+        /**
+         * Sets the replacement fax number.
+         *
+         * @param value E.164 number, empty to clear the fax, or null to leave it unchanged
+         * @return this builder
+         */
         public Builder fax(String value) {
             fax = value;
             return this;
         }
 
+        /**
+         * Sets the replacement email address.
+         *
+         * @param value nonblank email address, or null to leave it unchanged
+         * @return this builder
+         */
         public Builder email(String value) {
             email = value;
             return this;
         }
 
+        /**
+         * Sets replacement authorization information.
+         *
+         * @param value new authorization value, empty to send contact:null, or null to leave it
+         *     unchanged
+         * @return this builder
+         */
         public Builder authInfo(String value) {
             authInfo = value;
             return this;
         }
 
+        /**
+         * Sets replacement disclosure preferences.
+         *
+         * @param value disclosure preferences, or null to leave them unchanged
+         * @return this builder
+         */
         public Builder disclose(Disclose value) {
             disclose = value;
             return this;
         }
 
+        /**
+         * Appends residence details as a command extension.
+         *
+         * @param value non-null residence extension
+         * @return this builder
+         */
         public Builder residenceDetails(ResidenceDetails value) {
             return extension(value);
         }
 
+        /**
+         * Appends a profile-specific command extension.
+         *
+         * @param value non-null extension; support is checked by the selected profile
+         * @return this builder
+         */
         public Builder extension(CommandExtension value) {
             extensions.add(Objects.requireNonNull(value, "extension"));
             return this;
         }
 
+        /**
+         * Creates an immutable update from the accumulated changes.
+         *
+         * @return validated update with independent copies of the lists
+         * @throws IllegalArgumentException if an identifier or value is invalid, postal types
+         *     repeat, or the update has no changes
+         * @throws NullPointerException if a required value is null
+         */
         public ContactUpdate build() {
             return new ContactUpdate(
                     profileId,

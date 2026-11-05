@@ -9,6 +9,11 @@ import kz.newt.eppclient.command.CommandExtension;
  * @param text purpose in free text; trimmed, inner whitespace collapsed to single spaces
  */
 public record RegistrationPurpose(String text) implements CommandExtension {
+    /**
+     * Trims the text and collapses inner whitespace.
+     *
+     * @throws IllegalArgumentException if the text is null or blank
+     */
     public RegistrationPurpose {
         if (text == null || text.isBlank())
             throw new IllegalArgumentException("registration-purpose must not be blank");

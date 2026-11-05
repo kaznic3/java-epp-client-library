@@ -20,7 +20,11 @@ public final class EppPreparedRequest<R> {
         this.xml = Objects.requireNonNull(xml, "xml");
     }
 
-    /** Exact, unredacted XML that will be sent. Keep it in memory and out of logs. */
+    /**
+     * Exact, unredacted XML that will be sent. Keep it in memory and out of logs.
+     *
+     * @return request XML including its client transaction identifier
+     */
     public String xml() {
         return xml;
     }

@@ -13,7 +13,12 @@ public final class StandardExtensions {
 
     private StandardExtensions() {}
 
-    /** Standard extension URIs the server advertises, for the login svcExtension list. */
+    /**
+     * Standard extension URIs the server advertises, for the login svcExtension list.
+     *
+     * @param greeting capabilities advertised before login
+     * @return advertised secDNS and RGP namespaces in that order
+     */
     public static List<String> advertised(EppGreeting greeting) {
         return List.of(SEC_DNS, RGP).stream().filter(greeting.extensionUris()::contains).toList();
     }

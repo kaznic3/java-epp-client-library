@@ -19,6 +19,12 @@ import kz.newt.eppclient.xml.EppWire;
 
 /** Wire codec of the KazNIC documentation release 01.06.2026. */
 public final class Kaznic2026Codec extends AbstractEppCodec {
+    /**
+     * Creates the codec with the KazNIC extension types registered for JAXB.
+     *
+     * @param profileId profile whose commands this codec accepts
+     * @throws NullPointerException if profileId is null
+     */
     public Kaznic2026Codec(ProfileId profileId) {
         super(
                 profileId,

@@ -15,6 +15,14 @@ import java.util.HexFormat;
 public final class DnssecTools {
     private DnssecTools() {}
 
+    /**
+     * Computes the RFC 4034 key tag, including the special RSAMD5 algorithm.
+     *
+     * @param key DNSKEY fields and public key bytes
+     * @return unsigned 16-bit key tag
+     * @throws IllegalArgumentException if an RSAMD5 public key has fewer than three bytes
+     * @throws NullPointerException if key is null
+     */
     public static int keyTag(KeyData key) {
         byte[] rdata = rdata(key);
         if (key.algorithm() == 1) {
@@ -32,7 +40,18 @@ public final class DnssecTools {
         return (int) (accumulator & 0xFFFF);
     }
 
-    /** DS record for {@code domain}; digest types 1, 2 and 4 are supported. */
+    /**
+     * Derives a DS record by hashing the canonical owner name followed by DNSKEY RDATA.
+     *
+     * @param domain Unicode or ASCII owner domain name
+     * @param key DNSKEY to reference in the DS record
+     * @param digestType 1 for SHA-1, 2 for SHA-256, or 4 for SHA-384
+     * @return DS data with an uppercase hexadecimal digest and the original key
+     * @throws UnsupportedOperationException if digestType is 3 (GOST)
+     * @throws IllegalArgumentException if the domain, key or digest type is invalid
+     * @throws IllegalStateException if the selected digest algorithm is unavailable
+     * @throws NullPointerException if key is null
+     */
     public static DsData ds(String domain, KeyData key, int digestType) {
         String algorithm =
                 switch (digestType) {

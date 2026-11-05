@@ -19,12 +19,22 @@ import java.util.Locale;
  * EPP always carries the lower-case A-label; {@link #toUnicode(String)} is for display only.
  */
 public final class DomainNames {
+    /** Maximum ASCII textual name length, excluding the root dot. */
     public static final int MAX_NAME_LENGTH = 253;
+
+    /** Maximum ASCII label length in octets. */
     public static final int MAX_LABEL_LENGTH = 63;
 
     private DomainNames() {}
 
-    /** Normalized A-label form of a domain or host name; rejects invalid syntax. */
+    /**
+     * Converts a domain or host name to lower-case ASCII and validates its labels and length.
+     *
+     * @param value Unicode or ASCII name; surrounding whitespace is trimmed
+     * @param field field description used in validation errors
+     * @return normalized A-label name with at least two labels and no root dot
+     * @throws IllegalArgumentException if value is absent or violates the documented name rules
+     */
     public static String normalize(String value, String field) {
         String trimmed = CommandValidation.required(value, field);
         String ascii;
@@ -55,7 +65,12 @@ public final class DomainNames {
         return ascii;
     }
 
-    /** Unicode presentation of an A-label name; returns the input when it is not decodable. */
+    /**
+     * Converts an A-label name for display without validating it as an EPP command input.
+     *
+     * @param ascii ASCII name, or null
+     * @return Unicode presentation, unchanged input when undecodable, or empty string for null
+     */
     public static String toUnicode(String ascii) {
         if (ascii == null || ascii.isBlank()) return ascii == null ? "" : ascii;
         try {
@@ -65,7 +80,14 @@ public final class DomainNames {
         }
     }
 
-    /** True when {@code name} equals {@code zone} or lies below it; both in normalized form. */
+    /**
+     * Tests zone membership at a label boundary without performing normalization.
+     *
+     * @param name normalized name to test
+     * @param zone normalized zone name
+     * @return true for the zone itself or a name ending with a dot followed by the zone
+     * @throws NullPointerException if name is null
+     */
     public static boolean isWithin(String name, String zone) {
         return name.equals(zone) || name.endsWith("." + zone);
     }

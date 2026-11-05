@@ -6,15 +6,35 @@ package kz.newt.eppclient.profile;
  * @param pinned Profile explicitly selected by the application, or empty for automatic selection.
  */
 public record ProfilePreference(ProfileId pinned) {
+    /**
+     * Creates the unpinned preference. Sessions refuse it; it remains for configuration defaults.
+     *
+     * @return preference without a pinned profile
+     */
     public static ProfilePreference auto() {
         return new ProfilePreference(null);
     }
 
+    /**
+     * Pins one exact profile or a family:label alias.
+     *
+     * @param profileId profile identifier or alias
+     * @return pinned preference
+     * @throws IllegalArgumentException if profileId is null
+     */
     public static ProfilePreference pinned(ProfileId profileId) {
         if (profileId == null) throw new IllegalArgumentException("Pinned profile is required");
         return new ProfilePreference(profileId);
     }
 
+    /**
+     * Parses the server.profile setting: a label such as v1 for the kaznic family, or an exact
+     * family:version identifier.
+     *
+     * @param value configured text
+     * @return pinned preference
+     * @throws IllegalArgumentException if value is null, blank, auto or malformed
+     */
     public static ProfilePreference parse(String value) {
         if (value == null || value.isBlank() || "auto".equalsIgnoreCase(value.trim())) {
             throw new IllegalArgumentException(
@@ -27,6 +47,11 @@ public record ProfilePreference(ProfileId pinned) {
         return pinned(ProfileId.parse(requested));
     }
 
+    /**
+     * Tells whether no profile is pinned.
+     *
+     * @return true for the unpinned preference
+     */
     public boolean automatic() {
         return pinned == null;
     }

@@ -12,9 +12,18 @@ import java.util.Base64;
  * @param publicKey Base64-encoded DNSKEY public key.
  */
 public record KeyData(int flags, int protocol, int algorithm, String publicKey) {
+    /** Zone Key flag (bit 7); required in every DNSKEY sent to the registry. */
     public static final int ZONE_KEY = 0x0100;
+
+    /** Secure Entry Point flag (bit 15), set for a key signing key. */
     public static final int SECURE_ENTRY_POINT = 0x0001;
 
+    /**
+     * Validates the DNSKEY fields and removes whitespace from the public key.
+     *
+     * @throws IllegalArgumentException if the flags lack the Zone Key bit, the protocol is not 3,
+     *     the algorithm is invalid, or the key is not nonempty Base64
+     */
     public KeyData {
         DnssecRules.unsignedShort(flags, "flags");
         if ((flags & ZONE_KEY) == 0)
@@ -31,6 +40,11 @@ public record KeyData(int flags, int protocol, int algorithm, String publicKey) 
         }
     }
 
+    /**
+     * Decodes the public key.
+     *
+     * @return new array with the raw key bytes
+     */
     public byte[] publicKeyBytes() {
         return Base64.getDecoder().decode(publicKey);
     }

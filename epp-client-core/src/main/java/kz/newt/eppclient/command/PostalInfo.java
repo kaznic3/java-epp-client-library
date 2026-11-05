@@ -27,6 +27,13 @@ public record PostalInfo(
         String province,
         String postalCode,
         String country) {
+    /**
+     * Validates the postal type and lines. When any address field is present, city and country are
+     * required.
+     *
+     * @throws IllegalArgumentException if the type is not int or loc, a line is invalid, more than
+     *     three streets are given, or an address lacks city or country
+     */
     public PostalInfo {
         type = CommandValidation.required(type, "postal type");
         if (!type.equals("int") && !type.equals("loc"))
@@ -49,6 +56,11 @@ public record PostalInfo(
         }
     }
 
+    /**
+     * Tells whether the entry carries an address.
+     *
+     * @return true when a city is set
+     */
     public boolean hasAddress() {
         return city != null;
     }

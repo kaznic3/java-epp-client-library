@@ -12,8 +12,11 @@ import java.util.Objects;
  * @param report Restore report required when {@code operation} is {@code REPORT}.
  */
 public record RgpRestore(Operation operation, Report report) implements CommandExtension {
+    /** RGP restore operation carried by the op attribute. */
     public enum Operation {
+        /** Requests restoration of a domain in redemptionPeriod. */
         REQUEST("request"),
+        /** Submits the restore report that completes a pending restore. */
         REPORT("report");
 
         private final String wire;
@@ -22,6 +25,11 @@ public record RgpRestore(Operation operation, Report report) implements CommandE
             this.wire = wire;
         }
 
+        /**
+         * Returns the XML value of the op attribute.
+         *
+         * @return request or report
+         */
         public String wire() {
             return wire;
         }
@@ -46,6 +54,13 @@ public record RgpRestore(Operation operation, Report report) implements CommandE
             String reason,
             List<String> statements,
             String other) {
+        /**
+         * Trims the texts and copies the statements.
+         *
+         * @throws IllegalArgumentException if a required text is blank or there are not one or two
+         *     statements
+         * @throws NullPointerException if a timestamp is null
+         */
         public Report {
             preData = CommandValidation.required(preData, "preData");
             postData = CommandValidation.required(postData, "postData");
@@ -62,16 +77,34 @@ public record RgpRestore(Operation operation, Report report) implements CommandE
         }
     }
 
+    /**
+     * Checks that only a report operation carries a report.
+     *
+     * @throws NullPointerException if operation is null
+     * @throws IllegalArgumentException if a report is missing for op=report or present otherwise
+     */
     public RgpRestore {
         Objects.requireNonNull(operation, "operation");
         if ((operation == Operation.REPORT) != (report != null))
             throw new IllegalArgumentException("Only op=report carries a restore report");
     }
 
+    /**
+     * Creates a restore request.
+     *
+     * @return op=request extension without a report
+     */
     public static RgpRestore request() {
         return new RgpRestore(Operation.REQUEST, null);
     }
 
+    /**
+     * Creates a restore report submission.
+     *
+     * @param report non-null restore report
+     * @return op=report extension
+     * @throws IllegalArgumentException if report is null
+     */
     public static RgpRestore report(Report report) {
         return new RgpRestore(Operation.REPORT, report);
     }

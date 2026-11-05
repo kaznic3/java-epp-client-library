@@ -12,15 +12,25 @@ import java.util.Set;
  * @param fields Contact fields governed by the disclosure setting.
  */
 public record Disclose(boolean flag, Set<Field> fields) {
+    /** Contact fields addressable by the RFC 5733 disclosure element. */
     public enum Field {
+        /** International contact name. */
         NAME_INT("name", "int"),
+        /** Localized contact name. */
         NAME_LOC("name", "loc"),
+        /** International organization name. */
         ORG_INT("org", "int"),
+        /** Localized organization name. */
         ORG_LOC("org", "loc"),
+        /** International postal address. */
         ADDR_INT("addr", "int"),
+        /** Localized postal address. */
         ADDR_LOC("addr", "loc"),
+        /** Voice telephone number. */
         VOICE("voice", null),
+        /** Fax telephone number. */
         FAX("fax", null),
+        /** Email address. */
         EMAIL("email", null);
 
         private final String element;
@@ -31,16 +41,33 @@ public record Disclose(boolean flag, Set<Field> fields) {
             this.type = type;
         }
 
+        /**
+         * Returns the contact namespace element selected by this field.
+         *
+         * @return local XML element name
+         */
         public String element() {
             return element;
         }
 
-        /** {@code int}, {@code loc} or null for elements without a type attribute. */
+        /**
+         * Returns the postal representation qualifier.
+         *
+         * @return int, loc, or null for fields without a type attribute
+         */
         public String type() {
             return type;
         }
 
-        /** Parses {@code voice}, {@code email}, {@code name:int}, {@code addr:loc} and so on. */
+        /**
+         * Parses a field name case-insensitively, accepting colon or underscore qualifiers.
+         * Unqualified name, org and addr select their international variants.
+         *
+         * @param value field name such as voice, email, name:int or addr:loc
+         * @return selected disclosure field
+         * @throws IllegalArgumentException if the field is unknown
+         * @throws NullPointerException if value is null
+         */
         public static Field parse(String value) {
             String normalized = value.trim().toUpperCase(Locale.ROOT).replace(':', '_');
             if (normalized.equals("NAME") || normalized.equals("ORG") || normalized.equals("ADDR"))
@@ -53,6 +80,12 @@ public record Disclose(boolean flag, Set<Field> fields) {
         }
     }
 
+    /**
+     * Copies the selected fields into an immutable set.
+     *
+     * @throws IllegalArgumentException if fields is null or empty
+     * @throws NullPointerException if fields contains null
+     */
     public Disclose {
         if (fields == null || fields.isEmpty())
             throw new IllegalArgumentException("disclose requires at least one field");

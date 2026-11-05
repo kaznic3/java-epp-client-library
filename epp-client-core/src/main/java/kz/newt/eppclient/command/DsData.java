@@ -11,9 +11,15 @@ import java.util.Locale;
  * @param algorithm DNSSEC algorithm number.
  * @param digestType Digest algorithm number.
  * @param digest Digest of the DNSKEY record in hexadecimal form.
- * @param keyData DNSKEY public key data, when using key data instead of a DS digest.
+ * @param keyData Optional DNSKEY public key data accompanying the DS digest.
  */
 public record DsData(int keyTag, int algorithm, int digestType, String digest, KeyData keyData) {
+    /**
+     * Validates numeric fields and normalizes the digest to uppercase hexadecimal without
+     * whitespace. Known digest types must have their defined digest length.
+     *
+     * @throws IllegalArgumentException if a numeric field or digest is invalid
+     */
     public DsData {
         DnssecRules.unsignedShort(keyTag, "keyTag");
         DnssecRules.algorithm(algorithm);
@@ -34,6 +40,15 @@ public record DsData(int keyTag, int algorithm, int digestType, String digest, K
                             + digest.length());
     }
 
+    /**
+     * Creates DS data without embedding its DNSKEY.
+     *
+     * @param keyTag unsigned 16-bit DNSKEY key tag
+     * @param algorithm DNSSEC algorithm number
+     * @param digestType digest algorithm number from 1 to 255
+     * @param digest nonempty hexadecimal digest, with optional whitespace
+     * @throws IllegalArgumentException if a numeric field or digest is invalid
+     */
     public DsData(int keyTag, int algorithm, int digestType, String digest) {
         this(keyTag, algorithm, digestType, digest, null);
     }

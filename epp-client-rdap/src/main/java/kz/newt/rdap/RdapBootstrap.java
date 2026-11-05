@@ -11,6 +11,7 @@ import java.util.Map;
  * matching label suffix wins. Only HTTPS services are eligible under the client's security policy.
  */
 public final class RdapBootstrap {
+    /** IANA bootstrap file for domain names. */
     public static final URI IANA_DNS = URI.create("https://data.iana.org/rdap/dns.json");
 
     private final List<Service> services;
@@ -21,6 +22,13 @@ public final class RdapBootstrap {
         this.services = List.copyOf(services);
     }
 
+    /**
+     * Reads an RFC 7484 bootstrap file; insecure or malformed service URLs are skipped.
+     *
+     * @param json content of dns.json
+     * @return bootstrap registry
+     * @throws IllegalArgumentException if the text is not valid JSON
+     */
     public static RdapBootstrap parse(String json) {
         Map<String, Object> root = Json.object(Json.parse(json));
         List<Service> services = new ArrayList<>();
@@ -45,7 +53,12 @@ public final class RdapBootstrap {
         return new RdapBootstrap(services);
     }
 
-    /** Base URLs for an A-label domain name; empty when no service covers it. */
+    /**
+     * Base URLs for an A-label domain name; empty when no service covers it.
+     *
+     * @param asciiDomain domain name in ASCII form
+     * @return HTTPS service roots of the longest matching label
+     */
     public List<URI> baseUrls(String asciiDomain) {
         String name = asciiDomain.toLowerCase(Locale.ROOT);
         String bestLabel = null;

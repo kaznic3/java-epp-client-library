@@ -28,6 +28,7 @@ public final class IdentifierFormats {
      */
     public record Reference(String country, List<String> types, Pattern pattern, String note) {}
 
+    /** Reference formats for ten common countries; used for advisory hints only. */
     public static final List<Reference> REFERENCES =
             List.of(
                     reference("KZ", List.of("BIN", "IIN"), "[0-9]{12}", "Строго 12 цифр"),
@@ -65,7 +66,13 @@ public final class IdentifierFormats {
 
     private IdentifierFormats() {}
 
-    /** Registry rules; throws with a readable reason. */
+    /**
+     * Registry rules; throws with a readable reason.
+     *
+     * @param residence residence details to check
+     * @throws IllegalArgumentException if the type or value violates the schema, or a Kazakhstan
+     *     resident does not use a 12-digit BIN or IIN
+     */
     public static void validate(ResidenceDetails residence) {
         if (!TYPE.matcher(residence.externalIdType()).matches())
             throw new IllegalArgumentException(
@@ -85,7 +92,12 @@ public final class IdentifierFormats {
         }
     }
 
-    /** Warning text when a non-KZ identifier does not match the reference guide. */
+    /**
+     * Warning text when a non-KZ identifier does not match the reference guide.
+     *
+     * @param residence residence details to compare with the guide
+     * @return Russian hint, or empty for KZ, unknown countries and matching values
+     */
     public static Optional<String> advisory(ResidenceDetails residence) {
         if ("KZ".equals(residence.country())) return Optional.empty();
         for (Reference reference : REFERENCES) {

@@ -42,6 +42,11 @@ public final class KaznicCommandFactory implements EppCommandFactory {
         operations = Set.copyOf(all);
     }
 
+    /**
+     * Starts a KazNIC account:info request for this profile.
+     *
+     * @return new account information builder
+     */
     public AccountInfo.Builder accountInfo() {
         return new AccountInfo.Builder(profileId());
     }

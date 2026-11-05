@@ -7,9 +7,18 @@ import java.util.stream.Collectors;
 import kz.newt.eppclient.EppClientException;
 import kz.newt.eppclient.profile.EppGreeting;
 
+/** Decodes an RFC 5730 greeting into {@link EppGreeting}. */
 public final class GreetingParser {
     private GreetingParser() {}
 
+    /**
+     * Parses greeting XML; blank values are dropped from the advertised sets.
+     *
+     * @param xml greeting document
+     * @return server capabilities
+     * @throws EppClientException if the XML is not a greeting, the server answered with a result,
+     *     or the greeting lists no versions or languages
+     */
     public static EppGreeting parse(String xml) throws EppClientException {
         var envelope = EppXmlBinding.standard().unmarshal(xml, Map.of());
         if (envelope.greeting == null || envelope.greeting.svcMenu == null) {

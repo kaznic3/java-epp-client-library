@@ -9,11 +9,25 @@ import java.util.Objects;
  * @param version Version of the profile within that family.
  */
 public record ProfileId(String family, String version) {
+    /**
+     * Trims both parts.
+     *
+     * @throws NullPointerException if a part is null
+     * @throws IllegalArgumentException if a part is blank
+     */
     public ProfileId {
         family = requirePart(family, "family");
         version = requirePart(version, "version");
     }
 
+    /**
+     * Parses the family:version form used in configuration, such as kaznic:2026.
+     *
+     * @param value identifier text with exactly one colon
+     * @return parsed identifier
+     * @throws NullPointerException if value is null
+     * @throws IllegalArgumentException if value does not have the family:version form
+     */
     public static ProfileId parse(String value) {
         Objects.requireNonNull(value, "value");
         int separator = value.indexOf(':');
