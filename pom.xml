@@ -90,6 +90,9 @@
                 <configuration>
                     <failOnWarnings>true</failOnWarnings>
                     <doclint>all</doclint>
+                    <!-- No module-info: keep every run classpath-based, so a packaged JAR with
+                         Automatic-Module-Name does not turn the core docs into a named module. -->
+                    <legacyMode>true</legacyMode>
                     <!-- The socket transport is public only for the session classes. -->
                     <excludePackageNames>kz.newt.eppclient.internal</excludePackageNames>
                     <bottom>${project.name} ${project.version}</bottom>
