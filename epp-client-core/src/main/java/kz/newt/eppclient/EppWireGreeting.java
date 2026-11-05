@@ -42,6 +42,11 @@ public final class EppWireGreeting {
         return greeting;
     }
 
+    /**
+     * Describes the hello exchange for diagnostics without the XML documents.
+     *
+     * @return text with masked XML markers
+     */
     @Override
     public String toString() {
         return "EppWireGreeting[requestXml=<sensitive>, responseXml=<sensitive>]";

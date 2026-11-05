@@ -118,7 +118,7 @@ public final class RdapClient {
     }
 
     /**
-     * RFC 7482 3.2.1 domain search by name pattern, e.g. {@code vlad*.edu.kz}.
+     * RFC 7482 3.2.1 domain search by name pattern such as {@code vlad*.edu.kz}.
      *
      * @param pattern nonblank name pattern; * is kept as the wildcard
      * @return server answer; many registries refuse searches

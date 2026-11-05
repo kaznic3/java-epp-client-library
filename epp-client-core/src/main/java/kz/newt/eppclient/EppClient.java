@@ -129,9 +129,9 @@ public final class EppClient implements AutoCloseable {
     }
 
     /**
-     * RFC 5730 2.9.1.1 login; {@code null} keeps the password, otherwise {@code newPassword} is
-     * sent as {@code <newPW>}. After success the caller must use the new password for future
-     * sessions.
+     * Authenticates as in RFC 5730 2.9.1.1; {@code null} keeps the password, otherwise {@code
+     * newPassword} is sent as {@code <newPW>}. After success the caller must use the new password
+     * for future sessions.
      *
      * @param newPassword replacement password, or null to retain the current password
      * @return registry reply, including ordinary authentication refusals
@@ -289,7 +289,7 @@ public final class EppClient implements AutoCloseable {
     }
 
     /**
-     * Prepare a typed command once for display before sending. The resulting XML includes the
+     * Prepares a typed command once for display before sending. The resulting XML includes the
      * transaction ID and is the exact request later sent by {@link #executePrepared}.
      *
      * @param <R> typed response data of the command
@@ -306,7 +306,7 @@ public final class EppClient implements AutoCloseable {
     }
 
     /**
-     * Send a prepared request once and return the full unredacted wire exchange.
+     * Sends a prepared request once and returns the full unredacted wire exchange.
      *
      * @param <R> typed response data of the prepared command
      * @param prepared request created by {@link #prepare} on this client and not yet sent
@@ -339,7 +339,7 @@ public final class EppClient implements AutoCloseable {
     }
 
     /**
-     * Send an explicitly submitted EPP command envelope unchanged. The caller is responsible for
+     * Sends an explicitly submitted EPP command envelope unchanged. The caller is responsible for
      * confirming the action with the user and keeping the unredacted XML out of logs and storage.
      * The generic reply contains the EPP result codes; object data remains in responseXml().
      *
@@ -359,7 +359,7 @@ public final class EppClient implements AutoCloseable {
     }
 
     /**
-     * Send XML unchanged and decode its response with a matching typed command. The caller must
+     * Sends XML unchanged and decodes its response with a matching typed command. The caller must
      * derive the command from the submitted XML, never from a separate form draft.
      *
      * @param <R> typed response data of the matching command
@@ -415,9 +415,9 @@ public final class EppClient implements AutoCloseable {
     }
 
     /**
-     * Observer hook reporting the redacted XML of the actual request before sending it. The
-     * observer is called once after validation and marshalling; if it throws, the request is not
-     * sent.
+     * Validates, encodes and sends a typed command, first passing its redacted XML to an observer.
+     * The observer is called once after validation and marshalling; if it throws, the request is
+     * not sent.
      *
      * @param <R> typed response data of the command
      * @param command command bound to this session's profile
@@ -446,7 +446,8 @@ public final class EppClient implements AutoCloseable {
     }
 
     /**
-     * Offline rendering sample; execute generates its own transaction ID for each exchange.
+     * Renders a redacted sample of the request without sending it; execute generates its own
+     * transaction ID for each exchange.
      *
      * @param command command bound to this session's profile
      * @return redacted request XML; nothing is sent
@@ -496,7 +497,7 @@ public final class EppClient implements AutoCloseable {
     }
 
     /**
-     * Logout with the exact request and response XML; the session always closes afterward.
+     * Logs out and retains the exact request and response XML; the session always closes afterward.
      *
      * @return exact logout exchange with the decoded reply
      * @throws IllegalStateException if the session is not AUTHENTICATED
@@ -559,6 +560,12 @@ public final class EppClient implements AutoCloseable {
             throw new IllegalStateException("Required state " + required + ", current " + state);
     }
 
+    /**
+     * Closes the transport without sending logout. Repeated calls have no effect; use {@link
+     * #logout()} first to end an authenticated session cleanly.
+     *
+     * @throws IOException if closing the socket fails
+     */
     @Override
     public void close() throws IOException {
         if (state == State.CLOSED) return;

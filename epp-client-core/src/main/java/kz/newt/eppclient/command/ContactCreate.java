@@ -220,6 +220,11 @@ public final class ContactCreate implements EppCommand<ContactCreateResult> {
         return extensions;
     }
 
+    /**
+     * Describes the command for diagnostics; authorization information is masked.
+     *
+     * @return text with the profile, contact identifier and masked authInfo
+     */
     @Override
     public String toString() {
         return "ContactCreate[profileId=" + profileId + ", id=" + id + ", authInfo=***]";

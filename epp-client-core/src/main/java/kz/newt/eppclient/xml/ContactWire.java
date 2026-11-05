@@ -11,7 +11,7 @@ import jakarta.xml.bind.annotation.XmlValue;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Small handwritten JAXB model for the EPP envelope and RFC 5733 contact payloads. */
+/** Handwritten JAXB model of RFC 5733 contact payloads; the envelope is in {@link EppWire}. */
 public final class ContactWire {
     /** RFC 5733 contact namespace. */
     public static final String CONTACT = "urn:ietf:params:xml:ns:contact-1.0";

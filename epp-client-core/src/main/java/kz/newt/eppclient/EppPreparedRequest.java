@@ -40,6 +40,11 @@ public final class EppPreparedRequest<R> {
         sent = true;
     }
 
+    /**
+     * Describes the request for diagnostics without its XML, which may hold secrets.
+     *
+     * @return text with the operation name and a masked XML marker
+     */
     @Override
     public String toString() {
         return "EppPreparedRequest[operation=" + command.operation() + ", xml=<sensitive>]";

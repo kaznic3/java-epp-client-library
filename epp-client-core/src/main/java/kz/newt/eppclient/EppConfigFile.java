@@ -59,7 +59,8 @@ public final class EppConfigFile {
     }
 
     /**
-     * Combines separate files. Each file owns its keys, so a defaults file cannot replace account
+     * Combines an account file, a profile file and optional TLS and demoinfo files into one
+     * configuration. Each file owns its keys, so a defaults file cannot replace account
      * credentials. TLS and demoinfo are optional; store paths are relative to the TLS file. The
      * account file is the source, so a password change rewrites only that file. Without an account
      * the credentials stay empty and the profile is the source.
@@ -196,6 +197,11 @@ public final class EppConfigFile {
         return copy;
     }
 
+    /**
+     * Describes the source file for diagnostics; credentials are never included.
+     *
+     * @return text with the source path and a masked credentials marker
+     */
     @Override
     public String toString() {
         return "EppConfigFile[source=" + source + ", credentials=<sensitive>]";

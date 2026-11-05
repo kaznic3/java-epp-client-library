@@ -18,4 +18,21 @@
             <version>${project.version}</version>
         </dependency>
     </dependencies>
+    <build>
+        <plugins>
+            <plugin>
+                <!-- Links core types to the core Javadoc built earlier in the same reactor. -->
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-javadoc-plugin</artifactId>
+                <configuration>
+                    <offlineLinks>
+                        <offlineLink>
+                            <url>../../../../epp-client-core/target/reports/apidocs</url>
+                            <location>${project.basedir}/../epp-client-core/target/reports/apidocs</location>
+                        </offlineLink>
+                    </offlineLinks>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
 </project>

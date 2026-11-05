@@ -1,7 +1,11 @@
 /**
- * JAXB namespace prefixes used in the standard EPP/contact/domain wire model. The KazNIC registry
- * dispatches by prefix: an automatic {@code ns2} gets a silent 2400, so every object namespace is
- * pinned.
+ * XML encoding and decoding of EPP documents: the JAXB wire models, the {@link
+ * kz.newt.eppclient.xml.EppCodec} strategy with its base {@link
+ * kz.newt.eppclient.xml.AbstractEppCodec}, hardened parsing and redaction of secrets in diagnostic
+ * XML.
+ *
+ * <p>The namespace prefixes of the wire model are fixed here. The KazNIC registry dispatches by
+ * prefix: an automatic {@code ns2} gets a silent 2400, so every object namespace is pinned.
  */
 @jakarta.xml.bind.annotation.XmlSchema(
         xmlns = {

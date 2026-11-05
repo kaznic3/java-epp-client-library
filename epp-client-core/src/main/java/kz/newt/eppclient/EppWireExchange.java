@@ -55,6 +55,11 @@ public final class EppWireExchange<R> {
         return new EppWireExchange<>(XmlRedactor.redact(requestXml), responseXml, reply);
     }
 
+    /**
+     * Describes the exchange for diagnostics without the XML documents.
+     *
+     * @return text with the primary result code and masked XML markers
+     */
     @Override
     public String toString() {
         return "EppWireExchange[requestXml=<sensitive>, responseXml=<sensitive>, result="

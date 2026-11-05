@@ -95,7 +95,7 @@ public record ContactInfoResult(
     }
 
     /**
-     * RFC 5733 2.3: the contact is referenced by another object, e.g. as a registrant.
+     * RFC 5733 2.3: the contact is referenced by another object, for example as a registrant.
      *
      * @return {@code true} when another object references this contact
      */

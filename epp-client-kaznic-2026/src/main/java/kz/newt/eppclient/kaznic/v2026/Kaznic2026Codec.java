@@ -43,11 +43,22 @@ public final class Kaznic2026Codec extends AbstractEppCodec {
                 RegistryPollWire.DeleteData.class);
     }
 
+    /**
+     * KazNIC compares contact handles without regard to letter case.
+     *
+     * @return always {@code true}
+     */
     @Override
     protected boolean contactIdentifiersIgnoreCase() {
         return true;
     }
 
+    /**
+     * Adds contact-ext residence details to contact:create when the command carries them.
+     *
+     * @param command contact creation command
+     * @return contact-ext create element, or {@code null} without residence details
+     */
     @Override
     protected Object createExtension(ContactCreate command) {
         ResidenceDetails source = command.residenceDetails();
@@ -57,6 +68,18 @@ public final class Kaznic2026Codec extends AbstractEppCodec {
         return extension;
     }
 
+    /**
+     * Encodes the KazNIC extensions: residence details on contact:update, registration purpose and
+     * server location on domain:create, and purpose, signatures and server location on
+     * domain:update. Each extension may appear once per command, except signatures.
+     *
+     * @param command command whose extension block is being encoded
+     * @param extensions profile extensions left after secDNS and RGP
+     * @param greeting server capabilities; each extension must be advertised
+     * @return JAXB elements for the extension block
+     * @throws EppClientException if an extension does not belong to the command, repeats, is not
+     *     advertised, or needs kz-law-ext 2.0 while only 1.0 is advertised
+     */
     @Override
     protected List<Object> profileExtensions(
             EppCommand<?> command, List<CommandExtension> extensions, EppGreeting greeting)
@@ -116,6 +139,16 @@ public final class Kaznic2026Codec extends AbstractEppCodec {
         return elements;
     }
 
+    /**
+     * Encodes account:info, the only command KazNIC adds to the RFC set. It is sent even when the
+     * greeting does not list the account extension; the registry answer decides.
+     *
+     * @param command command to encode
+     * @param target command element to fill
+     * @param greeting server capabilities; not consulted
+     * @return {@code true} for account:info, {@code false} for any other command
+     * @throws EppClientException if the request cannot be built
+     */
     @Override
     protected boolean marshalCustom(
             EppCommand<?> command, EppWire.Command target, EppGreeting greeting)
@@ -127,6 +160,15 @@ public final class Kaznic2026Codec extends AbstractEppCodec {
         return true;
     }
 
+    /**
+     * Decodes the account:infData of a successful account:info response.
+     *
+     * @param response unmarshalled EPP response
+     * @param command command whose response is being decoded
+     * @param code EPP result code
+     * @return {@link AccountInfoResult} for account:info
+     * @throws EppClientException if the response lacks account data or the command is unknown
+     */
     @Override
     protected Object readCustom(EppWire.Response response, EppCommand<?> command, int code)
             throws EppClientException {
@@ -134,6 +176,14 @@ public final class Kaznic2026Codec extends AbstractEppCodec {
         return AccountInfoXml.decode(requiredData(response, AccountWire.InfoData.class));
     }
 
+    /**
+     * Decodes KazNIC registry notices (domain:chgData and domain:delData) and falls back to the
+     * standard transfer and pending action messages.
+     *
+     * @param response poll response containing the message payload
+     * @return {@link RegistryNotice}, a standard typed payload, or {@code null}
+     * @throws EppClientException if a timestamp is malformed
+     */
     @Override
     protected Object pollData(EppWire.Response response) throws EppClientException {
         var change = value(response.resData, RegistryPollWire.ChangeData.class);
@@ -152,6 +202,12 @@ public final class Kaznic2026Codec extends AbstractEppCodec {
         return super.pollData(response);
     }
 
+    /**
+     * Reads contact-ext residence details from a contact:info response.
+     *
+     * @param extensionValues values of the response extension block
+     * @return residence details, or {@code null} when the response has none
+     */
     @Override
     protected ResidenceDetails residenceDetails(List<Object> extensionValues) {
         for (Object value : extensionValues) {
@@ -165,6 +221,12 @@ public final class Kaznic2026Codec extends AbstractEppCodec {
         return null;
     }
 
+    /**
+     * Reads the kz-law-ext registration purpose and signature hashes from a domain:info response.
+     *
+     * @param extensionValues values of the response extension block
+     * @return legal data, or {@code null} when the response has no kz-law-ext element
+     */
     @Override
     protected DomainInfoResult.LegalInfo legalInfo(List<Object> extensionValues) {
         for (Object value : extensionValues) {
@@ -183,6 +245,13 @@ public final class Kaznic2026Codec extends AbstractEppCodec {
         return null;
     }
 
+    /**
+     * Exposes the srvloc server location of a domain:info response as {@link ServerLocation};
+     * incomplete data is skipped and remains visible in the redacted XML.
+     *
+     * @param extensionValues values of the response extension block
+     * @return server location values, possibly empty
+     */
     @Override
     protected List<Object> domainInfoExtensions(List<Object> extensionValues) {
         List<Object> result = new ArrayList<>();
@@ -198,6 +267,11 @@ public final class Kaznic2026Codec extends AbstractEppCodec {
         return result;
     }
 
+    /**
+     * Maps each KazNIC extension namespace to the URI forms found in the registry documents.
+     *
+     * @return canonical namespace to its accepted aliases
+     */
     @Override
     protected Map<String, List<String>> namespaceAliases() {
         return Map.of(

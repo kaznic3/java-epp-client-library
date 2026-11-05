@@ -13,6 +13,7 @@ import java.util.Set;
  * @param id client identifier of the referenced contact object
  */
 public record ContactReference(String type, String id) {
+    /** Contact roles allowed in a domain: admin, billing and tech. */
     public static final Set<String> TYPES = Set.of("admin", "billing", "tech");
 
     /** Validates the contact role and client identifier. */

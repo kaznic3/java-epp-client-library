@@ -8,6 +8,11 @@ public final class Kaznic2026ProfileProvider implements EppProfileProvider {
     /** Creates the provider; ServiceLoader calls it reflectively. */
     public Kaznic2026ProfileProvider() {}
 
+    /**
+     * Returns the KazNIC 2026 profile.
+     *
+     * @return {@link Kaznic2026Profile#INSTANCE}
+     */
     @Override
     public EppProfile profile() {
         return Kaznic2026Profile.INSTANCE;

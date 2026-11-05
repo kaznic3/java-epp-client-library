@@ -80,36 +80,74 @@ public final class Kaznic2026Profile implements EppProfile {
 
     private Kaznic2026Profile() {}
 
+    /**
+     * Identifies this profile.
+     *
+     * @return {@link #ID}
+     */
     @Override
     public ProfileId id() {
         return ID;
     }
 
+    /**
+     * Returns the label used in the configuration and the user interface.
+     *
+     * @return {@code v1}
+     */
     @Override
     public String versionLabel() {
         return "v1";
     }
 
+    /**
+     * Orders this profile among installed profiles of the family.
+     *
+     * @return 2026, the documentation release year
+     */
     @Override
     public int priority() {
         return 2026;
     }
 
+    /**
+     * Supplies the RFC builders plus account:info, validated by the KazNIC rules.
+     *
+     * @return shared command factory
+     */
     @Override
     public KaznicCommandFactory commands() {
         return commands;
     }
 
+    /**
+     * Supplies the codec for the KazNIC extensions.
+     *
+     * @return shared {@link Kaznic2026Codec}
+     */
     @Override
     public EppCodec codec() {
         return codec;
     }
 
+    /**
+     * Requests every standard object namespace the server advertises: contact, domain and host.
+     *
+     * @param greeting capabilities advertised before login
+     * @return advertised object namespaces
+     */
     @Override
     public List<String> loginObjectUris(EppGreeting greeting) {
         return EppObjectUris.supported(greeting);
     }
 
+    /**
+     * Accepts a server that advertises EPP 1.0, the contact namespace and one URI form of
+     * contact-ext-1.0.
+     *
+     * @param greeting capabilities advertised before login
+     * @return compatible match, or the list of missing capabilities
+     */
     @Override
     public ProfileMatch match(EppGreeting greeting) {
         List<String> reasons = new ArrayList<>();
@@ -123,7 +161,12 @@ public final class Kaznic2026Profile implements EppProfile {
         return reasons.isEmpty() ? ProfileMatch.success() : new ProfileMatch(false, reasons);
     }
 
-    /** Every advertised extension this profile implements, one URI per extension. */
+    /**
+     * Every advertised extension this profile implements, one URI per extension.
+     *
+     * @param greeting capabilities advertised before login
+     * @return KazNIC extension URIs followed by the advertised secDNS and RGP URIs
+     */
     @Override
     public List<String> loginExtensionUris(EppGreeting greeting) {
         List<String> uris =
@@ -140,7 +183,11 @@ public final class Kaznic2026Profile implements EppProfile {
         return uris;
     }
 
-    /** KazNIC rejects the RFC hello frame with 2000; see {@link SessionXml#commandHello()}. */
+    /**
+     * KazNIC rejects the RFC hello frame with 2000; see {@link SessionXml#commandHello()}.
+     *
+     * @return hello wrapped in a command element
+     */
     @Override
     public String helloRequest() {
         return SessionXml.commandHello();

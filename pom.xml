@@ -90,6 +90,9 @@
                 <configuration>
                     <failOnWarnings>true</failOnWarnings>
                     <doclint>all</doclint>
+                    <!-- The socket transport is public only for the session classes. -->
+                    <excludePackageNames>kz.newt.eppclient.internal</excludePackageNames>
+                    <bottom>${project.name} ${project.version}</bottom>
                 </configuration>
             </plugin>
             <plugin>
