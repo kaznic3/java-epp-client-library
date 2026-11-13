@@ -24,7 +24,6 @@
         <!-- The repository and installed toolchain currently use Oracle JDK 25. -->
         <maven.compiler.release>25</maven.compiler.release>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-        <maven.test.skip>true</maven.test.skip>
         <jaxb.version>4.0.8</jaxb.version>
         <compiler.version>3.15.0</compiler.version>
         <enforcer.version>3.6.2</enforcer.version>

@@ -13,7 +13,6 @@
 !/epp-client-console/
 !/epp-client-web/
 /docs/справочники/
-!/tools/
 !/AGENTS.md
 !/CLAUDE.md
 
@@ -40,7 +39,7 @@
 !/epp-client-web/package/debug-launcher.properties
 !/epp-client-web/package/WindowsPackage.java
 
-# Only application sources; local checks and training exercises stay outside Git.
+# Only production application sources are tracked.
 /epp-client-*/src/*
 !/epp-client-*/src/main/
 
