@@ -6,7 +6,7 @@
 
     <groupId>kz.nic</groupId>
     <artifactId>epp-client-parent</artifactId>
-    <version>0.1.3</version>
+    <version>0.1.6</version>
     <packaging>pom</packaging>
 
     <name>KazNIC EPP Client</name>

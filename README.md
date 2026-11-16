@@ -39,7 +39,7 @@
 .\mvnw.cmd -B -ntp "-Dmaven.test.skip=true" -pl epp-client-web -am verify
 ```
 
-Результат: `epp-client-web\target\epp-client-web-0.1.3.jar`.
+Результат: `epp-client-web\target\epp-client-web-0.1.6.jar`.
 
 Сборка Windows-приложения (exe со встроенной JRE, через `jpackage`):
 
@@ -91,7 +91,7 @@ private-input/
 ### Запуск jar
 
 ```powershell
-java --enable-native-access=ALL-UNNAMED -jar .\epp-client-web\target\epp-client-web-0.1.3.jar
+java --enable-native-access=ALL-UNNAMED -jar .\epp-client-web\target\epp-client-web-0.1.6.jar
 ```
 
 Каталог настроек для jar: `-Depp.configDirectory=<абсолютный путь>` перед `-jar` либо `private-input` в рабочем каталоге.
