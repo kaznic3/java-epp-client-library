@@ -1,6 +1,12 @@
 # Local installation data and credentials.
+# Profiles with EPP logins and passwords live in private-input/profiles;
+# config.example.properties is the committed template.
 /private-input/
 /reserv/
+/config.properties
+/config.local.properties
+/epp-client-web/private-input/
+secrets.properties
 .env
 .env.*
 *.key
@@ -17,6 +23,8 @@
 *-identity.txt
 # Build output and generated Spring/Vaadin frontend.
 target/
+build/
+out/
 .m2/
 node_modules/
 /epp-client-web/src/main/frontend/generated/
