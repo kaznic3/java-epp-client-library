@@ -8,7 +8,8 @@ import java.util.Map;
 
 /**
  * RFC 7484 bootstrap registry for domain names ({@code dns.json} published by IANA). The longest
- * matching label suffix wins. Only HTTPS services are eligible under the client's security policy.
+ * matching label suffix determines the service. Only HTTPS services are eligible under the client's
+ * security policy.
  */
 public final class RdapBootstrap {
     /** IANA bootstrap file for domain names. */
@@ -45,7 +46,7 @@ public final class RdapBootstrap {
                 try {
                     urls.add(RdapUris.serviceBase(URI.create(Json.string(url))));
                 } catch (IllegalArgumentException exception) {
-                    // Ignore an insecure or malformed endpoint; never fall back to plaintext.
+                    // Insecure or malformed endpoints are excluded; plaintext fallback is disabled.
                 }
             }
             services.add(new Service(labels, List.copyOf(urls)));

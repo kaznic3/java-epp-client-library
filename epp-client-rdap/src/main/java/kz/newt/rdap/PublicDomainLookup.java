@@ -11,7 +11,7 @@ import java.util.Map;
 import java.util.Objects;
 import kz.newt.eppclient.command.DomainNames;
 
-/** Exact public lookups in .KZ and .ҚАЗ, with an explicit HTTPS source and a safe projection. */
+/** Exact public lookups in .KZ and .ҚАЗ using a configured HTTPS source and allowlisted fields. */
 public final class PublicDomainLookup {
     /** Default operator-configurable registry source. */
     public static final URI KAZNIC_BASE = URI.create("https://rdap.nic.kz/");
@@ -66,7 +66,7 @@ public final class PublicDomainLookup {
      */
     public static String normalize(String input) {
         if (input == null || input.codePoints().anyMatch(Character::isISOControl))
-            throw new IllegalArgumentException("Укажите доменное имя без управляющих символов");
+            throw new IllegalArgumentException("Требуется доменное имя без управляющих символов");
         String name = DomainNames.normalize(input.trim(), "domain name");
         if (!DomainNames.isWithin(name, "kz") && !DomainNames.isWithin(name, "xn--80ao21a"))
             throw new IllegalArgumentException("Поиск поддерживает только .KZ и .ҚАЗ");
@@ -203,7 +203,7 @@ public final class PublicDomainLookup {
 
     private static String text(Object value) {
         if (!(value instanceof String string)) return "";
-        // Prevent upstream strings from injecting WHOIS fields or terminal control sequences.
+        // Upstream strings cannot introduce WHOIS fields or terminal control sequences.
         return string.codePoints()
                 .filter(c -> !Character.isISOControl(c))
                 .limit(1024)

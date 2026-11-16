@@ -63,11 +63,11 @@ public final class ObjectHistory {
         CREATE("Создание"),
         UPDATE("Обновление"),
         DELETE("Удаление"),
-        TRANSFER_QUERY("Трансфер: статус"),
-        TRANSFER_REQUEST("Трансфер: запрос"),
-        TRANSFER_CANCEL("Трансфер: отмена"),
-        TRANSFER_APPROVE("Трансфер: подтверждение"),
-        TRANSFER_REJECT("Трансфер: отклонение");
+        TRANSFER_QUERY("Перенос: статус"),
+        TRANSFER_REQUEST("Перенос: запрос"),
+        TRANSFER_CANCEL("Перенос: отмена"),
+        TRANSFER_APPROVE("Перенос: подтверждение"),
+        TRANSFER_REJECT("Перенос: отклонение");
 
         private final String label;
 
@@ -126,7 +126,7 @@ public final class ObjectHistory {
         legacyFile = database.resolveSibling("object-history.properties");
     }
 
-    /** Starts a fresh SQL history; legacy summaries are deliberately not imported. */
+    /** Initializes SQL history without importing summaries from previous storage formats. */
     public synchronized void initialize() throws IOException {
         if (initialized) return;
         Files.createDirectories(database.getParent());
@@ -159,7 +159,7 @@ public final class ObjectHistory {
                                     + " (host, port, profile, login, object_type, identifier)");
                     sql.executeUpdate("PRAGMA user_version = 1");
                 }
-                // Validate all expected columns before removing the old file, including on reopen.
+                // Column validation precedes removal of the previous file and also runs on reopen.
                 try (ResultSet ignored =
                         sql.executeQuery(
                                 "SELECT "

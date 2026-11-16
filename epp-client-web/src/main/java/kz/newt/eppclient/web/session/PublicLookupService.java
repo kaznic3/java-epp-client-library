@@ -33,7 +33,7 @@ public final class PublicLookupService {
     public CompletableFuture<DomainLookupResult> lookup(String name) {
         if (!slots.tryAcquire())
             return CompletableFuture.failedFuture(
-                    new RejectedExecutionException("Поиск занят; повторите позже"));
+                    new RejectedExecutionException("Сервис поиска занят обработкой запросов"));
         try {
             return CompletableFuture.supplyAsync(
                     () -> {

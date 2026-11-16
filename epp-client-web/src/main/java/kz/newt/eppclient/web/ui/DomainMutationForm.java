@@ -1,10 +1,8 @@
 package kz.newt.eppclient.web.ui;
 
 import com.vaadin.flow.component.button.Button;
-import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.formlayout.FormLayout;
 import com.vaadin.flow.component.html.H5;
-import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.select.Select;
 import com.vaadin.flow.component.slider.IntegerSlider;
 import com.vaadin.flow.component.textfield.PasswordField;
@@ -18,46 +16,43 @@ import java.util.Map;
 /** Fields specific to domain create, update and restore, grouped into titled sections. */
 final class DomainMutationForm extends FormLayout {
     private final Runnable changed;
-    private final FormHint hint = new FormHint();
-    private final H5 ownerSection = Ui.section("Регистрация");
+    private final H5 ownerSection = Ui.section("Владелец и доступ");
     private final H5 nameserverSection = Ui.section("Серверы имён");
     private final H5 contactSection = Ui.section("Контакты");
-    private final H5 purposeSection = Ui.section("Назначение и адрес сервера");
-    private final LiveComboBox registrant = new LiveComboBox("Registrant ID");
+    private final H5 purposeSection = Ui.section("Сайт и расположение сервера");
+    private final LiveComboBox registrant = new LiveComboBox("ID владельца");
     private final IntegerSlider years = new IntegerSlider("Период регистрации", 1, 10);
     private final Button loadNameservers = new Button("Загрузить текущие NS");
     private Runnable onLoadNameservers = () -> {};
-    private final TextField nameservers = new TextField("NS через запятую");
+    private final TextField nameservers = new TextField("Серверы имён (NS)");
     private final Select<String> nameserverMode = new Select<>();
-    private final TextArea hostAttributes = new TextArea("NS hostAttr (по одному в строке)");
-    private final LiveComboBox admin = new LiveComboBox("Admin ID");
-    private final LiveComboBox tech = new LiveComboBox("Tech ID");
-    private final LiveComboBox billing = new LiveComboBox("Billing ID");
-    private final PasswordField authInfo = new PasswordField("authInfo домена");
-    private final Button generateAuthInfo = new Button(VaadinIcon.MAGIC.create());
-    private final TextField addNameservers = new TextField("Добавить NS через запятую");
-    private final TextField removeNameservers = new TextField("Снять NS через запятую");
-    private final TextArea addHostAttributes =
-            new TextArea("Добавить NS hostAttr (по одному в строке)");
-    private final TextArea removeHostAttributes =
-            new TextArea("Снять NS hostAttr (по одному в строке)");
-    private final TextField addContacts = new TextField("Добавить контакты type=id, ...");
-    private final TextField removeContacts = new TextField("Снять контакты type=id, ...");
-    private final TextField a2 = new TextField("Цель регистрации ");
-    private final TextField srvStreet = new TextField("Адрес сервера: улица");
-    private final TextField srvCity = new TextField("Адрес сервера: город");
-    private final TextField srvProvince = new TextField("Адрес сервера: область");
+    private final TextArea hostAttributes = new TextArea("Серверы имён с IP (hostAttr)");
+    private final LiveComboBox admin = new LiveComboBox("Административный контакт");
+    private final LiveComboBox tech = new LiveComboBox("Технический контакт");
+    private final LiveComboBox billing = new LiveComboBox("Платёжный контакт");
+    private final PasswordField authInfo = new PasswordField("Код доступа (authInfo)");
+    private final Button generateAuthInfo = Ui.authInfo(authInfo);
+    private final TextField addNameservers = new TextField("Добавить NS");
+    private final TextField removeNameservers = new TextField("Снять NS");
+    private final TextArea addHostAttributes = new TextArea("Добавить NS с IP (hostAttr)");
+    private final TextArea removeHostAttributes = new TextArea("Снять NS с IP (hostAttr)");
+    private final TextField addContacts = new TextField("Добавить контакты");
+    private final TextField removeContacts = new TextField("Снять контакты");
+    private final TextField a2 = new TextField("Назначение сайта");
+    private final TextField srvStreet = new TextField("Улица и дом");
+    private final TextField srvCity = new TextField("Город");
+    private final TextField srvProvince = new TextField("Область");
     private final DnssecFields dnssec = new DnssecFields(this::notifyChanged);
+    private final H5 restoreSection = Ui.section("Восстановление");
     private final Select<String> restoreAction = new Select<>();
-    private final TextArea restorePreData = new TextArea("Данные до удаления (preData)");
-    private final TextArea restorePostData = new TextArea("Данные после восстановления (postData)");
-    private final TextField restoreDeletedAt = new TextField("Время удаления (delTime, UTC)");
-    private final TextField restoreRestoredAt =
-            new TextField("Время восстановления (resTime, UTC)");
-    private final TextField restoreReason = new TextField("Причина восстановления (resReason)");
-    private final TextArea restoreStatement1 = new TextArea("Заявление 1 (statement)");
-    private final TextArea restoreStatement2 = new TextArea("Заявление 2");
-    private final TextArea restoreOther = new TextArea("Дополнительно (other)");
+    private final TextArea restorePreData = new TextArea("Данные до удаления");
+    private final TextArea restorePostData = new TextArea("Данные после восстановления");
+    private final TextField restoreDeletedAt = new TextField("Время удаления (UTC)");
+    private final TextField restoreRestoredAt = new TextField("Время восстановления (UTC)");
+    private final TextField restoreReason = new TextField("Причина восстановления");
+    private final TextArea restoreStatement1 = new TextArea("Подтверждение 1");
+    private final TextArea restoreStatement2 = new TextArea("Подтверждение 2");
+    private final TextArea restoreOther = new TextArea("Дополнительные сведения");
 
     private boolean configuring;
     private String operation = "";
@@ -78,8 +73,8 @@ final class DomainMutationForm extends FormLayout {
             field.addValueChangeListener(event -> notifyChanged());
             field.onInput(this::notifyChanged);
         }
-        admin.setHelperText("Пусто = Registrant ID");
-        tech.setHelperText("Пусто = Registrant ID");
+        admin.setHelperText("По умолчанию используется контакт владельца");
+        tech.setHelperText("По умолчанию используется контакт владельца");
         years.setMinMaxVisible(true);
         // The label carries the value, so no bubble has to cover the label.
         labelYears();
@@ -90,28 +85,26 @@ final class DomainMutationForm extends FormLayout {
                 });
         authInfo.setValueChangeMode(ValueChangeMode.EAGER);
         authInfo.addValueChangeListener(event -> notifyChanged());
-        generateAuthInfo.addThemeVariants(ButtonVariant.TERTIARY);
-        generateAuthInfo.setTooltipText("Сгенерировать authInfo");
-        generateAuthInfo.setAriaLabel("Сгенерировать authInfo");
-        generateAuthInfo.addClickListener(event -> authInfo.setValue(AuthInfoGenerator.generate()));
-        authInfo.setSuffixComponent(generateAuthInfo);
         nameserverMode.setLabel("Способ задания NS");
         nameserverMode.setItems("hostObj", "hostAttr");
         nameserverMode.setItemLabelGenerator(
                 value ->
                         "hostAttr".equals(value)
-                                ? "Имя и IP-адреса (hostAttr)"
-                                : "Существующие хосты (hostObj)");
+                                ? "Имена и IP-адреса (hostAttr)"
+                                : "Имена хостов (hostObj)");
         nameserverMode.setValue("hostObj");
         nameserverMode.addValueChangeListener(
                 event -> {
                     updateNameserverVisibility();
                     notifyChanged();
                 });
-        restoreAction.setLabel("Действие RGP");
+        restoreAction.setLabel("Действие восстановления");
         restoreAction.setItems("request", "report");
         restoreAction.setItemLabelGenerator(
-                value -> "report".equals(value) ? "Отчёт после запроса" : "Запрос восстановления");
+                value ->
+                        "report".equals(value)
+                                ? "Отчёт о восстановлении"
+                                : "Запрос восстановления");
         restoreAction.setValue("request");
         restoreAction.addValueChangeListener(
                 event -> {
@@ -127,20 +120,37 @@ final class DomainMutationForm extends FormLayout {
         for (TextArea field :
                 new TextArea[] {hostAttributes, addHostAttributes, removeHostAttributes}) {
             field.setValueChangeMode(ValueChangeMode.EAGER);
-            field.setPlaceholder("Имя NS;v4=IPv4;v6=IPv6");
+            field.setPlaceholder(FormExamples.HOST_ATTRIBUTES);
             field.addValueChangeListener(event -> notifyChanged());
         }
         loadNameservers.addClickListener(event -> onLoadNameservers.run());
-        loadNameservers.setTooltipText("Явный domain:info перед изменением NS");
+        loadNameservers.setTooltipText("Получить domain:info перед изменением NS");
         nameservers.setHelperText(
-                "Для делегирования нужны два разных NS. Регистрация без NS требует уточнения KazNIC.");
-        srvStreet.setHelperText("Местоположение оборудования сайта; это не адрес DNS-сервера.");
-        nameservers.setPlaceholder("Имена NS через запятую");
-        addContacts.setPlaceholder("admin=CONTACT1, tech=CONTACT2");
-        removeContacts.setPlaceholder("billing=CONTACT3");
-        add(hint, 2);
+                "Делегирование требует двух различных NS. Регистрация без NS требует уточнения у KazNIC.");
+        FormExamples.hint(hostAttributes, FormExamples.HOST_ATTRIBUTES);
+        srvStreet.setHelperText("Адрес размещения оборудования сайта, обслуживающего домен.");
+        FormExamples.hint(nameservers, FormExamples.NAMESERVERS);
+        FormExamples.hint(registrant, FormExamples.CONTACT_ID);
+        admin.setPlaceholder(FormExamples.CONTACT_ID);
+        tech.setPlaceholder(FormExamples.CONTACT_ID);
+        billing.setPlaceholder(FormExamples.CONTACT_ID);
+        addNameservers.setPlaceholder(FormExamples.NAMESERVERS);
+        removeNameservers.setPlaceholder(FormExamples.SECOND_HOST);
+        FormExamples.hint(a2, FormExamples.PURPOSE);
+        FormExamples.hint(srvStreet, FormExamples.STREET);
+        FormExamples.hint(srvCity, FormExamples.CITY);
+        FormExamples.hint(srvProvince, FormExamples.PROVINCE);
+        restorePreData.setPlaceholder("Фактические данные домена до удаления");
+        restorePostData.setPlaceholder("Фактические данные домена после восстановления");
+        restoreReason.setPlaceholder("Фактическая причина восстановления");
+        restoreStatement1.setPlaceholder("Подтверждение по требованиям реестра");
+        restoreStatement2.setPlaceholder("Дополнительное подтверждение, если требуется");
+        restoreOther.setPlaceholder("Дополнительная информация, если требуется");
+        addContacts.setPlaceholder(FormExamples.CONTACT_ROLES);
+        removeContacts.setPlaceholder("billing=" + FormExamples.CONTACT_ID);
         add(ownerSection, 2);
-        add(registrant, years, authInfo);
+        add(registrant, years);
+        add(authInfo, 2);
         add(nameserverSection, 2);
         add(nameserverMode, nameservers);
         add(hostAttributes, 2);
@@ -152,7 +162,8 @@ final class DomainMutationForm extends FormLayout {
         add(a2, 2);
         add(srvStreet, srvCity, srvProvince);
         add(dnssec, 2);
-        add(restoreAction);
+        add(restoreSection, 2);
+        add(restoreAction, 2);
         add(restorePreData, 2);
         add(restorePostData, 2);
         add(restoreDeletedAt, restoreRestoredAt);
@@ -171,18 +182,18 @@ final class DomainMutationForm extends FormLayout {
     void configure(String command) {
         configuring = true;
         operation = command;
+        FormExamples.resetSecret(authInfo);
         clearFields();
         boolean create = "domain:create".equals(command);
         boolean update = "domain:update".equals(command);
         boolean restore = "domain:restore".equals(command);
         setVisible(create || update || restore);
         ownerSection.setVisible(create || update);
-        ownerSection.setText(create ? "Регистрация" : "Владелец и authInfo");
         nameserverSection.setVisible(create || update);
         contactSection.setVisible(create || update);
         purposeSection.setVisible(create || update);
         registrant.setVisible(create || update);
-        registrant.setLabel(create ? "Registrant ID" : "Новый registrant ID (пусто = оставить)");
+        registrant.setLabel(create ? "ID владельца" : "Новый ID владельца");
         years.setVisible(create);
         nameserverMode.setVisible(create);
         nameservers.setVisible(create);
@@ -191,7 +202,7 @@ final class DomainMutationForm extends FormLayout {
         tech.setVisible(create);
         billing.setVisible(create);
         authInfo.setVisible(create || update);
-        authInfo.setLabel(create ? "authInfo домена" : "Новый authInfo (пусто = оставить)");
+        authInfo.setLabel(create ? "Код доступа (authInfo)" : "Новый код доступа (authInfo)");
         loadNameservers.setVisible(update);
         addNameservers.setVisible(update);
         removeNameservers.setVisible(update);
@@ -204,6 +215,7 @@ final class DomainMutationForm extends FormLayout {
         srvCity.setVisible(create || update);
         srvProvince.setVisible(create || update);
         dnssec.configure(command);
+        restoreSection.setVisible(restore);
         restoreAction.setVisible(restore);
         if (create) {
             setContactId(
@@ -230,29 +242,17 @@ final class DomainMutationForm extends FormLayout {
                         case "billing" -> setContactId(billing, pair[1].trim());
                         case "registrant" -> setContactId(registrant, pair[1].trim());
                         default -> {
-                            /* Keep unsupported contact types out of the form. */
+                            /* Unsupported contact types are excluded from the form. */
                         }
                     }
                 }
             }
         }
-        hint.setText(
-                switch (command) {
-                    case "domain:create" ->
-                            "Registrant и контакты должны существовать. Пустые admin/tech берутся"
-                                    + " из registrant. DNSSEC заполняйте целиком.";
-                    case "domain:update" ->
-                            "Укажите только изменения. Контакты вводите как type=id; для srvloc"
-                                    + " заполните все три поля.";
-                    case "domain:restore" ->
-                            "Сначала отправьте request для домена в redemptionPeriod. После"
-                                    + " перехода в pendingRestore отправьте report; время укажите в"
-                                    + " UTC, например 2026-10-23T10:00:00Z.";
-                    default -> "";
-                });
         updateNameserverVisibility();
         updateRestoreVisibility();
         updateRequirements();
+        // Fields open empty; examples are placeholders and fill the request only while empty.
+        if (create) FormExamples.generateSecret(authInfo);
         configuring = false;
     }
 
@@ -293,29 +293,31 @@ final class DomainMutationForm extends FormLayout {
     boolean ready() {
         return switch (operation) {
             case "domain:create" ->
-                    !registrant.inputEmpty() && !authInfo.isEmpty() && dnssec.ready();
+                    !FormExamples.empty(registrant)
+                            && !FormExamples.empty(authInfo)
+                            && dnssec.ready();
             case "domain:update" ->
                     dnssec.ready()
-                            && (!registrant.isEmpty()
+                            && (!FormExamples.empty(registrant)
                                     || !authInfo.isEmpty()
-                                    || !addNameservers.isEmpty()
-                                    || !removeNameservers.isEmpty()
+                                    || !FormExamples.empty(addNameservers)
+                                    || !FormExamples.empty(removeNameservers)
                                     || !addHostAttributes.isEmpty()
                                     || !removeHostAttributes.isEmpty()
-                                    || !addContacts.isEmpty()
-                                    || !removeContacts.isEmpty()
-                                    || !a2.isEmpty()
-                                    || !srvStreet.isEmpty()
-                                    || !srvCity.isEmpty()
-                                    || !srvProvince.isEmpty()
+                                    || !FormExamples.empty(addContacts)
+                                    || !FormExamples.empty(removeContacts)
+                                    || !FormExamples.empty(a2)
+                                    || !FormExamples.empty(srvStreet)
+                                    || !FormExamples.empty(srvCity)
+                                    || !FormExamples.empty(srvProvince)
                                     || dnssec.changes());
             case "domain:restore" ->
                     !"report".equals(restoreAction.getValue())
                             || (!restorePreData.isEmpty()
                                     && !restorePostData.isEmpty()
-                                    && !restoreDeletedAt.isEmpty()
-                                    && !restoreRestoredAt.isEmpty()
-                                    && !restoreReason.isEmpty()
+                                    && !FormExamples.empty(restoreDeletedAt)
+                                    && !FormExamples.empty(restoreRestoredAt)
+                                    && !FormExamples.empty(restoreReason)
                                     && !restoreStatement1.isEmpty());
             default -> false;
         };
@@ -325,29 +327,29 @@ final class DomainMutationForm extends FormLayout {
         Map<String, String> result = new HashMap<>();
         result.put("domainRegistrant", value(registrant));
         result.put("domainYears", String.valueOf(years.getValue()));
-        result.put("domainNameservers", nameservers.getValue());
+        result.put("domainNameservers", FormExamples.value(nameservers));
         result.put("domainNameserverMode", nameserverMode.getValue());
-        result.put("domainHostAttributes", hostAttributes.getValue());
+        result.put("domainHostAttributes", FormExamples.value(hostAttributes));
         result.put("domainAdmin", value(admin));
         result.put("domainTech", value(tech));
         result.put("domainBilling", value(billing));
-        result.put("domainAuthInfo", authInfo.getValue());
-        result.put("domainAddNameservers", addNameservers.getValue());
-        result.put("domainRemoveNameservers", removeNameservers.getValue());
+        result.put("domainAuthInfo", FormExamples.value(authInfo));
+        result.put("domainAddNameservers", FormExamples.value(addNameservers));
+        result.put("domainRemoveNameservers", FormExamples.value(removeNameservers));
         result.put("domainAddHostAttributes", addHostAttributes.getValue());
         result.put("domainRemoveHostAttributes", removeHostAttributes.getValue());
-        result.put("domainAddContacts", addContacts.getValue());
-        result.put("domainRemoveContacts", removeContacts.getValue());
-        result.put("domainPurpose", a2.getValue());
-        result.put("domainSrvStreet", srvStreet.getValue());
-        result.put("domainSrvCity", srvCity.getValue());
-        result.put("domainSrvProvince", srvProvince.getValue());
+        result.put("domainAddContacts", FormExamples.value(addContacts));
+        result.put("domainRemoveContacts", FormExamples.value(removeContacts));
+        result.put("domainPurpose", FormExamples.value(a2));
+        result.put("domainSrvStreet", FormExamples.value(srvStreet));
+        result.put("domainSrvCity", FormExamples.value(srvCity));
+        result.put("domainSrvProvince", FormExamples.value(srvProvince));
         result.put("domainRestoreAction", restoreAction.getValue());
         result.put("domainRestorePreData", restorePreData.getValue());
         result.put("domainRestorePostData", restorePostData.getValue());
-        result.put("domainRestoreDeletedAt", restoreDeletedAt.getValue());
-        result.put("domainRestoreRestoredAt", restoreRestoredAt.getValue());
-        result.put("domainRestoreReason", restoreReason.getValue());
+        result.put("domainRestoreDeletedAt", FormExamples.value(restoreDeletedAt));
+        result.put("domainRestoreRestoredAt", FormExamples.value(restoreRestoredAt));
+        result.put("domainRestoreReason", FormExamples.value(restoreReason));
         result.put("domainRestoreStatement1", restoreStatement1.getValue());
         result.put("domainRestoreStatement2", restoreStatement2.getValue());
         result.put("domainRestoreOther", restoreOther.getValue());
@@ -394,7 +396,9 @@ final class DomainMutationForm extends FormLayout {
         };
     }
 
-    /** Shows the contacts this session has seen in the Registrant/Admin/Tech/Billing drop-downs. */
+    /**
+     * Populates Registrant/Admin/Tech/Billing suggestions from current-session contact identifiers.
+     */
     void suggest(List<String> contacts) {
         boolean wasConfiguring = configuring;
         configuring = true;
@@ -417,7 +421,7 @@ final class DomainMutationForm extends FormLayout {
 
     /** ComboBox yields null when empty; the fields map must not carry null values. */
     private static String value(LiveComboBox field) {
-        return field.inputText();
+        return FormExamples.value(field);
     }
 
     private void notifyChanged() {
@@ -446,7 +450,10 @@ final class DomainMutationForm extends FormLayout {
         Ui.requirement(restoreDeletedAt, report);
         Ui.requirement(restoreRestoredAt, report);
         Ui.requirement(restoreReason, report);
-        boolean address = !srvStreet.isEmpty() || !srvCity.isEmpty() || !srvProvince.isEmpty();
+        boolean address =
+                !FormExamples.empty(srvStreet)
+                        || !FormExamples.empty(srvCity)
+                        || !FormExamples.empty(srvProvince);
         for (TextField field : new TextField[] {srvStreet, srvCity, srvProvince})
             Ui.requirement(field, address);
     }

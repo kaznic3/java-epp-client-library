@@ -84,7 +84,7 @@ public final class EppClientConfig {
     }
 
     /**
-     * Tells whether the connection uses TLS.
+     * Indicates whether the connection uses TLS.
      *
      * @return true for TLS; false only together with {@link #allowPlaintextForOte()}
      */

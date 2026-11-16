@@ -92,7 +92,8 @@ final class RdapHttp {
     }
 
     private static HttpResponse.BodySubscriber<String> limitedBody() {
-        // Enforce while receiving bytes, before ofString can accumulate an oversized response.
+        // The byte limit applies during reception, before ofString can accumulate an oversized
+        // response.
         return HttpResponse.BodySubscribers.limiting(
                 HttpResponse.BodySubscribers.ofString(StandardCharsets.UTF_8),
                 RdapClient.MAX_RESPONSE_BYTES);

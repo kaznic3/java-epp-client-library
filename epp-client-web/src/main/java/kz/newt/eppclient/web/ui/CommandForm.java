@@ -4,6 +4,7 @@ import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.checkbox.CheckboxGroup;
 import com.vaadin.flow.component.formlayout.FormLayout;
+import com.vaadin.flow.component.html.H5;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
@@ -31,9 +32,8 @@ import kz.newt.eppclient.kaznic.v2026.Transliterator;
 import kz.newt.eppclient.web.session.SessionHandles;
 
 /**
- * Upper panel: operation tabs of the selected group, the fields of the selected command and the OK
- * footer, which stays visible while long forms scroll. It knows which inputs a command needs but
- * never talks to the server.
+ * Command form with operation tabs, command-specific fields and a persistent submission footer.
+ * Required inputs are resolved locally; server communication is delegated to the workbench.
  */
 final class CommandForm extends VerticalLayout {
     private final Runnable onChange;
@@ -41,30 +41,32 @@ final class CommandForm extends VerticalLayout {
     private final Tabs operations = new Tabs();
     private final Map<String, Tab> operationTabs = new LinkedHashMap<>();
     private final FormHint hint = new FormHint();
+    private final FormLayout fieldsGrid = Ui.form();
+    private final H5 objectSection = Ui.section("Объект запроса");
+    private final H5 parametersSection = Ui.section("Параметры запроса");
     private final LiveComboBox identifier = new LiveComboBox("Имя домена");
     private SessionHandles handles;
-    private final TextField addStatus = new TextField("Добавить статусы (через запятую)");
-    private final TextField removeStatus = new TextField("Снять статусы (через запятую)");
-    private final TextField currentExpiration = new TextField("Текущий exDate (YYYY-MM-DD)");
+    private final TextField addStatus = new TextField("Добавить статусы");
+    private final TextField removeStatus = new TextField("Снять статусы");
+    private final TextField currentExpiration = new TextField("Дата окончания (exDate)");
     private final IntegerSlider years = new IntegerSlider("Период", 0, 10);
     private final Select<TransferAction> transferAction = new Select<>();
     private final Select<DomainInfo.Hosts> infoHosts = new Select<>();
-    private final PasswordField authInfo = new PasswordField("authInfo домена");
-    private final TextField transferAuthRoid =
-            new TextField("ROID прежнего владельца authInfo (необязательно)");
+    private final PasswordField authInfo = new PasswordField("Код доступа (authInfo)");
+    private final TextField transferAuthRoid = new TextField("ROID владельца authInfo");
     private final CheckboxGroup<AccountInfo.Item> accountItems = new CheckboxGroup<>();
     private final DomainMutationForm domainMutationForm = new DomainMutationForm(this::changed);
     private final ContactMutationForm contactMutationForm = new ContactMutationForm(this::changed);
     private final HostForm hostForm = new HostForm(this::changed);
-    private final PasswordField newPassword = new PasswordField("Новый пароль (6–16 символов)");
-    private final PasswordField confirmPassword = new PasswordField("Повторите новый пароль");
+    private final PasswordField newPassword = new PasswordField("Новый пароль");
+    private final PasswordField confirmPassword = new PasswordField("Подтверждение нового пароля");
     private final TextArea transliterationInput = new TextArea("Текст для транслитерации");
     private final TextArea transliterationResult = new TextArea("Результат");
     private final Select<String> rdapType = new Select<>();
-    private final TextField rdapBaseUrl = new TextField("RDAP base URL (HTTPS; пусто = IANA)");
+    private final TextField rdapBaseUrl = new TextField("Адрес RDAP-сервера");
     private final SignatureForm signature;
     private final Span note = Ui.secondary(new Span());
-    private final Button send = new Button("OK");
+    private final Button send = new Button("Отправить запрос");
     private final Button prepareAgain = new Button("Новый запрос", VaadinIcon.REFRESH.create());
 
     private String group = "domain";
@@ -91,6 +93,7 @@ final class CommandForm extends VerticalLayout {
         setMinWidth("18rem");
         setPadding(false);
         setSpacing(false);
+        addClassName("command-form");
 
         operations.setWidthFull();
         // Compact tabs, so all nine domain operations fit a half-width panel.
@@ -102,7 +105,7 @@ final class CommandForm extends VerticalLayout {
                         selectOperation(event.getSelectedTab().getLabel());
                 });
 
-        identifier.setPlaceholder("Имя домена");
+        FormExamples.hint(identifier, FormExamples.DOMAIN);
         identifier.setClearButtonVisible(true);
         // Vaadin refuses setValue before any items are set; the lists fill in suggest(...).
         identifier.setItems(List.of());
@@ -117,14 +120,21 @@ final class CommandForm extends VerticalLayout {
         }
         addStatus.setPlaceholder("clientRenewProhibited");
         removeStatus.setPlaceholder("clientTransferProhibited");
-        currentExpiration.setPlaceholder("2027-10-16");
+        addStatus.setHelperText("Несколько статусов — через запятую");
+        removeStatus.setHelperText("Несколько статусов — через запятую");
+        currentExpiration.setPlaceholder("YYYY-MM-DD");
+        currentExpiration.setHelperText("Текущая дата окончания из domain:info");
+        authInfo.setPlaceholder("Действующий authInfo этого объекта");
+        transferAuthRoid.setPlaceholder("ROID из данных реестра");
+        newPassword.setHelperText("От 6 до 16 символов");
+        FormExamples.hint(transliterationInput, FormExamples.TRANSLITERATION);
         years.setMinMaxVisible(true);
         years.addValueChangeListener(
                 event -> {
                     labelYears();
                     changed();
                 });
-        transferAction.setLabel("Действие трансфера");
+        transferAction.setLabel("Операция переноса");
         transferAction.setItems(TransferAction.values());
         transferAction.setItemLabelGenerator(TransferAction::wire);
         transferAction.setRenderer(Ui.twoLines(TransferAction::wire, CommandCatalog::describe));
@@ -136,7 +146,8 @@ final class CommandForm extends VerticalLayout {
         infoHosts.setRenderer(Ui.twoLines(DomainInfo.Hosts::wireValue, CommandCatalog::describe));
         infoHosts.setValue(DomainInfo.Hosts.ALL);
         infoHosts.addValueChangeListener(event -> changed());
-        accountItems.setLabel("Данные аккаунта (пусто = стандартный набор)");
+        accountItems.setLabel("Данные учётной записи");
+        accountItems.setHelperText("По умолчанию используется стандартный набор");
         accountItems.setItems(AccountInfo.Item.values());
         accountItems.setItemLabelGenerator(AccountInfo.Item::element);
         accountItems.addValueChangeListener(event -> changed());
@@ -156,15 +167,21 @@ final class CommandForm extends VerticalLayout {
         rdapType.setRenderer(Ui.twoLines(type -> type, CommandCatalog::describeRdap));
         rdapType.setItemLabelGenerator(type -> type);
         rdapType.setValue("domain");
-        rdapType.addValueChangeListener(event -> changed());
+        rdapType.addValueChangeListener(
+                event -> {
+                    updateIdentifierExample();
+                    changed();
+                });
         rdapBaseUrl.setValueChangeMode(ValueChangeMode.EAGER);
-        rdapBaseUrl.setPlaceholder("Адрес RDAP-сервера");
+        rdapBaseUrl.setPlaceholder("https://…");
+        rdapBaseUrl.setHelperText("HTTPS; пусто — адрес через IANA");
         rdapBaseUrl.addValueChangeListener(event -> changed());
 
         // Pairs share a row when the panel is wide enough; long inputs take the whole row.
-        FormLayout fields = Ui.form();
-        fields.add(identifier, 2);
-        fields.add(
+        fieldsGrid.add(objectSection, 2);
+        fieldsGrid.add(identifier, 2);
+        fieldsGrid.add(parametersSection, 2);
+        fieldsGrid.add(
                 addStatus,
                 removeStatus,
                 currentExpiration,
@@ -173,40 +190,55 @@ final class CommandForm extends VerticalLayout {
                 infoHosts,
                 authInfo,
                 transferAuthRoid);
-        fields.add(accountItems, 2);
-        fields.add(newPassword, confirmPassword);
-        fields.add(transliterationInput, 2);
-        fields.add(transliterationResult, 2);
-        fields.add(rdapType, rdapBaseUrl);
+        fieldsGrid.add(accountItems, 2);
+        fieldsGrid.add(newPassword, confirmPassword);
+        fieldsGrid.add(transliterationInput, 2);
+        fieldsGrid.add(transliterationResult, 2);
+        fieldsGrid.add(rdapType, rdapBaseUrl);
+        Span legend = new Span(FormExamples.LEGEND);
+        legend.addClassName("epp-form-legend");
         VerticalLayout body =
                 new VerticalLayout(
-                        hint, fields, domainMutationForm, contactMutationForm, hostForm, signature);
+                        legend,
+                        hint,
+                        fieldsGrid,
+                        domainMutationForm,
+                        contactMutationForm,
+                        hostForm,
+                        signature);
         body.setWidthFull();
+        body.setPadding(false);
+        body.setSpacing(false);
+        body.addClassName("command-form-body");
         Scroller scroller = Ui.scroller(body);
         scroller.setWidthFull();
         scroller.setMinHeight("0");
 
         VerticalLayout head = new VerticalLayout(operations);
         head.setWidthFull();
-        head.setPadding(true);
-        head.getStyle().set("padding-bottom", "0");
+        head.setPadding(false);
+        head.addClassName("command-form-header");
 
         note.getElement().setAttribute("aria-live", "polite");
+        note.addClassName("command-form-note");
         send.addThemeVariants(ButtonVariant.PRIMARY);
+        send.addClassName("command-form-submit");
         send.setEnabled(false);
         send.addClickListener(event -> onSend.run());
         prepareAgain.setTooltipText("Сформировать запрос заново с новым clTRID");
         prepareAgain.addClickListener(event -> onPrepareAgain.run());
         HorizontalLayout footer = new HorizontalLayout(note, prepareAgain, send);
         footer.setWidthFull();
-        footer.setPadding(true);
+        footer.setPadding(false);
+        footer.setSpacing(false);
+        footer.addClassName("command-form-footer");
         footer.setAlignItems(Alignment.CENTER);
         footer.expand(note);
         add(head, scroller, footer);
         expand(scroller);
     }
 
-    /** Field listeners stay quiet while the form itself rearranges fields. */
+    /** Registers the action that retrieves the domain's current name servers. */
     void onLoadNameservers(Runnable action) {
         domainMutationForm.onLoadNameservers(action);
     }
@@ -254,7 +286,7 @@ final class CommandForm extends VerticalLayout {
         operation = CommandCatalog.firstOperation(selected);
         renderOperations();
         identifier.setLabel(CommandCatalog.identifierLabel(group, operation));
-        identifier.setPlaceholder(CommandCatalog.identifierPlaceholder(selected));
+        FormExamples.hint(identifier, CommandCatalog.identifierPlaceholder(selected));
         identifier.setVisible(needsIdentifier());
         configureFields();
         if (handles != null) suggest(handles);
@@ -306,7 +338,8 @@ final class CommandForm extends VerticalLayout {
                 "domain:transfer".equals(command) || "contact:transfer".equals(command);
         addStatus.setVisible(statusCommand);
         removeStatus.setVisible(statusCommand);
-        addStatus.setPlaceholder(
+        FormExamples.hint(
+                addStatus,
                 "domain:status".equals(command)
                         ? "clientRenewProhibited"
                         : "clientDeleteProhibited");
@@ -319,7 +352,7 @@ final class CommandForm extends VerticalLayout {
         infoHosts.setVisible("domain:info".equals(command));
         authInfo.setVisible(
                 transferCommand || "domain:info".equals(command) || "contact:info".equals(command));
-        authInfo.setLabel(command.startsWith("contact:") ? "authInfo контакта" : "authInfo домена");
+        authInfo.setLabel("Код доступа (authInfo)");
         transferAuthRoid.setVisible("domain:transfer".equals(command));
         accountItems.setVisible("account:info".equals(command));
         accountItems.clear();
@@ -331,13 +364,14 @@ final class CommandForm extends VerticalLayout {
         rdapBaseUrl.setVisible("tools:rdap".equals(command));
         signature.setVisible("tools:sign-send".equals(command));
         send.setText(CommandCatalog.sendText(command));
-        send.getElement()
-                .setAttribute(
-                        "aria-label",
-                        "OK".equals(send.getText()) ? "Отправить форму" : send.getText());
+        send.getElement().setAttribute("aria-label", send.getText());
         send.setVisible(!"tools:translit".equals(command));
         prepareAgain.setVisible(xmlCommand());
         hint.setText(CommandCatalog.hintFor(command));
+        refreshIdentifierVisibility();
+        updateIdentifierExample();
+        identifier.setHelperText(
+                "check".equals(operation) ? "Несколько значений — через запятую" : "");
         updateRequirements();
         changing = wasChanging;
     }
@@ -371,13 +405,38 @@ final class CommandForm extends VerticalLayout {
                 && (!"poll".equals(group) || "ack".equals(operation));
     }
 
+    private void updateIdentifierExample() {
+        String example = CommandCatalog.identifierPlaceholder(group);
+        if ("tools:rdap".equals(command())) {
+            example =
+                    switch (rdapType.getValue()) {
+                        case "nameserver" -> FormExamples.HOST;
+                        case "entity" -> FormExamples.CONTACT_ID;
+                        default -> FormExamples.DOMAIN;
+                    };
+        }
+        FormExamples.update(identifier, example);
+    }
+
     void refreshIdentifierVisibility() {
         identifier.setVisible(needsIdentifier());
+        objectSection.setVisible(identifier.isVisible());
+        boolean parameters =
+                fieldsGrid
+                        .getChildren()
+                        .anyMatch(
+                                field ->
+                                        field != identifier
+                                                && field != objectSection
+                                                && field != parametersSection
+                                                && field.isVisible());
+        parametersSection.setVisible(parameters);
+        fieldsGrid.setVisible(identifier.isVisible() || parameters);
     }
 
     String identifier() {
         // An empty ComboBox yields null, not "", and Map.copyOf(fields) rejects null values.
-        return identifier.inputText();
+        return FormExamples.value(identifier);
     }
 
     /** Fills the identifier field; its listener refreshes the request preview automatically. */
@@ -386,8 +445,8 @@ final class CommandForm extends VerticalLayout {
     }
 
     /**
-     * Shows the handles this session has seen for the current group in the identifier drop-down.
-     * The typed text stays the value; the drop-down opens over it on demand.
+     * Populates identifier suggestions for the current command group from the active session.
+     * Refreshing suggestions preserves the entered value.
      */
     void suggest(SessionHandles handles) {
         this.handles = handles;
@@ -411,45 +470,47 @@ final class CommandForm extends VerticalLayout {
 
     private static String sessionHint(List<String> suggestions) {
         return suggestions.isEmpty()
-                ? "В этом сеансе объекты ещё не открывались"
-                : "Объекты этого сеанса: " + suggestions.size();
+                ? "Список объектов текущего сеанса пуст"
+                : "Объекты текущего сеанса: " + suggestions.size();
     }
 
     /** Which required input is empty, or an empty string when the command can be built. */
     String missingInput() {
         String command = command();
-        if (identifier.isVisible() && identifier.inputEmpty())
-            return "Укажите поле «" + identifier.getLabel() + "»";
+        if (identifier.isVisible() && FormExamples.empty(identifier))
+            return "Не заполнено поле «" + identifier.getLabel() + "»";
         if ("session:passwd".equals(command)) {
-            if (newPassword.isEmpty()) return "Введите новый пароль";
+            if (newPassword.isEmpty()) return "Требуется новый пароль";
             if (!newPassword.getValue().equals(confirmPassword.getValue()))
-                return confirmPassword.isEmpty() ? "Повторите новый пароль" : "Пароли не совпадают";
+                return confirmPassword.isEmpty()
+                        ? "Требуется подтверждение нового пароля"
+                        : "Пароли не совпадают";
         }
         if ("tools:rdap".equals(command)
                 && rdapBaseUrl.isEmpty()
                 && ("entity".equals(rdapType.getValue())
                         || "domains".equals(rdapType.getValue())
                         || "help".equals(rdapType.getValue())))
-            return "Для этого типа запроса укажите RDAP base URL";
+            return "Выбранный тип запроса требует адреса RDAP-сервера";
         if (domainMutationForm.isVisible() && !domainMutationForm.ready())
-            return "Заполните обязательные поля формы";
+            return "Не заполнены обязательные поля формы";
         if (contactMutationForm.isVisible() && !contactMutationForm.ready())
             return "contact:create".equals(command)
-                    ? "Нужны имя или организация, улица, город, email и authInfo"
-                    : "Укажите хотя бы одно изменение контакта";
+                    ? "Требуются имя или организация, улица, город, email и authInfo"
+                    : "Изменения контакта не заданы";
         if ("tools:sign-send".equals(command) && !signature.ready())
-            return "Загрузите CMS-файл подписи";
-        if ("status".equals(operation) && addStatus.isEmpty() && removeStatus.isEmpty())
-            return "Укажите статусы, которые нужно добавить или снять";
+            return "Требуется CMS-файл подписи";
+        if ("status".equals(operation) && FormExamples.empty(addStatus) && removeStatus.isEmpty())
+            return "Не заданы статусы для добавления или снятия";
         if ("domain:renew".equals(command) && currentExpiration.isEmpty())
-            return "Укажите текущий exDate из domain info";
+            return "Требуется текущая дата exDate из domain:info";
         if ("transfer".equals(operation)
                 && transferAction.getValue() == TransferAction.REQUEST
-                && authInfo.isEmpty()) return "Для request укажите authInfo";
+                && authInfo.isEmpty()) return "Операция request требует authInfo";
         if ("host:update".equals(command)
-                && addStatus.isEmpty()
+                && FormExamples.empty(addStatus)
                 && removeStatus.isEmpty()
-                && !hostForm.hasChanges()) return "Укажите хотя бы одно изменение хоста";
+                && !hostForm.hasChanges()) return "Изменения хоста не заданы";
         return "";
     }
 
@@ -458,7 +519,7 @@ final class CommandForm extends VerticalLayout {
         Ui.requirement(identifier, needsIdentifier());
         boolean statuses = "status".equals(operation);
         Ui.requirement(addStatus, statuses && removeStatus.isEmpty());
-        Ui.requirement(removeStatus, statuses && addStatus.isEmpty());
+        Ui.requirement(removeStatus, statuses && FormExamples.empty(addStatus));
         Ui.requirement(currentExpiration, "domain:renew".equals(command()));
         Ui.requirement(years, "domain:renew".equals(command()));
         Ui.requirement(transferAction, true);
@@ -481,7 +542,7 @@ final class CommandForm extends VerticalLayout {
     /** Field values in the keys EppConnectionService.prepare expects. */
     Map<String, String> fields() {
         Map<String, String> fields = new HashMap<>();
-        fields.put("addStatus", addStatus.getValue());
+        fields.put("addStatus", FormExamples.value(addStatus));
         fields.put("removeStatus", removeStatus.getValue());
         fields.put("currentExpiration", currentExpiration.getValue());
         fields.put("years", String.valueOf(years.getValue()));
@@ -535,7 +596,7 @@ final class CommandForm extends VerticalLayout {
 
     /** Local Russian and Kazakh transliteration; nothing is sent to the server. */
     void showTransliteration() {
-        String source = transliterationInput.getValue();
+        String source = FormExamples.value(transliterationInput);
         transliterationResult.setValue(
                 source.isBlank()
                         ? ""
@@ -575,7 +636,7 @@ final class CommandForm extends VerticalLayout {
         if (identifier.isVisible() && identifier.isEmpty()) identifier.focus();
     }
 
-    /** Forgets every value, e.g. on logout; the selected group and command stay. */
+    /** Clears field values while preserving the selected command group and operation. */
     void clear() {
         boolean wasChanging = changing;
         changing = true;

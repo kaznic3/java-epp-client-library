@@ -6,25 +6,27 @@ import {Compartment, EditorState} from '@codemirror/state';
 import {EditorView, keymap, placeholder} from '@codemirror/view';
 import {tags} from '@lezer/highlight';
 
+// Syntax ink comes from the semantic tokens of styles.css (--epp-*), so both themes stay in step.
 const colors = HighlightStyle.define([
-  {tag: [tags.tagName, tags.angleBracket], color: 'light-dark(#005a9c, #80c7ff)'},
-  {tag: tags.attributeName, color: 'light-dark(#795000, #e9c46a)'},
-  {tag: tags.attributeValue, color: 'light-dark(#176338, #a8d5a2)'},
-  {tag: [tags.comment, tags.processingInstruction], color: 'light-dark(#626873, #a5adb8)'},
-  {tag: [tags.character, tags.escape], color: 'light-dark(#7943a3, #d8b4fe)'},
-  {tag: tags.invalid, color: 'light-dark(#b42318, #ff9999)', textDecoration: 'underline'}
+  {tag: [tags.tagName, tags.angleBracket], color: 'var(--epp-info)'},
+  {tag: tags.attributeName, color: 'var(--epp-warn)'},
+  {tag: tags.attributeValue, color: 'var(--epp-ok)'},
+  {tag: [tags.comment, tags.processingInstruction], color: 'var(--epp-muted)'},
+  {tag: [tags.character, tags.escape], color: 'var(--epp-accent)'},
+  {tag: tags.invalid, color: 'var(--epp-danger)', textDecoration: 'underline'}
 ]);
 
 const editorTheme = EditorView.theme({
-  '&': {height: '100%', fontSize: '13px'},
-  '.cm-scroller': {overflow: 'auto', fontFamily: 'Consolas, "Cascadia Code", monospace', lineHeight: '1.6',
-    scrollbarWidth: 'thin', scrollbarColor: 'light-dark(#c8cdd3, #454b55) transparent'},
-  '.cm-content': {padding: '8px 0', caretColor: 'light-dark(#18212c, #e3e7ed)'},
-  '.cm-gutters': {backgroundColor: 'transparent', color: 'light-dark(#626873, #a5adb8)', borderRightColor: 'light-dark(#dce0e5, #454b55)'},
-  '.cm-activeLine, .cm-activeLineGutter': {backgroundColor: 'light-dark(#edf3fa, #2b3543)'},
-  '.cm-selectionBackground, &.cm-focused .cm-selectionBackground': {backgroundColor: 'light-dark(#c6ddfa, #344e71)'},
-  '.cm-foldPlaceholder': {backgroundColor: 'transparent', color: 'inherit', borderColor: 'light-dark(#c8cdd3, #454b55)'},
-  '&.cm-focused': {outline: '2px solid light-dark(#2563eb, #80c7ff)', outlineOffset: '-2px'}
+  '&': {height: '100%', fontSize: 'var(--epp-fs-mono, 12.5px)'},
+  '.cm-scroller': {overflow: 'auto', fontFamily: 'var(--epp-font-mono)', lineHeight: '1.6',
+    fontVariantNumeric: 'tabular-nums', scrollbarWidth: 'thin',
+    scrollbarColor: 'var(--epp-hairline-strong) transparent'},
+  '.cm-content': {padding: '6px 0', caretColor: 'var(--epp-text)'},
+  '.cm-gutters': {backgroundColor: 'transparent', color: 'var(--epp-muted)', borderRightColor: 'var(--epp-hairline)'},
+  '.cm-activeLine, .cm-activeLineGutter': {backgroundColor: 'var(--epp-row-hover)'},
+  '.cm-selectionBackground, &.cm-focused .cm-selectionBackground': {backgroundColor: 'var(--epp-selection)'},
+  '.cm-foldPlaceholder': {backgroundColor: 'transparent', color: 'inherit', borderColor: 'var(--epp-hairline-strong)'},
+  '&.cm-focused': {outline: '1px solid var(--epp-accent)', outlineOffset: '-1px'}
 });
 
 class EppXmlEditor extends HTMLElement {
@@ -41,10 +43,10 @@ class EppXmlEditor extends HTMLElement {
     const style = document.createElement('style');
     style.textContent = `
       :host { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
-      .label { font: inherit; font-size: .875rem; margin-bottom: .4rem; }
+      .label { font: inherit; font-size: 12px; font-weight: 500; margin-bottom: 4px; }
       .label:empty { display: none; }
-      .editor { flex: 1; min-height: 0; overflow: hidden; border: 1px solid light-dark(#c8cdd3, #454b55);
-        border-radius: .5rem; background: light-dark(#ffffff, #20242b); color: light-dark(#18212c, #e3e7ed); }
+      .editor { flex: 1; min-height: 0; overflow: hidden; border: 1px solid var(--epp-hairline-strong);
+        border-radius: 4px; background: var(--epp-canvas); color: var(--epp-text); }
     `;
     this._labelElement = document.createElement('span');
     this._labelElement.className = 'label';
@@ -144,7 +146,7 @@ class EppXmlEditor extends HTMLElement {
     if (this._view) {
       this._applyingValue = true;
       try {
-        // A new server document (including logout's empty value) must forget previous undo data.
+        // A new server document, including an empty document on logout, resets undo history.
         this._view.setState(EditorState.create({doc: next, extensions: this._extensions}));
         this._reconfigure();
       } finally {

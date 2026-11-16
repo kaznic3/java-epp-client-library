@@ -88,7 +88,9 @@ public final class EppConnectionService {
 
     private record LoginSettings(EppClientConfig client, Map<String, String> defaults) {}
 
-    /** Settings of the active login; the source file receives a changed password. */
+    /**
+     * Active connection settings with the path used to persist credentials after password changes.
+     */
     private record ActiveFiles(Path source, EppClientConfig client) {}
 
     /** A server address typed on the login screen for this login only; null keeps the profile. */
@@ -114,14 +116,14 @@ public final class EppConnectionService {
         try {
             Path explicit = explicitConfig();
             if (explicit != null && Files.isRegularFile(explicit)) {
-                startup = connectFiles(() -> EppConfigFile.load(explicit), AddressOverride.NONE);
+                startup = connectFiles(() -> LoginFiles.loadAny(explicit), AddressOverride.NONE);
                 return;
             }
             Path automatic = loginFiles.automatic();
             if (automatic != null)
                 startup = connectFiles(() -> loginFiles.load(automatic), AddressOverride.NONE);
         } catch (IOException | RuntimeException exception) {
-            status = failed("Автовход: " + safeMessage(exception));
+            status = failed("Автоматический вход: " + safeMessage(exception));
             startup = CompletableFuture.completedFuture(status);
         }
     }
@@ -150,7 +152,8 @@ public final class EppConnectionService {
         Status current = status;
         if (current.phase() == Phase.AUTHENTICATED
                 && (client == null || client.state() != EppClient.State.AUTHENTICATED)) {
-            Status disconnected = failed("Соединение с EPP закрыто. Подключитесь снова.");
+            Status disconnected =
+                    failed("Соединение с EPP закрыто. Требуется повторное подключение.");
             formDefaults = Map.of();
             status = disconnected;
             return disconnected;
@@ -162,7 +165,7 @@ public final class EppConnectionService {
         return startup;
     }
 
-    /** Logs in with one combined profile, including its TLS settings and form defaults. */
+    /** Establishes a session using the saved profile, its credentials and TLS settings. */
     public CompletableFuture<Status> connect(Path profile, AddressOverride address) {
         return connectFiles(() -> loginFiles.load(profile), address);
     }
@@ -183,7 +186,8 @@ public final class EppConnectionService {
 
     /**
      * Logs in with the visible fields, keeping TLS and other settings from the selected profile.
-     * Without a profile, uses KazNIC 2026, TLS and the system stores. Nothing is written to disk.
+     * Without a profile, uses KazNIC 2026, TLS and the system stores. Connection parameters are not
+     * persisted by this operation.
      */
     public CompletableFuture<Status> connectTyped(
             String login, String password, Path profile, AddressOverride address) {
@@ -205,7 +209,7 @@ public final class EppConnectionService {
                 null);
     }
 
-    /** Connects with a snapshot of the four login fields and optional uploaded/profile settings. */
+    /** Connects using a snapshot of the four login fields and optional profile settings. */
     public CompletableFuture<Status> connectConfigured(
             EppClientConfig config, Properties settings) {
         Map<String, String> defaults = formSettings(settings);
@@ -224,7 +228,7 @@ public final class EppConnectionService {
                         LoginSettings selected = settings.get();
                         EppClientConfig config = selected.client();
                         if (config.login().isBlank() || config.password().isEmpty())
-                            throw new IllegalArgumentException("Укажите логин и пароль");
+                            throw new IllegalArgumentException("Требуются логин и пароль");
                         EppClient opened = factory.open(config);
                         client = opened;
                         EppWireExchange<Void> login = opened.loginWithWire();
@@ -265,9 +269,9 @@ public final class EppConnectionService {
     }
 
     /**
-     * RFC 5730 accepts newPW only inside login, so the current session ends first. After 1000 the
-     * active account file receives the new password; after a refusal the session is restored with
-     * the unchanged password.
+     * Changes the password through login with newPW after closing the current session, as required
+     * by RFC 5730. Result code 1000 triggers persistence in the active credentials file; a rejected
+     * change triggers session restoration with the previous password.
      */
     public CompletableFuture<PasswordChangeResult> changePassword(
             String newPassword, Status expectedSession) {
@@ -284,7 +288,8 @@ public final class EppConnectionService {
                     try {
                         client.logoutWithWire();
                     } catch (IOException | RuntimeException ignored) {
-                        // A broken old session must not block the login that changes the password.
+                        // Failure to close the previous session must not prevent password-change
+                        // login.
                     }
                     closeClient();
                     status = connecting("Смена пароля…");
@@ -298,7 +303,7 @@ public final class EppConnectionService {
                         status = failed(safeMessage(exception));
                         throw exception;
                     }
-                    String fileName = "secrets.properties";
+                    String fileName = LoginFiles.passwordFile(source).getFileName().toString();
                     if (!login.reply().isSuccess()) {
                         closeClient();
                         return new PasswordChangeResult(
@@ -311,7 +316,7 @@ public final class EppConnectionService {
                     status = authenticated(loaded.client(), client);
                     String fileError = "";
                     try {
-                        EppConfigFile.replacePassword(source, newPassword);
+                        loginFiles.replacePassword(source, newPassword);
                     } catch (IOException | RuntimeException exception) {
                         fileError = safeMessage(exception);
                     }
@@ -333,7 +338,7 @@ public final class EppConnectionService {
             closeClient();
             String message = refusal(login);
             status = failed(message);
-            return "Вход с прежним паролем не прошёл: " + message;
+            return "Вход с прежним паролем не выполнен: " + message;
         } catch (IOException | RuntimeException exception) {
             closeClient();
             status = failed(safeMessage(exception));
@@ -379,7 +384,7 @@ public final class EppConnectionService {
                 });
     }
 
-    /** Warning for the preserved, as yet unconfirmed zero-NS scenario. No network I/O. */
+    /** Returns a local warning when the resulting NS set is empty; performs no network I/O. */
     public String delegationWarning(EppPreparedRequest<?> prepared) {
         var command = prepared.command();
         boolean zero =
@@ -445,7 +450,7 @@ public final class EppConnectionService {
         return submit(() -> RegistryLookups.identityDocument(requireClient(), name));
     }
 
-    /** RDAP is public HTTPS, but like every other tool it is offered inside a session only. */
+    /** Executes the authenticated workbench's public HTTPS RDAP operation. */
     public CompletableFuture<RdapLookupResult> rdap(String type, String query, String baseUrl) {
         return submit(
                 () -> {
@@ -523,8 +528,8 @@ public final class EppConnectionService {
         EppClient active = requireClient();
         if (expectedSession == null || status != expectedSession)
             throw new IllegalStateException(
-                    "EPP-сеанс изменился до отправки команды. Проверьте аккаунт и отправьте"
-                            + " заново.");
+                    "EPP-сеанс изменился до отправки команды. Требуется проверка учётной записи"
+                            + " и повторная отправка команды.");
         return active;
     }
 

@@ -13,8 +13,8 @@ final class LiveComboBox extends ComboBox<String> {
         super(label);
         setItems(java.util.List.of());
         setAllowCustomValue(true);
-        // A ComboBox commits a custom value only on blur. Keep its live input separately so
-        // suggestions and the cursor stay intact while the server prepares a preview.
+        // ComboBox commits custom values on blur. Separate live input preserves suggestions and
+        // cursor position during server-side preview preparation.
         getElement()
                 .addEventListener(
                         "input",

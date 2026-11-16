@@ -4,8 +4,8 @@ package kz.newt.eppclient;
  * One offending element from a {@code <value>} or {@code <extValue>} of an EPP result.
  *
  * <p>{@code element} is the qualified name as sent by the server, {@code value} its redacted text
- * and {@code reason} the optional server explanation. KazNIC often leaves the reason empty and puts
- * the element straight into {@code extValue} without the RFC 5730 {@code <value>} wrapper.
+ * and {@code reason} the optional server explanation. KazNIC responses may omit the reason and
+ * include the element directly in {@code extValue} without the RFC 5730 {@code <value>} wrapper.
  *
  * @param element XML element or path associated with the error.
  * @param value Value reported by the server for the affected element.

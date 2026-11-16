@@ -13,10 +13,9 @@ import kz.newt.eppclient.response.DomainInfoResult;
 import kz.newt.eppclient.response.HostInfoResult;
 
 /**
- * Handles the current EPP session has seen, per object group: domain names, contact IDs and host
- * names. Sources are the typed replies of this session's exchanges plus the object the request
- * named, so a fresh session starts empty and every reply fills the drop-downs of its group.
- * Bounded, kept in page memory only and cleared on logout with the rest of the session state.
+ * Bounded identifiers collected from requests and typed responses in the current EPP session:
+ * domain names, contact IDs and host names. Values populate the corresponding form suggestions,
+ * remain in page memory and are cleared on logout.
  */
 public final class SessionHandles {
     private static final int LIMIT = 60;
@@ -54,7 +53,7 @@ public final class SessionHandles {
         return List.copyOf(hosts);
     }
 
-    /** Forgets every value, e.g. on logout. */
+    /** Clears all identifiers collected in the session. */
     public void clear() {
         history.clear();
         domains.clear();

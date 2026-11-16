@@ -9,10 +9,10 @@ public final class WindowsPackage {
     private WindowsPackage() {}
 
     public static void main(String[] args) throws IOException, InterruptedException {
-        if (args.length != 5) {
+        if (args.length != 6) {
             throw new IllegalArgumentException(
                     "Expected: build directory, output directory, JAR base name, version, "
-                            + "debug launcher");
+                            + "debug launcher, settings template");
         }
         if (!System.getProperty("os.name").startsWith("Windows")) {
             throw new IllegalStateException("Build the Windows image on Windows with JDK 25.");
@@ -22,11 +22,15 @@ public final class WindowsPackage {
         String jarName = args[2] + ".jar";
         Path jar = build.resolve(jarName);
         Path debugLauncher = Path.of(args[4]).toAbsolutePath().normalize();
+        Path settingsTemplate = Path.of(args[5]).toAbsolutePath().normalize();
         Path jpackage = Path.of(System.getProperty("java.home"), "bin", "jpackage.exe");
         if (!Files.isRegularFile(jar)
                 || !Files.isRegularFile(jpackage)
-                || !Files.isRegularFile(debugLauncher)) {
-            throw new IOException("The application JAR, jpackage or debug launcher is missing.");
+                || !Files.isRegularFile(debugLauncher)
+                || !Files.isDirectory(settingsTemplate)) {
+            throw new IOException(
+                    "The application JAR, jpackage, debug launcher or settings template is"
+                            + " missing.");
         }
         Path image = output.resolve("KazNIC-EPP");
         if (Files.exists(image)) {
@@ -70,9 +74,20 @@ public final class WindowsPackage {
                     Files.setAttribute(path, "dos:readonly", false);
                 }
             }
+            // The exe reads its settings from private-input next to it (-Depp.packageRoot);
+            // an editable example profile ships there instead of an empty login screen.
+            Path settings = image.resolve("private-input");
+            try (var paths = Files.walk(settingsTemplate)) {
+                for (Path source : paths.toList()) {
+                    Path target = settings.resolve(settingsTemplate.relativize(source).toString());
+                    if (Files.isDirectory(source)) Files.createDirectories(target);
+                    else Files.copy(source, target);
+                }
+            }
+            System.out.println("Settings template: " + settings);
             System.out.println("Ready: " + image.resolve("KazNIC-EPP.exe"));
         } finally {
-            // Delete only the temporary input directory created by this invocation.
+            // Cleanup is limited to the temporary input directory created by this invocation.
             if (!staging.getParent().equals(build)) {
                 throw new IOException(
                         "Temporary packaging directory is outside the build directory.");

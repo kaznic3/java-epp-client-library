@@ -68,8 +68,7 @@ final class PublicLookupPanel extends VerticalLayout {
                                         search.setEnabled(true);
                                         progress.setVisible(false);
                                         if (error != null) {
-                                            status.setText(
-                                                    "Поиск временно недоступен. Повторите позже.");
+                                            status.setText("Поиск временно недоступен.");
                                             return;
                                         }
                                         showResult(answer);
@@ -83,11 +82,11 @@ final class PublicLookupPanel extends VerticalLayout {
                     case FOUND -> "Публичная запись найдена.";
                     case NOT_FOUND ->
                             "Публичная запись не найдена. Доступность регистрации не проверялась.";
-                    case RATE_LIMITED -> "Источник ограничил запросы. Повторите позже.";
+                    case RATE_LIMITED -> "Источник временно ограничил частоту запросов.";
                     case UNAVAILABLE -> "Источник публичных данных временно недоступен.";
                     case INVALID_RESPONSE -> "Источник вернул некорректный ответ.";
                     case INVALID_QUERY ->
-                            "Укажите одно доменное имя в зоне .KZ или .ҚАЗ, без URL и шаблонов.";
+                            "Требуется одно доменное имя в зоне .KZ или .ҚАЗ без URL и шаблонов.";
                 });
         StringBuilder text = new StringBuilder();
         if (answer.domain() != null) {

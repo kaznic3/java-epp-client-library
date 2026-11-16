@@ -11,7 +11,7 @@ import java.time.Duration;
 import java.util.Properties;
 import kz.newt.eppclient.profile.ProfilePreference;
 
-/** Loads the existing local properties format without exposing credentials in diagnostics. */
+/** Loads local connection settings without exposing credentials in diagnostics. */
 public final class EppConfigFile {
     private final Path source;
     private final EppClientConfig client;
@@ -37,7 +37,7 @@ public final class EppConfigFile {
         for (String key : properties.stringPropertyNames()) {
             if (isSecret(key))
                 throw new IllegalArgumentException(
-                        "Move profile credentials to secrets.properties");
+                        "Profile credentials must be stored in secrets.properties");
         }
         Path secrets = secretsFile(normalized);
         if (Files.isRegularFile(secrets)) {
@@ -50,6 +50,26 @@ public final class EppConfigFile {
         }
         return new EppConfigFile(
                 normalized, parseClient(properties, normalized.getParent()), properties);
+    }
+
+    /**
+     * Builds a configuration from settings that already include the credentials, for example a
+     * single-file desktop profile that keeps login and password next to the server settings.
+     *
+     * <p>{@link #load(Path)} requires separate credential storage; this factory supports a single
+     * configuration file per account.
+     *
+     * @param source file the settings came from; relative TLS store paths resolve against its
+     *     directory
+     * @param properties server.*, tls.* and credentials.* settings
+     * @return validated configuration
+     * @throws IllegalArgumentException if a required key is missing or a value is invalid
+     */
+    public static EppConfigFile of(Path source, Properties properties) {
+        Path normalized = source.toAbsolutePath().normalize();
+        Properties copy = new Properties();
+        copy.putAll(properties);
+        return new EppConfigFile(normalized, parseClient(copy, normalized.getParent()), copy);
     }
 
     /**
@@ -128,9 +148,9 @@ public final class EppConfigFile {
     }
 
     /**
-     * Returns a copy so callers cannot alter the loaded settings of this connection.
+     * Returns a defensive copy of the loaded connection settings.
      *
-     * @return copy of the merged properties, including credentials; keep it out of logs
+     * @return copy of the merged properties, including credentials; unsuitable for diagnostic logs
      */
     public Properties properties() {
         Properties copy = new Properties();
@@ -149,7 +169,10 @@ public final class EppConfigFile {
     }
 
     /**
-     * @param key setting name @return true for values owned by secrets.properties
+     * Identifies credentials and other sensitive settings.
+     *
+     * @param key setting name
+     * @return true for credentials and other secret values
      */
     public static boolean isSecret(String key) {
         String lower = key.toLowerCase(java.util.Locale.ROOT);
@@ -162,7 +185,10 @@ public final class EppConfigFile {
     }
 
     /**
-     * @param profile server profile @return installation secrets file
+     * Resolves the installation's secrets file from a server profile path.
+     *
+     * @param profile server profile
+     * @return normalized absolute path to secrets.properties
      */
     public static Path secretsFile(Path profile) {
         Path parent = profile.toAbsolutePath().normalize().getParent();
@@ -171,7 +197,10 @@ public final class EppConfigFile {
     }
 
     /**
-     * @param profile server profile @return namespaced secret prefix
+     * Derives the secret-key namespace from the server profile filename.
+     *
+     * @param profile server profile
+     * @return prefix in the form {@code profile.<profile-name>.}
      */
     public static String secretPrefix(Path profile) {
         return "profile."
@@ -180,7 +209,7 @@ public final class EppConfigFile {
     }
 
     /**
-     * Updates one profile's secrets without losing another profile's saved values.
+     * Updates one profile's secrets while preserving other profiles' saved values.
      *
      * @param profile server profile
      * @param updates secret values for this profile
@@ -199,8 +228,12 @@ public final class EppConfigFile {
     }
 
     /**
-     * Atomically saves local settings. @param file destination @param values settings @throws
-     * IOException if writing fails
+     * Saves local settings as UTF-8 properties through a temporary file. Replacement is atomic when
+     * supported by the filesystem; otherwise, a regular replacement move is used.
+     *
+     * @param file destination file
+     * @param values settings to persist
+     * @throws IOException if writing, replacement or temporary-file cleanup fails
      */
     public static void write(Path file, Properties values) throws IOException {
         Files.createDirectories(file.toAbsolutePath().getParent());
@@ -228,8 +261,11 @@ public final class EppConfigFile {
     /**
      * Saves a registry-accepted password only in secrets.properties.
      *
-     * @param source active server profile @param newPassword accepted password @throws IOException
-     *     if writing fails
+     * @param source active server profile
+     * @param newPassword password accepted by the registry
+     * @throws IOException if the secrets file cannot be read or updated
+     * @throws IllegalArgumentException if the new password is null or empty
+     * @throws IllegalStateException if the profile has no saved password
      */
     public static synchronized void replacePassword(Path source, String newPassword)
             throws IOException {

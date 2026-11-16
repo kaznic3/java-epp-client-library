@@ -16,16 +16,17 @@ public final class ManualXmlInspector {
     private ManualXmlInspector() {}
 
     public static Inspection inspect(String xml) {
-        if (xml == null || xml.isBlank()) throw new IllegalArgumentException("Введите XML-запрос");
+        if (xml == null || xml.isBlank())
+            throw new IllegalArgumentException("Требуется XML-запрос");
         // Coarse pre-parse guard: a UTF-8 request is never shorter in bytes than in chars.
         if (xml.length() > EppClient.MAX_REQUEST_XML_BYTES)
-            throw new IllegalArgumentException("XML-запрос слишком большой");
+            throw new IllegalArgumentException("Размер XML-запроса превышает допустимый предел");
         Element root;
         try {
             root = SecureXml.parse(xml).getDocumentElement();
         } catch (RuntimeException exception) {
             throw new IllegalArgumentException(
-                    "XML отклонён до отправки: он некорректен или содержит DOCTYPE/внешние сущности",
+                    "XML отклонён до отправки: некорректный документ, DOCTYPE или внешние сущности",
                     exception);
         }
         if (!is(root, EppWire.EPP, "epp")) throw invalid();
@@ -52,7 +53,7 @@ public final class ManualXmlInspector {
         if (operation == null || !EppWire.EPP.equals(operation.getNamespaceURI())) throw invalid();
         if ("login".equals(operation.getLocalName()))
             throw new IllegalArgumentException(
-                    "login отправляется только через подключение; пароль меняйте в разделе «Сеанс»");
+                    "Команда login выполняется при подключении; смена пароля доступна в разделе «Сеанс»");
         Element object = null;
         for (Node node = operation.getFirstChild(); node != null; node = node.getNextSibling()) {
             if (node instanceof Element element) {

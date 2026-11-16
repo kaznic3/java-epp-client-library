@@ -48,7 +48,7 @@ public record ProfilePreference(ProfileId pinned) {
     }
 
     /**
-     * Tells whether no profile is pinned.
+     * Indicates whether no profile is pinned.
      *
      * @return true for the unpinned preference
      */

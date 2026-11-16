@@ -32,7 +32,7 @@ public final class LocalBrowserLauncher {
         this.access = access;
     }
 
-    /** A second launch of the app lands here: show the running window instead of a new one. */
+    /** Reactivates the existing browser window in response to a repeated application launch. */
     @EventListener(LocalAccessFilter.ReopenRequested.class)
     public void reopen() {
         open();

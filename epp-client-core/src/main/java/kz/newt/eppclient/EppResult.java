@@ -27,7 +27,7 @@ public record EppResult(int code, String message, List<EppExtendedError> details
     }
 
     /**
-     * Tells whether the code is in the RFC 5730 success range 1000..1999.
+     * Indicates whether the code is in the RFC 5730 success range 1000..1999.
      *
      * @return true for a success code
      */
@@ -36,7 +36,7 @@ public record EppResult(int code, String message, List<EppExtendedError> details
     }
 
     /**
-     * Tells whether the code closes the session: 1500 (logout) or 25xx (server closes).
+     * Indicates whether the code closes the session: 1500 (logout) or 25xx (server closes).
      *
      * @return true when the server ends the session with this result
      */

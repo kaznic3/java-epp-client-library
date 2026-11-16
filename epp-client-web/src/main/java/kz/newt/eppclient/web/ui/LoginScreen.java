@@ -4,6 +4,7 @@ import com.vaadin.flow.component.Key;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.checkbox.Checkbox;
+import com.vaadin.flow.component.confirmdialog.ConfirmDialog;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.H2;
 import com.vaadin.flow.component.html.Span;
@@ -24,13 +25,19 @@ import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 import kz.newt.eppclient.EppClientConfig;
+import kz.newt.eppclient.web.desktop.FolderOpener;
 import kz.newt.eppclient.web.session.EppConnectionService;
 import kz.newt.eppclient.web.session.LoginFiles;
 
-/** A compact login form with server profiles and separate local secrets. */
+/**
+ * Connection form with one account per {@code profiles/<login>.properties} file. Changes to saved
+ * settings are persisted after explicit confirmation.
+ */
 final class LoginScreen extends VerticalLayout {
     private final EppConnectionService connections;
     private final LoginFiles files;
+    private final Button openFolder = new Button(VaadinIcon.FOLDER_OPEN_O.create());
+    private final Button exit = new Button("Завершить сеанс", VaadinIcon.POWER_OFF.create());
     private final TextField login = new TextField("Логин");
     private final PasswordField password = new PasswordField("Пароль");
     private final Select<Path> profile = new Select<>();
@@ -45,7 +52,8 @@ final class LoginScreen extends VerticalLayout {
 
     LoginScreen(
             EppConnectionService connections,
-            Consumer<Supplier<CompletableFuture<EppConnectionService.Status>>> onConnect) {
+            Consumer<Supplier<CompletableFuture<EppConnectionService.Status>>> onConnect,
+            Runnable onExit) {
         this.connections = connections;
         files = connections.loginFiles();
         setSizeFull();
@@ -73,7 +81,11 @@ final class LoginScreen extends VerticalLayout {
         refresh.setAriaLabel("Обновить профили");
         refresh.setTooltipText("Обновить профили");
         refresh.addClickListener(event -> refreshProfiles());
-        HorizontalLayout profiles = new HorizontalLayout(profile, refresh);
+        openFolder.addThemeVariants(ButtonVariant.TERTIARY);
+        openFolder.setAriaLabel("Открыть папку профилей");
+        openFolder.setTooltipText("Открыть папку профилей в Проводнике");
+        openFolder.addClickListener(event -> openProfilesFolder());
+        HorizontalLayout profiles = new HorizontalLayout(profile, refresh, openFolder);
         profiles.setWidthFull();
         profiles.setAlignItems(Alignment.END);
         profiles.expand(profile);
@@ -112,7 +124,15 @@ final class LoginScreen extends VerticalLayout {
         fields.setPadding(false);
         fields.setSpacing(false);
         fields.addClassName("login-fields");
-        VerticalLayout card = new VerticalLayout(new H2("Вход в EPP"), fields, connectButton);
+        // The intro separates the title from the first field; .login-intro sets its spacing.
+        Span intro = new Span("EPP 1.0 / TLS · реестр KazNIC");
+        intro.addClassName("login-intro");
+        exit.addThemeVariants(ButtonVariant.TERTIARY);
+        exit.addClassName("login-exit");
+        exit.setTooltipText("Закрыть приложение EPP Client");
+        exit.addClickListener(event -> onExit.run());
+        VerticalLayout card =
+                new VerticalLayout(new H2("Вход в EPP"), intro, fields, connectButton, exit);
         card.addClassName("login-card");
         card.setSpacing(false);
         add(card);
@@ -122,13 +142,13 @@ final class LoginScreen extends VerticalLayout {
     private void connect(
             Consumer<Supplier<CompletableFuture<EppConnectionService.Status>>> onConnect) {
         login.setInvalid(login.getValue().isBlank());
-        login.setErrorMessage("Введите логин");
+        login.setErrorMessage("Требуется логин");
         password.setInvalid(password.isEmpty());
-        password.setErrorMessage("Введите пароль");
+        password.setErrorMessage("Требуется пароль");
         host.setInvalid(host.getValue().isBlank());
-        host.setErrorMessage("Введите адрес сервера");
+        host.setErrorMessage("Требуется адрес сервера");
         port.setInvalid(port.getValue() == null || port.getValue() < 1 || port.getValue() > 65535);
-        port.setErrorMessage("Порт от 1 до 65535");
+        port.setErrorMessage("Допустимый диапазон порта: 1–65535");
         if (login.isInvalid() || password.isInvalid() || host.isInvalid() || port.isInvalid())
             return;
 
@@ -138,32 +158,90 @@ final class LoginScreen extends VerticalLayout {
                 new EppConnectionService.AddressOverride(host.getValue().trim(), port.getValue());
         try {
             Path selected = profile.getValue();
-            if (autoLogin.getValue()) {
-                selected =
-                        files.saveProfile(selected, name, secret, address.host(), address.port());
-                selectProfile(files.profiles(), selected);
-                files.savePreferences(selected, true);
-                Path saved = selected;
-                onConnect.accept(
-                        () ->
-                                connections.connect(
-                                        saved, EppConnectionService.AddressOverride.NONE));
-            } else {
-                Path chosen = selected;
-                boolean unchanged =
-                        chosen != null
-                                && matches(files.load(chosen).client(), name, secret, address);
-                if (chosen != null || Files.exists(files.directory().resolve("login.properties")))
-                    files.savePreferences(unchanged ? chosen : null, false);
-                onConnect.accept(
-                        () ->
-                                unchanged
-                                        ? connections.connect(
-                                                chosen, EppConnectionService.AddressOverride.NONE)
-                                        : connections.connectTyped(name, secret, chosen, address));
+            // The chosen profile, unchanged: log in from the file, no questions.
+            if (selected != null && matches(files.load(selected).client(), name, secret, address)) {
+                connectSaved(selected, onConnect);
+                return;
             }
+            // The typed login already has its file with exactly these values.
+            Path own = files.profileFor(name);
+            boolean exists = Files.isRegularFile(own);
+            if (exists && matches(files.load(own).client(), name, secret, address)) {
+                selectProfile(files.profiles(), own);
+                connectSaved(own, onConnect);
+                return;
+            }
+            // Something differs: ask before writing profiles/<login>.properties. TLS and other
+            // server settings come from the chosen profile or another one for the same host.
+            Path base = selected != null ? selected : files.profileForHost(address.host());
+            confirmSave(own, exists, base, name, secret, address, onConnect);
         } catch (IOException | RuntimeException exception) {
             error(Workbench.message(exception));
+        }
+    }
+
+    private void connectSaved(
+            Path saved,
+            Consumer<Supplier<CompletableFuture<EppConnectionService.Status>>> onConnect)
+            throws IOException {
+        files.savePreferences(saved, autoLogin.getValue());
+        onConnect.accept(
+                () -> connections.connect(saved, EppConnectionService.AddressOverride.NONE));
+    }
+
+    private void confirmSave(
+            Path own,
+            boolean exists,
+            Path base,
+            String name,
+            String secret,
+            EppConnectionService.AddressOverride address,
+            Consumer<Supplier<CompletableFuture<EppConnectionService.Status>>> onConnect) {
+        String file = files.relative(own);
+        StringBuilder text =
+                new StringBuilder(
+                        exists
+                                ? "Логин, пароль или сервер отличаются от сохранённых в "
+                                        + file
+                                        + ". Обновить файл?"
+                                : "Будет создан файл " + file + ": сервер, порт, логин и пароль.");
+        if (!exists && base != null && files.isTemplate(base))
+            text.append(" Шаблон ")
+                    .append(baseName(base))
+                    .append(" станет этим профилем, исходник уйдёт в папку old.");
+        ConfirmDialog dialog = new ConfirmDialog();
+        dialog.setHeader("Сохранить конфигурацию?");
+        dialog.setText(text.toString());
+        dialog.setConfirmText("Сохранить и войти");
+        dialog.setRejectable(true);
+        dialog.setRejectText("Войти без сохранения");
+        dialog.setCancelable(true);
+        dialog.setCancelText("Отмена");
+        dialog.addConfirmListener(
+                event -> {
+                    try {
+                        Path saved =
+                                files.saveProfile(
+                                        name, secret, address.host(), address.port(), base);
+                        selectProfile(files.profiles(), saved);
+                        connectSaved(saved, onConnect);
+                    } catch (IOException | RuntimeException exception) {
+                        error("Не удалось сохранить профиль: " + Workbench.message(exception));
+                    }
+                });
+        dialog.addRejectListener(
+                event ->
+                        onConnect.accept(
+                                () -> connections.connectTyped(name, secret, base, address)));
+        dialog.open();
+    }
+
+    private void openProfilesFolder() {
+        try {
+            FolderOpener.reveal(files.profilesDirectory(), profile.getValue());
+            showStatus("Открыта папка " + files.profilesDirectory(), false);
+        } catch (IOException | RuntimeException exception) {
+            showStatus("Не удалось открыть папку: " + Workbench.message(exception), true);
         }
     }
 
@@ -213,12 +291,14 @@ final class LoginScreen extends VerticalLayout {
 
     private void refreshProfiles() {
         try {
+            // Files edited or dropped in while the app runs may still be in the old layout.
+            files.migrateLegacy();
             Path selected = profile.getValue();
             List<Path> available = files.profiles();
             Path next = selected != null && available.contains(selected) ? selected : null;
             selectProfile(available, next);
             if (selected != null && next == null) fillProfile();
-        } catch (RuntimeException exception) {
+        } catch (IOException | RuntimeException exception) {
             showStatus(Workbench.message(exception), true);
         }
     }
@@ -249,19 +329,30 @@ final class LoginScreen extends VerticalLayout {
         busy(state.phase() == EppConnectionService.Phase.CONNECTING);
         if (state.connected() || !state.message().isBlank())
             showStatus(
-                    state.connected() ? "" : state.message(),
+                    state.connected() ? "" : explain(state.message()),
                     state.phase() == EppConnectionService.Phase.ERROR);
         if (state.connected()) password.clear();
     }
 
     void error(String message) {
         busy(false);
-        showStatus(message, true);
+        showStatus(explain(message), true);
+    }
+
+    /** Adds a profile-configuration diagnostic when a TLS handshake receives a non-TLS response. */
+    private static String explain(String message) {
+        if (message.toLowerCase(java.util.Locale.ROOT).contains("unrecognized ssl message"))
+            return message
+                    + "\nОтвет сервера не соответствует ожидаемому TLS-соединению. Требуется"
+                    + " проверка выбранного профиля и параметров server.tls и"
+                    + " server.allowPlaintextForOte.";
+        return message;
     }
 
     private void busy(boolean busy) {
         connectButton.setEnabled(!busy);
         refresh.setEnabled(!busy);
+        openFolder.setEnabled(!busy);
         login.setEnabled(!busy);
         password.setEnabled(!busy);
         profile.setEnabled(!busy);

@@ -4,11 +4,10 @@ import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.applayout.AppLayout;
 import com.vaadin.flow.component.applayout.DrawerToggle;
 import com.vaadin.flow.component.avatar.Avatar;
-import com.vaadin.flow.component.badge.Badge;
-import com.vaadin.flow.component.badge.BadgeVariant;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.card.Card;
+import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.H3;
 import com.vaadin.flow.component.html.H4;
 import com.vaadin.flow.component.html.Span;
@@ -31,8 +30,9 @@ import kz.newt.eppclient.web.session.EppConnectionService;
 
 /**
  * Application shell: the navigation drawer, the title bar with the session state, then either the
- * login card or the connected workbench. Work starts only after an EPP login; losing the session
- * brings the login card back. The address names the command group, e.g. {@code /contact}.
+ * login card or the connected workbench. The workbench requires an authenticated EPP session;
+ * session loss restores the login card. The URL identifies the command group, e.g. {@code
+ * /contact}.
  */
 @Route("")
 public final class MainView extends AppLayout implements HasUrlParameter<String>, HasDynamicTitle {
@@ -45,7 +45,12 @@ public final class MainView extends AppLayout implements HasUrlParameter<String>
 
     private final H3 title = new H3();
 
-    private final Badge session = new Badge();
+    /** Status capsule in the title bar; {@code data-state} picks the colour of its dot. */
+    private final Span session = new Span();
+
+    private final Span barConnection = new Span();
+
+    private final Span barAccount = new Span();
 
     private final Card sessionCard = new Card();
 
@@ -75,14 +80,15 @@ public final class MainView extends AppLayout implements HasUrlParameter<String>
 
         this.shutdown = shutdown;
         setPrimarySection(Section.DRAWER);
-        login = new LoginScreen(connections, this::connect);
+        login = new LoginScreen(connections, this::connect, this::exit);
         workbench = new Workbench(connections, navigation, this::openGroup, this::refreshStatus);
         publicLookup =
                 new PublicLookupPanel(lookups, () -> openGroup(NavigationPanel.DEFAULT_GROUP));
         publicLookup.setVisible(false);
         addToNavbar(drawerToggle, titleBar());
         addToDrawer(brand(), Ui.scroller(navigation), sessionCard());
-        VerticalLayout content = new VerticalLayout(login, workbench, publicLookup, closed);
+        VerticalLayout content =
+                new VerticalLayout(login, workbench, publicLookup, closed, statusBar());
         content.setSizeFull();
         content.setPadding(false);
         content.setSpacing(false);
@@ -93,7 +99,7 @@ public final class MainView extends AppLayout implements HasUrlParameter<String>
         addAttachListener(
                 event -> {
                     UI ui = event.getUI();
-                    // Inherited by every scroll area, dialogs included: quiet themed scrollbars.
+                    // Theme scrollbar properties are inherited by scroll areas and dialogs.
                     ui.getElement()
                             .getStyle()
                             .set("scrollbar-color", "var(--vaadin-border-color) transparent");
@@ -148,56 +154,68 @@ public final class MainView extends AppLayout implements HasUrlParameter<String>
                                 new LoginPreferencesDialog(connections, login::reloadPreferences)
                                         .open());
         settings.addThemeVariants(ButtonVariant.TERTIARY);
-        Button lookup = new Button("Поиск домена", event -> openGroup("lookup"));
+        Button lookup =
+                new Button(
+                        "Поиск домена", VaadinIcon.SEARCH.create(), event -> openGroup("lookup"));
         lookup.addThemeVariants(ButtonVariant.TERTIARY);
+        session.addClassName("epp-status-capsule");
+        session.getElement().setAttribute("role", "status");
+        // Title on the left, the capsule in the middle, the window actions on the right.
+        Span spacer = new Span();
         HorizontalLayout bar =
-                new HorizontalLayout(title, session, lookup, new ThemeToggle(), settings);
+                new HorizontalLayout(title, session, spacer, lookup, new ThemeToggle(), settings);
+        bar.addClassName("epp-titlebar");
         bar.setWidthFull();
+        bar.setSpacing(false);
         bar.setAlignItems(Alignment.CENTER);
-        bar.expand(title);
-        bar.getStyle().set("padding-inline-end", "var(--vaadin-padding-m)");
+        bar.setFlexGrow(1, title, spacer);
+        return bar;
+    }
+
+    /** Bottom telemetry strip: connection, account and protocol, all in monospace. */
+    private Div statusBar() {
+        barAccount.addClassName("epp-statusbar-center");
+        Span protocol = new Span("EPP 1.0 · RFC 5730");
+        Div bar = new Div(barConnection, barAccount, protocol);
+        bar.addClassName("epp-statusbar");
         return bar;
     }
 
     private static HorizontalLayout brand() {
         Icon logo = VaadinIcon.CODE.create();
-        logo.setColor("var(--aura-accent-text-color)");
         VerticalLayout name =
-                new VerticalLayout(
-                        new H4("EPP Client"), Ui.secondary(new Span("Клиент реестра KazNIC")));
+                new VerticalLayout(new H4("EPP Client"), new Span("KazNIC · EPP 1.0"));
         name.setPadding(false);
         name.setSpacing(false);
         HorizontalLayout brand = new HorizontalLayout(logo, name);
+        brand.addClassName("epp-brand");
         brand.setAlignItems(Alignment.CENTER);
-        brand.setPadding(true);
         return brand;
     }
 
-    /** Who is logged in and where, with the account switch and the exit at hand. */
+    /** Session identity and endpoint with account-switching and application-exit controls. */
     private Card sessionCard() {
         Button logout =
-                new Button("Сменить аккаунт", VaadinIcon.SIGN_OUT.create(), event -> logout());
+                new Button(
+                        "Сменить учётную запись", VaadinIcon.SIGN_OUT.create(), event -> logout());
         logout.addThemeVariants(ButtonVariant.TERTIARY);
-        logout.setTooltipText("Выйти из EPP и вернуться ко входу");
+        logout.setTooltipText("Завершить EPP-сеанс и открыть форму подключения");
         Button exit = new Button(VaadinIcon.POWER_OFF.create(), event -> exit());
         exit.addThemeVariants(ButtonVariant.TERTIARY);
         exit.setTooltipText("Закрыть приложение");
         exit.setAriaLabel("Закрыть приложение");
         sessionCard.setHeaderPrefix(avatar);
         sessionCard.addToFooter(logout, exit);
-        sessionCard.getStyle().set("margin", "var(--vaadin-gap-s)");
+        sessionCard.addClassName("epp-session-card");
         return sessionCard;
     }
 
     private static VerticalLayout closedNotice() {
-        Icon icon = VaadinIcon.POWER_OFF.create();
-        icon.setSize("2.5rem");
-        icon.setColor("var(--vaadin-text-color-secondary)");
         VerticalLayout notice =
                 new VerticalLayout(
-                        icon,
-                        new H3("Приложение закрыто"),
-                        Ui.secondary(new Span("Вкладку можно закрыть.")));
+                        new Span("РАБОТА ПРИЛОЖЕНИЯ ЗАВЕРШЕНА"), new Span("EPP-сеанс закрыт"));
+        notice.addClassName("epp-empty");
+        notice.setSpacing(false);
         notice.setSizeFull();
         notice.setAlignItems(Alignment.CENTER);
         notice.setJustifyContentMode(JustifyContentMode.CENTER);
@@ -229,33 +247,31 @@ public final class MainView extends AppLayout implements HasUrlParameter<String>
         boolean connected = state.connected();
         drawerToggle.setVisible(connected);
         sessionCard.setVisible(connected);
-        // The drawer opens with a session and closes with it; in between it is the user's choice.
+        // Session transitions set drawer visibility; manual toggling applies within the session.
         if (connected != drawerForSession) {
             drawerForSession = connected;
             setDrawerOpened(connected && !isOverlay());
         }
-        session.removeThemeVariants(BadgeVariant.SUCCESS, BadgeVariant.WARNING, BadgeVariant.ERROR);
         switch (state.phase()) {
-            case AUTHENTICATED -> {
-                session.setText(state.host() + " · в сети");
-                session.addThemeVariants(BadgeVariant.SUCCESS);
-            }
-            case CONNECTING -> {
-                session.setText("Подключение…");
-                session.addThemeVariants(BadgeVariant.WARNING);
-            }
-            case ERROR -> {
-                session.setText("Нет сеанса");
-                session.addThemeVariants(BadgeVariant.ERROR);
-            }
-            case DISCONNECTED -> session.setText("Нет сеанса");
+            case AUTHENTICATED -> capsule("online", state.host() + " · СЕАНС АКТИВЕН");
+            case CONNECTING -> capsule("connecting", "TLS-ПОДКЛЮЧЕНИЕ…");
+            case ERROR -> capsule("error", "ОШИБКА · НЕТ СЕАНСА");
+            case DISCONNECTED -> capsule("offline", "НЕТ СЕАНСА");
         }
+        barConnection.setText(connected ? "● " + state.host() : "○ OFFLINE");
+        barConnection.getElement().setAttribute("data-state", connected ? "online" : "offline");
+        barAccount.setText(connected ? state.login() + " · профиль " + state.profile() : "");
         if (connected) {
             avatar.setName(state.login());
             sessionCard.setTitle(state.login());
             sessionCard.setSubtitle(state.host() + " · " + state.profile());
         }
         showTitle(connected);
+    }
+
+    private void capsule(String state, String text) {
+        session.setText(text);
+        session.getElement().setAttribute("data-state", state);
     }
 
     private void showTitle(boolean connected) {
@@ -274,7 +290,7 @@ public final class MainView extends AppLayout implements HasUrlParameter<String>
 
     private void logout() {
         workbench.clear();
-        session.setText("Завершение сеанса…");
+        capsule("connecting", "LOGOUT…");
         withUi(connections.logout(), ignored -> refreshStatus());
     }
 
@@ -287,12 +303,13 @@ public final class MainView extends AppLayout implements HasUrlParameter<String>
         drawerToggle.setVisible(false);
         setDrawerOpened(false);
         title.setText("EPP Client");
-        session.removeThemeVariants(BadgeVariant.SUCCESS);
-        session.setText("Приложение закрыто");
+        capsule("offline", "ПРОЦЕСС ЗАВЕРШЁН");
+        barConnection.setText("○ OFFLINE");
+        barAccount.setText("");
         shutdown.exit();
     }
 
-    /** Connection calls: failures land on the login card instead of the XML view. */
+    /** Routes connection failures to the login card rather than the XML view. */
     private <T> void withUi(CompletableFuture<T> task, Consumer<T> onSuccess) {
         UI ui = UI.getCurrent();
         task.whenComplete(

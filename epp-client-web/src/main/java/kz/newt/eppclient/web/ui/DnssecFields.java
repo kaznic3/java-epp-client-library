@@ -2,6 +2,7 @@ package kz.newt.eppclient.web.ui;
 
 import com.vaadin.flow.component.checkbox.Checkbox;
 import com.vaadin.flow.component.formlayout.FormLayout;
+import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.select.Select;
 import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
@@ -15,21 +16,22 @@ final class DnssecFields extends FormLayout {
     private final Runnable changed;
     private final Select<String> action = new Select<>();
     private final Select<String> createMode = new Select<>();
-    private final TextField dsKeyTag = new TextField("DS: keyTag");
-    private final TextField dsAlgorithm = new TextField("DS: algorithm");
-    private final TextField dsDigestType = new TextField("DS: digestType");
+    private final TextField dsKeyTag = new TextField("Тег ключа (keyTag)");
+    private final TextField dsAlgorithm = new TextField("Алгоритм DS");
+    private final TextField dsDigestType = new TextField("Тип хеша (digestType)");
     private final java.util.List<ExtraDsRow> extraRows = new java.util.ArrayList<>();
     private final com.vaadin.flow.component.orderedlayout.VerticalLayout additionalDs =
             new com.vaadin.flow.component.orderedlayout.VerticalLayout();
     private final com.vaadin.flow.component.button.Button addDs =
             new com.vaadin.flow.component.button.Button("Добавить DS-запись");
-    private final TextField dsDigest = new TextField("DS: digest (hex)");
-    private final Checkbox dsIncludeKey = new Checkbox("keyData в первой DS (расширенный режим)");
-    private final TextField keyFlags = new TextField("keyData: flags (256 или 257)");
-    private final TextField keyProtocol = new TextField("keyData: protocol");
-    private final TextField keyAlgorithm = new TextField("keyData: algorithm");
-    private final TextArea keyPublicKey = new TextArea("keyData: pubKey (Base64)");
-    private final TextField maxSigLife = new TextField("maxSigLife (секунд)");
+    private final TextField dsDigest = new TextField("Хеш DS (hex)");
+    private final Checkbox dsIncludeKey =
+            new Checkbox("Включить ключ (keyData) в первую DS-запись");
+    private final TextField keyFlags = new TextField("Флаги ключа (flags)");
+    private final TextField keyProtocol = new TextField("Протокол ключа");
+    private final TextField keyAlgorithm = new TextField("Алгоритм ключа");
+    private final TextArea keyPublicKey = new TextArea("Публичный ключ (Base64)");
+    private final TextField maxSigLife = new TextField("Срок подписи, секунд (maxSigLife)");
     private final Checkbox urgent = new Checkbox("Срочное изменение DNSSEC (urgent)");
 
     private String operation = "";
@@ -42,6 +44,11 @@ final class DnssecFields extends FormLayout {
     DnssecFields(Runnable changed) {
         this.changed = changed;
         configureResponsive();
+        dsKeyTag.setPlaceholder("keyTag вашего ключа");
+        dsDigest.setPlaceholder("Хеш из DS-записи вашего DNS-сервера");
+        keyPublicKey.setPlaceholder("Публичный DNSKEY вашего домена в Base64");
+        keyFlags.setHelperText("256 или 257 — по данным DNS-провайдера");
+        maxSigLife.setPlaceholder("86400");
         for (TextField field : fields()) {
             field.setValueChangeMode(ValueChangeMode.EAGER);
             field.addValueChangeListener(event -> changed.run());
@@ -51,8 +58,8 @@ final class DnssecFields extends FormLayout {
         createMode.setItemLabelGenerator(
                 value ->
                         switch (value) {
-                            case "ds" -> "DS data";
-                            case "key" -> "Key data";
+                            case "ds" -> "DS-записи";
+                            case "key" -> "Публичные ключи (keyData)";
                             default -> "Без DNSSEC";
                         });
         createMode.setValue("none");
@@ -65,9 +72,9 @@ final class DnssecFields extends FormLayout {
                             case "add" -> "Добавить DS";
                             case "rem" -> "Снять DS";
                             case "remall" -> "Снять все DS";
-                            case "add-key" -> "Добавить keyData";
-                            case "rem-key" -> "Снять keyData";
-                            case "life" -> "Изменить maxSigLife";
+                            case "add-key" -> "Добавить ключ (keyData)";
+                            case "rem-key" -> "Снять ключ (keyData)";
+                            case "life" -> "Изменить срок подписи";
                             default -> "Не менять";
                         });
         action.setValue("keep");
@@ -78,6 +85,7 @@ final class DnssecFields extends FormLayout {
         keyPublicKey.addValueChangeListener(event -> changed.run());
         additionalDs.setPadding(false);
         additionalDs.setSpacing(false);
+        additionalDs.getStyle().set("gap", ".65rem");
         addDs.addClickListener(
                 event -> {
                     ExtraDsRow row =
@@ -93,11 +101,11 @@ final class DnssecFields extends FormLayout {
                     changed.run();
                 });
         add(Ui.section("DNSSEC"), 2);
-        add(
-                new com.vaadin.flow.component.html.Span(
-                        "DS — основной сценарий KazNIC. Значения 13/2 начальные; поддержку алгоритмов "
-                                + "и keyData требуется подтвердить у реестра."),
-                2);
+        Span help =
+                new Span(
+                        "DS-записи и ключи предоставляются DNS-провайдером. Поддержка алгоритмов и keyData требует подтверждения у реестра.");
+        help.addClassName("epp-form-help");
+        add(help, 2);
         add(createMode, action, maxSigLife);
         add(dsKeyTag, dsAlgorithm, dsDigestType);
         add(dsDigest, 2);
@@ -228,13 +236,16 @@ final class DnssecFields extends FormLayout {
     }
 
     private static final class ExtraDsRow extends FormLayout {
-        private final TextField tag = new TextField("DS: keyTag");
-        private final TextField algorithm = new TextField("DS: algorithm");
-        private final TextField type = new TextField("DS: digestType");
-        private final TextField digest = new TextField("DS: digest (hex)");
+        private final TextField tag = new TextField("Тег ключа (keyTag)");
+        private final TextField algorithm = new TextField("Алгоритм DS");
+        private final TextField type = new TextField("Тип хеша (digestType)");
+        private final TextField digest = new TextField("Хеш DS (hex)");
 
         ExtraDsRow(Runnable changed, java.util.function.Consumer<ExtraDsRow> remove) {
             Ui.responsive(this);
+            addClassName("epp-ds-row");
+            tag.setPlaceholder("keyTag вашего ключа");
+            digest.setPlaceholder("Хеш из DS-записи вашего DNS-сервера");
             algorithm.setValue("13");
             type.setValue("2");
             for (TextField field : List.of(tag, algorithm, type, digest)) {

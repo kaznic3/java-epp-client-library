@@ -32,10 +32,10 @@ public final class LocalAccessFilter extends OncePerRequestFilter {
         this.events = events;
     }
 
-    /** Published when a second launch asks this running app to open its window again. */
+    /** Requests browser window activation from the running instance after a repeated launch. */
     record ReopenRequested() {}
 
-    /** Published by the page's unload beacon; Vaadin itself notices a closed tab much later. */
+    /** Reports page closure through an unload beacon before Vaadin heartbeat cleanup. */
     record WindowClosed(String uiId) {}
 
     static final String WINDOW_CLOSED_PATH = "/local/window-closed";

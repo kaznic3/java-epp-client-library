@@ -31,9 +31,8 @@ import kz.newt.eppclient.web.session.ReplySummary;
 import kz.newt.eppclient.web.session.SessionHandles;
 
 /**
- * The connected workspace: the form with the manual XML under it, and the journal on the right; the
- * command groups live in the shell's drawer. It turns form input into a previewed request, sends it
- * once, and routes the reply to the exchange log and the navigation marks.
+ * Coordinates command forms, XML previews and the exchange journal for an authenticated session.
+ * Each prepared request is submitted once; its reply updates the journal and navigation status.
  */
 final class Workbench extends SplitLayout {
     private final EppConnectionService connections;
@@ -51,7 +50,7 @@ final class Workbench extends SplitLayout {
 
     /**
      * {@code openGroup} switches the command group through the shell's navigation; {@code
-     * onStatusChange} lets the shell react when a reply ends or replaces the session.
+     * onStatusChange} notifies the shell when a reply ends or replaces the session.
      */
     Workbench(
             EppConnectionService connections,
@@ -64,7 +63,7 @@ final class Workbench extends SplitLayout {
         this.onStatusChange = onStatusChange;
         setSizeFull();
         setMinHeight("0");
-        // Keep constructor setup local until every child is initialized.
+        // Local style setup avoids callbacks before child components are initialized.
         getStyle()
                 .set("--vaadin-split-layout-splitter-size", "1px")
                 .set("--vaadin-split-layout-splitter-target-size", "9px")
@@ -87,7 +86,8 @@ final class Workbench extends SplitLayout {
         formAndXml.setOrientation(SplitLayout.Orientation.VERTICAL);
         formAndXml.setSizeFull();
         formAndXml.setMinHeight("0");
-        formAndXml.setSplitterPosition(58);
+        // The form is the main tool: long create/update forms got ~185 px at 58 % in 1440×900.
+        formAndXml.setSplitterPosition(68);
         VerticalLayout work = new VerticalLayout(formAndXml);
         work.setSizeFull();
         work.setMinHeight("0");
@@ -100,7 +100,7 @@ final class Workbench extends SplitLayout {
                     if (expanded) {
                         formAndXml.addToPrimary(form);
                         formAndXml.addToSecondary(xml);
-                        // The split keeps its sizes as inline flex on the panels; restore them.
+                        // Panel flex values must be restored after resizing the split layout.
                         formAndXml.setSplitterPosition(formAndXml.getSplitterPosition());
                         work.add(formAndXml);
                     } else {
@@ -124,9 +124,7 @@ final class Workbench extends SplitLayout {
         form.focusIdentifier();
     }
 
-    /**
-     * Puts a journal parameter back into the current session: switches group and fills the input.
-     */
+    /** Applies a journal parameter to the form, switching the command group when required. */
     private void reuseParameter(ExchangeLog.Parameter parameter) {
         String group = groupOf(parameter.label(), form.group());
         if (!group.equals(form.group()) && NavigationPanel.GROUPS.contains(group))
@@ -148,7 +146,7 @@ final class Workbench extends SplitLayout {
         selectGroup(form.group());
     }
 
-    /** Forgets the requests, replies and inputs of this page, e.g. on logout. */
+    /** Clears requests, replies and form inputs for the current page, including on logout. */
     void clear() {
         ++previewRevision;
         forgetPrepared();
@@ -234,7 +232,7 @@ final class Workbench extends SplitLayout {
                 });
     }
 
-    /** Shows a preview unless the form or the session moved on while it was being built. */
+    /** Displays a preview only while its form revision and EPP session remain current. */
     private <T> void whenPreviewed(
             CompletableFuture<T> preview,
             long revision,
@@ -248,7 +246,7 @@ final class Workbench extends SplitLayout {
                                     if (revision != previewRevision) return;
                                     if (previewSession != connections.status()) {
                                         form.error(
-                                                "EPP-сеанс изменился. Подготовьте запрос заново.");
+                                                "EPP-сеанс изменился. Требуется повторное формирование запроса.");
                                         return;
                                     }
                                     if (error != null) {
@@ -303,7 +301,7 @@ final class Workbench extends SplitLayout {
     private void prepareAndSendAccountInfo() {
         EppConnectionService.Status selectedSession = connections.status();
         if (!selectedSession.connected()) {
-            form.error("Нет активного EPP-сеанса. Подключитесь снова.");
+            form.error("Нет активного EPP-сеанса. Требуется повторное подключение.");
             onStatusChange.run();
             return;
         }
@@ -326,8 +324,8 @@ final class Workbench extends SplitLayout {
                                             }
                                             if (selectedSession != connections.status()) {
                                                 form.error(
-                                                        "EPP-сеанс изменился. Подготовьте запрос"
-                                                                + " заново.");
+                                                        "EPP-сеанс изменился. Требуется повторное"
+                                                                + " формирование запроса.");
                                                 formReady(false);
                                                 return;
                                             }
@@ -347,7 +345,7 @@ final class Workbench extends SplitLayout {
         EppPreparedRequest<?> selected = prepared;
         EppConnectionService.Status selectedSession = preparedSession;
         if (selected == null || selectedSession == null) {
-            form.error("Запрос ещё не подготовлен. Проверьте поля формы и повторите попытку.");
+            form.error("Запрос не подготовлен. Требуется корректное заполнение полей формы.");
             return;
         }
         if (selectedSession != connections.status()) {
@@ -360,8 +358,8 @@ final class Workbench extends SplitLayout {
         }
         boolean destructive = CommandCatalog.destructive(command);
         confirm(
-                "Отправить " + command + "?",
-                "Проверьте XML: операция изменит данные реестра.",
+                "Подтверждение отправки: " + command,
+                "Операция изменяет данные реестра. Подтверждение относится к текущему XML-запросу.",
                 destructive ? "Удалить" : "Отправить команду",
                 destructive,
                 () -> {
@@ -384,6 +382,10 @@ final class Workbench extends SplitLayout {
         String title = identifier.isBlank() ? form.command() : form.command() + " · " + identifier;
         forgetPrepared();
         formReady(false);
+        // The status explains why submission remains disabled until a new request is prepared.
+        form.note(
+                "Запрос отправлен. Ответ отображается в журнале. Повторная отправка требует"
+                        + " изменения полей или действия «Новый запрос».");
         xml.setRequest(selected.xml(), true);
         xml.log().request(title, selected.xml(), "XML запроса");
         xml.log().waiting("Ожидание ответа сервера…");
@@ -401,7 +403,7 @@ final class Workbench extends SplitLayout {
     private void sessionChanged() {
         forgetPrepared();
         formReady(false);
-        form.error("EPP-сеанс изменился. Подготовьте запрос заново.");
+        form.error("EPP-сеанс изменился. Требуется повторное формирование запроса.");
         onStatusChange.run();
     }
 
@@ -434,15 +436,16 @@ final class Workbench extends SplitLayout {
         if (!form.missingInput().isEmpty()) return;
         EppConnectionService.Status state = connections.status();
         confirm(
-                "Сменить пароль " + state.login() + "?",
-                "Текущий сеанс завершится, затем клиент войдёт на "
+                "Подтверждение смены пароля: " + state.login(),
+                "Текущий сеанс завершается; подключение к "
                         + state.host()
-                        + " с новым паролем. После успеха пароль будет записан в файл конфигурации.",
+                        + " устанавливается с новым паролем. После успешного ответа пароль сохраняется в локальном файле учётных данных.",
                 "Сменить пароль",
                 false,
                 () -> {
                     if (connections.status() != state) {
-                        form.error("EPP-сеанс изменился. Подготовьте смену пароля заново.");
+                        form.error(
+                                "EPP-сеанс изменился. Требуется повторная подготовка смены пароля.");
                         onStatusChange.run();
                         return;
                     }
@@ -471,13 +474,14 @@ final class Workbench extends SplitLayout {
                                 .append(result.accountFile())
                                 .append('.');
                     } else {
-                        text.append("\nВНИМАНИЕ: пароль на сервере изменён, но файл ")
+                        text.append("\nПредупреждение: пароль на сервере изменён, но файл ")
                                 .append(result.accountFile())
                                 .append(" не обновлён (")
                                 .append(result.fileError())
                                 .append(
-                                        "). Впишите новый пароль в secrets.properties для текущего профиля,")
-                                .append(" иначе следующий вход не пройдёт.");
+                                        "). Для следующего входа требуется ручное обновление пароля в ")
+                                .append(result.accountFile())
+                                .append(".");
                     }
                     String code = ReplySummary.code(result.exchange());
                     xml.log()
@@ -497,7 +501,7 @@ final class Workbench extends SplitLayout {
         long revision = previewRevision;
         formReady(false);
         xml.log().request("tools:sign-doc · " + name, "", "");
-        xml.log().waiting("Читаю домен и контакт регистранта…");
+        xml.log().waiting("Получение сведений о домене и контакте регистранта…");
         run(
                 connections.identityDocument(name),
                 result -> {
@@ -532,7 +536,7 @@ final class Workbench extends SplitLayout {
                 });
     }
 
-    /** The domain:info and contact:info texts behind one identity document. */
+    /** Combines domain:info and contact:info XML associated with an identity document. */
     private static String pair(String domainInfo, String contactInfo) {
         return "domain:info\n" + domainInfo + "\n\ncontact:info\n" + contactInfo;
     }
@@ -551,7 +555,7 @@ final class Workbench extends SplitLayout {
                                         fileName,
                                         "text/plain; charset=utf-8",
                                         bytes.length)),
-                "⬇ Скачать документ для подписи");
+                "Скачать документ для подписи");
     }
 
     private void rdap() {
@@ -594,14 +598,14 @@ final class Workbench extends SplitLayout {
         }
         EppConnectionService.Status confirmedSession = connections.status();
         confirm(
-                "Отправить " + inspection.action() + "?",
-                "XML будет отправлен без изменений. Проверьте запрос: он может изменить данные"
-                        + " реестра.",
+                "Подтверждение отправки: " + inspection.action(),
+                "XML передаётся без изменений. Запрос может изменять данные" + " реестра.",
                 "Отправить XML",
                 CommandCatalog.destructive(inspection.action()),
                 () -> {
                     if (!draft.equals(xml.text()) || confirmedSession != connections.status()) {
-                        xml.error("XML или сеанс изменились. Проверьте запрос и нажмите OK снова.");
+                        xml.error(
+                                "XML-запрос или EPP-сеанс изменился. Требуется повторная проверка и подтверждение отправки.");
                         return;
                     }
                     submitManual(draft, inspection.action());
@@ -612,7 +616,7 @@ final class Workbench extends SplitLayout {
     private void submitManual(String draft, String action) {
         EppConnectionService.Status selectedSession = connections.status();
         if (!selectedSession.connected()) {
-            xml.error("Нет активного EPP-сеанса. Подключитесь снова.");
+            xml.error("Нет активного EPP-сеанса. Требуется повторное подключение.");
             onStatusChange.run();
             return;
         }
@@ -633,7 +637,7 @@ final class Workbench extends SplitLayout {
     private void openHistory() {
         EppConnectionService.Status current = connections.status();
         if (!current.connected()) {
-            xml.error("Для просмотра истории подключитесь к EPP.");
+            xml.error("Просмотр истории требует активного EPP-сеанса.");
             onStatusChange.run();
             return;
         }
@@ -664,9 +668,9 @@ final class Workbench extends SplitLayout {
                     } catch (IOException | RuntimeException exception) {
                         warning =
                                 "\n"
-                                        + "ВНИМАНИЕ: команда обработана сервером, но история действий"
-                                        + " не сохранена. Проверьте доступность и целостность базы"
-                                        + " истории SQLite.";
+                                        + "Предупреждение: команда обработана сервером, но история операций"
+                                        + " не сохранена. Требуется проверка доступности и целостности"
+                                        + " базы истории SQLite.";
                     }
                     return new HistoryResult(exchange, warning);
                 });
@@ -707,7 +711,7 @@ final class Workbench extends SplitLayout {
         confirmation.open();
     }
 
-    /** The target server and object stand out as badges, so a wrong target is hard to miss. */
+    /** Displays the target server and object as badges in the confirmation dialog. */
     private static Component confirmationText(String text, String... facts) {
         HorizontalLayout badges = new HorizontalLayout();
         badges.setWrap(true);

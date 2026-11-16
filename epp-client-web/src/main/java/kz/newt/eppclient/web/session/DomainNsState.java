@@ -33,7 +33,7 @@ final class DomainNsState {
         result.nameServerAttributes().forEach(host -> names.add(host.hostName()));
         if (snapshots.size() >= 256 && !snapshots.containsKey(request.name()))
             snapshots.remove(snapshots.firstEntry().getKey());
-        // A fresh identity invalidates already prepared commands, even for an equal NS list.
+        // Replacing snapshot identity invalidates prepared commands even when the NS values match.
         snapshots.put(
                 request.name(),
                 java.util.Collections.unmodifiableSet(
@@ -47,7 +47,7 @@ final class DomainNsState {
         Set<String> current = snapshots.get(update.name());
         if (current == null)
             throw new IllegalStateException(
-                    "Сначала выполните domain:info с hosts=all или del для этого домена, затем подготовьте изменение NS.");
+                    "Изменение NS требует предварительного domain:info с hosts=all или hosts=del для текущего домена.");
         return new Guard(
                 session, update.name(), current, KaznicDelegation.afterUpdate(current, update));
     }
@@ -58,7 +58,7 @@ final class DomainNsState {
                 || guard.session() != session
                 || snapshots.get(guard.name()) != guard.snapshot())
             throw new IllegalStateException(
-                    "Снимок NS или EPP-сеанс изменился. Выполните domain:info и подготовьте команду заново.");
+                    "Снимок NS или EPP-сеанс изменился. Требуется повторное получение domain:info и формирование команды.");
     }
 
     synchronized void clear() {
@@ -77,7 +77,7 @@ final class DomainNsState {
                 || !command.removeHostAttributes().isEmpty();
     }
 
-    /** Apply the same rule to manually edited XML immediately before sending it. */
+    /** Applies the NS validation rule to manually edited XML immediately before submission. */
     synchronized void validateXml(
             Object session, EppCommandFactory factory, String action, String xml) {
         if (!"domain:create".equals(action) && !"domain:update".equals(action)) return;

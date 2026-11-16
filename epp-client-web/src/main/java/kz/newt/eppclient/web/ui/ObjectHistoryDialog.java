@@ -38,7 +38,7 @@ final class ObjectHistoryDialog extends Dialog {
     ObjectHistoryDialog(ObjectHistory history, ObjectHistory.Scope scope) {
         this.history = history;
         this.scope = scope;
-        setHeaderTitle("История действий");
+        setHeaderTitle("История операций");
         setWidth("min(72rem, 96vw)");
         setHeight("min(46rem, 90vh)");
         setResizable(true);
@@ -160,7 +160,7 @@ final class ObjectHistoryDialog extends Dialog {
         readError = true;
         search.setEnabled(false);
         type.setEnabled(false);
-        status.setText("Не удалось прочитать историю. Проверьте доступность базы SQLite.");
+        status.setText("Не удалось прочитать историю из базы SQLite.");
         status.getElement().setAttribute("role", "alert");
     }
 

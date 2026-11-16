@@ -199,7 +199,7 @@ public final class ReplySummary {
                                             .append(" лет\n"));
         } else if (data instanceof DomainRenewResult renewal) {
             text.append("Домен: ").append(renewal.name()).append('\n');
-            text.append("Новый exDate: ").append(renewal.expiresAt()).append('\n');
+            text.append("Новая дата окончания (exDate): ").append(renewal.expiresAt()).append('\n');
         } else if (data instanceof ContactCreateResult created) {
             text.append("Создан контакт: ").append(created.id()).append('\n');
             text.append("Дата создания: ").append(created.createdAt()).append('\n');
@@ -210,11 +210,13 @@ public final class ReplySummary {
                 text.append("Дата окончания: ").append(created.expiresAt()).append('\n');
         } else if (data instanceof TransferResult transfer) {
             text.append("Объект: ").append(transfer.id()).append('\n');
-            text.append("Статус трансфера: ").append(transfer.status()).append('\n');
-            text.append("Запросил: ").append(transfer.requestedBy()).append('\n');
+            text.append("Статус переноса: ").append(transfer.status()).append('\n');
+            text.append("Инициатор запроса: ").append(transfer.requestedBy()).append('\n');
             text.append("Дата запроса: ").append(transfer.requestedAt()).append('\n');
-            text.append("Действие за: ").append(transfer.actedBy()).append('\n');
-            text.append("Срок действия: ").append(transfer.actionDueAt()).append('\n');
+            text.append("Регистратор, выполняющий действие: ")
+                    .append(transfer.actedBy())
+                    .append('\n');
+            text.append("Срок выполнения действия: ").append(transfer.actionDueAt()).append('\n');
         } else if (data == null) {
             String generic = GenericXmlSummary.from(exchange.responseXml());
             if (!generic.isBlank()) text.append(generic).append('\n');

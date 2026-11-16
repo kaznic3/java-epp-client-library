@@ -4,8 +4,9 @@
  * kz.newt.eppclient.xml.AbstractEppCodec}, hardened parsing and redaction of secrets in diagnostic
  * XML.
  *
- * <p>The namespace prefixes of the wire model are fixed here. The KazNIC registry dispatches by
- * prefix: an automatic {@code ns2} gets a silent 2400, so every object namespace is pinned.
+ * <p>The wire model declares explicit namespace prefixes for compatibility with the KazNIC XML
+ * dispatcher. An automatically assigned prefix such as {@code ns2} can cause result code 2400
+ * without a detailed error description.
  */
 @jakarta.xml.bind.annotation.XmlSchema(
         xmlns = {

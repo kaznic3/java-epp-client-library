@@ -24,10 +24,10 @@ final class ContactMutationCommands {
         String name = value(values, "contactName");
         String organization = value(values, "contactOrganization");
         if (name.isBlank() && organization.isBlank())
-            throw new IllegalArgumentException("Укажите имя или организацию контакта");
-        String street = required(values, "contactStreet", "Укажите улицу");
-        String city = required(values, "contactCity", "Укажите город");
-        String country = required(values, "contactCountry", "Укажите код страны");
+            throw new IllegalArgumentException("Требуется имя или организация контакта");
+        String street = required(values, "contactStreet", "Требуется улица");
+        String city = required(values, "contactCity", "Требуется город");
+        String country = required(values, "contactCountry", "Требуется код страны");
         var builder =
                 factory.contactCreate()
                         .id(id)
@@ -38,8 +38,8 @@ final class ContactMutationCommands {
                         .province(latin(value(values, "contactProvince"), values))
                         .postalCode(value(values, "contactPostalCode"))
                         .country(country)
-                        .email(required(values, "contactEmail", "Укажите email"))
-                        .authInfo(required(values, "contactAuthInfo", "Укажите authInfo"));
+                        .email(required(values, "contactEmail", "Требуется email"))
+                        .authInfo(required(values, "contactAuthInfo", "Требуется authInfo"));
         for (String extra : extraStreets(values)) builder.street(latin(extra, values));
         optional(phone(values, "contactVoice", "Телефон"), builder::voice);
         optional(phone(values, "contactFax", "Факс"), builder::fax);
@@ -55,13 +55,13 @@ final class ContactMutationCommands {
     static ContactUpdate update(EppCommandFactory factory, String id, Map<String, String> values) {
         var builder = factory.contactUpdate().id(id);
         if (hasPostalChanges(values)) {
-            required(values, "contactStreet", "Для изменения адреса заполните улицу");
-            required(values, "contactCity", "Для изменения адреса заполните город");
-            required(values, "contactCountry", "Для изменения адреса заполните страну");
+            required(values, "contactStreet", "Изменение адреса требует указания улицы");
+            required(values, "contactCity", "Изменение адреса требует указания города");
+            required(values, "contactCountry", "Изменение адреса требует указания страны");
             if (value(values, "contactName").isBlank()
                     && value(values, "contactOrganization").isBlank())
                 throw new IllegalArgumentException(
-                        "Для postalInfo укажите текущее или новое имя/организацию");
+                        "Данные postalInfo требуют текущего или нового имени либо наименования организации");
             builder.postalInfo(postal(values, "int", true));
             if (localPostal(values)) builder.postalInfo(postal(values, "loc", false));
         }
@@ -133,8 +133,8 @@ final class ContactMutationCommands {
         String identifier = value(values, "contactResidenceValue");
         if (identifier.isBlank()) return null;
         return new ResidenceDetails(
-                required(values, "contactResidenceCountry", "Укажите страну Residence Details"),
-                required(values, "contactResidenceType", "Укажите тип IIN или BIN"),
+                required(values, "contactResidenceCountry", "Требуется страна Residence Details"),
+                required(values, "contactResidenceType", "Требуется тип IIN или BIN"),
                 identifier);
     }
 

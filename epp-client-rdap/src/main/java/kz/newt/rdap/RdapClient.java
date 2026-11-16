@@ -12,9 +12,8 @@ import kz.newt.eppclient.command.DomainNames;
 
 /**
  * RDAP client: RFC 7480 HTTP usage (GET, {@code Accept: application/rdap+json}, redirects
- * followed), RFC 7482 query paths and RFC 7484 bootstrap when no base URL is configured. It lets a
- * registrar check what the registry publishes after an EPP change, for example the domain status or
- * a contact's disclosure.
+ * followed), RFC 7482 query paths and RFC 7484 bootstrap when no base URL is configured. Published
+ * data includes domain status and contact disclosure information available after EPP changes.
  */
 public final class RdapClient {
     /** Media type sent in the Accept header. */
@@ -71,7 +70,7 @@ public final class RdapClient {
      */
     public record Response(URI uri, int status, Object json, String body) {
         /**
-         * Tells whether the server returned the requested object.
+         * Indicates whether the server returned the requested object.
          *
          * @return true for HTTP 200
          */

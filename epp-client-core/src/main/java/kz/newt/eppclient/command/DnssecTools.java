@@ -7,10 +7,10 @@ import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
 
 /**
- * Derives DS data from a DNSKEY so that registrars do not have to copy digests by hand: the key tag
- * algorithm of RFC 4034 appendix B and the DS digest of RFC 4034 section 5.1.4 (owner name in
- * canonical wire form followed by the DNSKEY RDATA). GOST R 34.11-94 (digest type 3, RFC 5933) is
- * not provided by the JDK; such DS records must be computed by DNSSEC tooling and entered directly.
+ * Derives DS data from a DNSKEY using the key tag algorithm of RFC 4034 appendix B and the DS
+ * digest of RFC 4034 section 5.1.4: the owner name in canonical wire form followed by the DNSKEY
+ * RDATA. GOST R 34.11-94 (digest type 3, RFC 5933) is not provided by the JDK; these DS records
+ * require computation by external DNSSEC tooling.
  */
 public final class DnssecTools {
     private DnssecTools() {}

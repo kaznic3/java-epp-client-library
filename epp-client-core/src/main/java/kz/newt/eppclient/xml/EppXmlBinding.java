@@ -54,7 +54,8 @@ final class EppXmlBinding {
                 throw new EppClientException("XML is not an EPP envelope");
             SecureXml.rewriteNamespaces(document, aliases);
             var unmarshaller = context.createUnmarshaller();
-            // Keep unknown registry fields in diagnostic XML; reject failed value conversions.
+            // Unknown registry fields remain in diagnostic XML; failed value conversions are
+            // rejected.
             unmarshaller.setEventHandler(
                     event ->
                             event.getLinkedException() == null

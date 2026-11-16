@@ -1,5 +1,6 @@
 package kz.newt.eppclient.web.ui;
 
+import com.vaadin.flow.component.formlayout.FormLayout;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.select.Select;
@@ -13,8 +14,7 @@ import kz.newt.eppclient.kaznic.v2026.DigitalSignature;
 
 /** Owns the signer selection and the lifecycle of one in-memory CMS upload. */
 final class SignatureForm extends VerticalLayout {
-    private static final String SIGNATURE_PROMPT =
-            "Загрузите CMS-файл (DER, PEM или Base64; до 1 МиБ)";
+    private static final String SIGNATURE_PROMPT = "CMS-файл: DER, PEM или Base64; размер до 1 МиБ";
 
     private final Runnable onChange;
     private final BooleanSupplier active;
@@ -31,8 +31,10 @@ final class SignatureForm extends VerticalLayout {
         this.onChange = onChange;
         this.active = active;
         setPadding(false);
+        setSpacing(false);
+        addClassName("epp-signature-form");
         setWidthFull();
-        signatureSigner.setLabel("Кто подписал документ");
+        signatureSigner.setLabel("Роль подписанта");
         signatureSigner.setItems(DigitalSignature.SignerRole.values());
         signatureSigner.setItemLabelGenerator(CommandCatalog::describe);
         signatureSigner.setRenderer(
@@ -48,7 +50,7 @@ final class SignatureForm extends VerticalLayout {
                     signatureUploadName = event.getFileName();
                     signatureUploadSize = event.getContentLength();
                     signatureCms = "";
-                    signatureInfo.setText("Проверяю CMS-файл…");
+                    signatureInfo.setText("Проверка CMS-файла…");
                     changed();
                 });
         signatureUpload.addFileRejectedListener(
@@ -76,7 +78,13 @@ final class SignatureForm extends VerticalLayout {
         marker.addClassName("required-marker");
         Span uploadLabel = new Span(new Span("CMS-файл"), marker);
         signatureUpload.getElement().setAttribute("aria-label", "CMS-файл, обязательное поле");
-        add(signatureSigner, uploadLabel, signatureUpload, signatureInfo);
+        FormLayout fields = Ui.form();
+        fields.add(Ui.section("Подпись"), 2);
+        fields.add(signatureSigner, 2);
+        fields.add(uploadLabel, 2);
+        fields.add(signatureUpload, 2);
+        fields.add(signatureInfo, 2);
+        add(fields);
     }
 
     boolean ready() {

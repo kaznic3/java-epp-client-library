@@ -8,8 +8,6 @@ import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.details.Details;
 import com.vaadin.flow.component.html.Div;
-import com.vaadin.flow.component.html.H5;
-import com.vaadin.flow.component.html.Paragraph;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.notification.Notification;
@@ -33,6 +31,8 @@ import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
 import java.util.function.Consumer;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /** Bounded, searchable exchanges, newest first. XML editors are created only when expanded. */
 final class ExchangeLog extends VerticalLayout {
@@ -40,9 +40,17 @@ final class ExchangeLog extends VerticalLayout {
     private static final int MAX_MESSAGES = 80;
     private static final long MAX_HISTORY_CHARACTERS = 4L * 1024 * 1024;
 
+    /** A short label, a colon, then the value: «Домен: example.kz», «NS:». */
+    private static final Pattern SUMMARY_PAIR =
+            Pattern.compile("([^:\\s][^:]{0,38}):(?:\\s+(.*))?");
+
     private static final class Entry {
         final Div card = new Div();
+        final Span dot = new Span();
+        final Span number = new Span();
         final Span heading = new Span();
+        final Span command = new Span();
+        final Span object = new Span();
         final HorizontalLayout state = new HorizontalLayout();
         final VerticalLayout body = new VerticalLayout();
         final Details details = new Details("XML");
@@ -73,6 +81,18 @@ final class ExchangeLog extends VerticalLayout {
     private Details openDetails;
     private long historyCharacters;
     private Component trimmedNotice;
+    private int sequence;
+
+    /** «1 запись», «3 записи», «11 записей»: the counter reads as Russian, not as a code. */
+    static String records(int value) {
+        int lastTwo = Math.abs(value) % 100;
+        int last = lastTwo % 10;
+        String noun =
+                lastTwo >= 11 && lastTwo <= 14
+                        ? "записей"
+                        : last == 1 ? "запись" : last >= 2 && last <= 4 ? "записи" : "записей";
+        return value + " " + noun;
+    }
 
     ExchangeLog(Consumer<Parameter> onReuse) {
         this.onReuse = onReuse;
@@ -110,14 +130,28 @@ final class ExchangeLog extends VerticalLayout {
         controls.setSpacing(false);
         controls.addClassName("journal-filters");
         controls.setWidthFull();
-        return controls;
+        // Column titles over the rows; .exchange-columns shares the row grid in styles.css.
+        Div columns =
+                new Div(
+                        new Span(),
+                        new Span("№"),
+                        new Span("Время"),
+                        new Span("Команда · объект"),
+                        new Span("Результат"));
+        columns.addClassName("exchange-columns");
+        columns.getElement().setAttribute("aria-hidden", "true");
+        VerticalLayout box = new VerticalLayout(controls, columns);
+        box.setPadding(false);
+        box.setSpacing(false);
+        box.setWidthFull();
+        return box;
     }
 
     void request(String title, String xml, String detailsLabel) {
         dropPending();
         Entry entry = entry(title);
         pending = entry;
-        sendingBadge = new Badge("Отправляется…");
+        sendingBadge = new Badge("TX…");
         entry.state.addComponentAsFirst(sendingBadge);
         addRequest(entry, xml, detailsLabel);
         filter();
@@ -154,7 +188,8 @@ final class ExchangeLog extends VerticalLayout {
     }
 
     void failure(String message, String raw) {
-        Badge error = new Badge("Ошибка", VaadinIcon.CLOSE.create());
+        Badge error = new Badge("ERR");
+        error.addClassName("exchange-result");
         error.addThemeVariants(BadgeVariant.ERROR);
         finish(complete(null, error, true), message, raw, "Ответ");
     }
@@ -168,6 +203,7 @@ final class ExchangeLog extends VerticalLayout {
         entries.clear();
         historyCharacters = 0;
         trimmedNotice = null;
+        sequence = 0;
         search.clear();
         filters.setSelectedIndex(0);
         add(empty);
@@ -178,13 +214,21 @@ final class ExchangeLog extends VerticalLayout {
         Entry entry = new Entry();
         if (title != null && !title.isBlank()) entry.title = title;
         entry.card.addClassName("exchange-entry");
+        // Table row: status dot · number · time · command and object · result.
+        entry.dot.addClassName("exchange-dot");
+        entry.dot.getElement().setAttribute("aria-hidden", "true");
+        entry.number.addClassName("exchange-number");
+        entry.number.setText(String.valueOf(++sequence));
         entry.heading.addClassName("exchange-title");
-        entry.heading.setText(entry.title);
+        entry.command.addClassName("exchange-command");
+        entry.object.addClassName("exchange-object");
+        entry.heading.add(entry.command, entry.object);
+        showTitle(entry);
         Span time = new Span(LocalTime.now().format(TIME));
         time.addClassName("exchange-time");
         entry.window.addThemeVariants(ButtonVariant.TERTIARY, ButtonVariant.SMALL);
-        entry.window.setTooltipText("Открыть весь обмен в окне");
-        entry.window.setAriaLabel("Открыть весь обмен в окне");
+        entry.window.setTooltipText("Открыть сведения об обмене в отдельном окне");
+        entry.window.setAriaLabel("Открыть сведения об обмене в отдельном окне");
         entry.window.setVisible(false);
         entry.window.addClickListener(
                 event ->
@@ -200,7 +244,7 @@ final class ExchangeLog extends VerticalLayout {
         entry.state.setSpacing(false);
         entry.state.setAlignItems(FlexComponent.Alignment.CENTER);
         entry.state.add(entry.window);
-        Div header = new Div(entry.heading, time, entry.state);
+        Div header = new Div(entry.dot, entry.number, time, entry.heading, entry.state);
         header.addClassName("exchange-header");
         entry.body.setPadding(false);
         entry.body.addClassName("exchange-body");
@@ -223,6 +267,14 @@ final class ExchangeLog extends VerticalLayout {
         return entry;
     }
 
+    /** «domain:check · example.kz» becomes a bold command and a plain object, like a table row. */
+    private static void showTitle(Entry entry) {
+        int split = entry.title.indexOf(" · ");
+        entry.command.setText(split < 0 ? entry.title : entry.title.substring(0, split));
+        entry.object.setText(split < 0 ? "" : entry.title.substring(split + 3));
+        entry.heading.getElement().setAttribute("title", entry.title);
+    }
+
     private void dropPending() {
         if (pending == null) return;
         if (entries.remove(pending)) historyCharacters -= pending.characters;
@@ -238,7 +290,7 @@ final class ExchangeLog extends VerticalLayout {
         if (entry == null) entry = entry(title);
         else if (title != null && !title.isBlank()) {
             entry.title = title;
-            entry.heading.setText(title);
+            showTitle(entry);
         }
         if (sendingBadge != null) entry.state.remove(sendingBadge);
         if (waitingNote != null) entry.body.remove(waitingNote);
@@ -263,10 +315,7 @@ final class ExchangeLog extends VerticalLayout {
     private void finish(Entry entry, String summary, String raw, String rawLabel) {
         if (summary != null && !summary.isBlank()) {
             entry.summary = summary;
-            Paragraph text = new Paragraph(summary);
-            text.addClassName("exchange-summary");
-            text.getStyle().set("white-space", "pre-line").set("margin", "0");
-            Scroller box = Ui.scroller(text);
+            Scroller box = Ui.scroller(summaryTable(summary));
             box.setWidthFull();
             box.setMaxHeight("9rem");
             entry.body.addComponentAsFirst(box);
@@ -294,6 +343,31 @@ final class ExchangeLog extends VerticalLayout {
                         .toLowerCase(Locale.ROOT);
         account(entry, (summary == null ? 0 : summary.length()) + (raw == null ? 0 : raw.length()));
         filter();
+    }
+
+    /**
+     * «Ключ: значение» lines become a two-column key/value table, other lines (the server message,
+     * warnings) span both columns, so a reply no longer reads as one grey block.
+     */
+    private static Component summaryTable(String summary) {
+        Div table = new Div();
+        table.addClassName("exchange-summary");
+        for (String line : summary.strip().split("\\R")) {
+            if (line.isBlank()) continue;
+            Matcher pair = SUMMARY_PAIR.matcher(line.strip());
+            if (pair.matches()) {
+                Span key = new Span(pair.group(1));
+                key.addClassName("exchange-summary-key");
+                Span value = new Span(pair.group(2) == null ? "—" : pair.group(2));
+                value.addClassName("exchange-summary-value");
+                table.add(key, value);
+            } else {
+                Span text = new Span(line.strip());
+                text.addClassName("exchange-summary-line");
+                table.add(text);
+            }
+        }
+        return table;
     }
 
     private void buildDetails(Entry entry) {
@@ -394,7 +468,10 @@ final class ExchangeLog extends VerticalLayout {
             remove(oldest.card);
             if (openDetails == oldest.details) openDetails = null;
             if (trimmedNotice == null) {
-                trimmedNotice = Ui.secondary(new Span("Старые обмены скрыты для экономии памяти"));
+                trimmedNotice =
+                        Ui.secondary(
+                                new Span(
+                                        "Ранние записи исключены из журнала для ограничения использования памяти"));
                 add(trimmedNotice);
             }
         }
@@ -424,8 +501,8 @@ final class ExchangeLog extends VerticalLayout {
         }
         count.setText(
                 visible == entries.size()
-                        ? entries.size() + " записей"
-                        : visible + " / " + entries.size());
+                        ? records(entries.size())
+                        : visible + " из " + records(entries.size()));
         empty.setVisible(entries.isEmpty());
     }
 
@@ -435,11 +512,10 @@ final class ExchangeLog extends VerticalLayout {
                         || "greeting".equals(value)
                         || "doc".equals(value)
                         || http(value, 200, 299);
+        // Result stamps read like HTTP's «200 OK»: «1000 OK», «2303 ERR», a bare code otherwise.
         Badge badge =
-                new Badge(
-                        (success ? "Выполнено" : failureCode(value) ? "Ошибка" : "Код")
-                                + " · "
-                                + value);
+                new Badge(success ? value + " OK" : failureCode(value) ? value + " ERR" : value);
+        badge.addClassName("exchange-result");
         if (success) badge.addThemeVariants(BadgeVariant.SUCCESS);
         else if (failureCode(value)) badge.addThemeVariants(BadgeVariant.ERROR);
         return badge;
@@ -462,13 +538,12 @@ final class ExchangeLog extends VerticalLayout {
     private static Component emptyState() {
         VerticalLayout box =
                 new VerticalLayout(
-                        VaadinIcon.EXCHANGE.create(),
-                        new H5("Обменов пока нет"),
-                        Ui.secondary(
-                                new Span(
-                                        "Здесь появятся запросы и ответы сервера. Новые записи будут сверху.")));
+                        new Span("ЖУРНАЛ ОБМЕНА ПУСТ"),
+                        new Span(
+                                "Запросы и ответы отображаются в обратном хронологическом порядке"));
+        box.addClassName("epp-empty");
+        box.setSpacing(false);
         box.setAlignItems(Alignment.CENTER);
-        box.getStyle().set("text-align", "center");
         return box;
     }
 }

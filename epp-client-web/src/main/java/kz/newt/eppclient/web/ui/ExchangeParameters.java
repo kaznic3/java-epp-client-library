@@ -38,7 +38,8 @@ final class ExchangeParameters {
             try {
                 collect(SecureXml.parse(block.substring(start)).getDocumentElement(), found);
             } catch (RuntimeException ignored) {
-                // Not XML (RDAP JSON, plain text); parameters are simply not offered.
+                // Non-XML content, including RDAP JSON and plain text, provides no reusable
+                // parameters.
             }
         }
         return found;

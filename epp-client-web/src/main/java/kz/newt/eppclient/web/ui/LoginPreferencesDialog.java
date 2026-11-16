@@ -12,7 +12,7 @@ import java.io.IOException;
 import kz.newt.eppclient.web.session.EppConnectionService;
 import kz.newt.eppclient.web.session.LoginFiles;
 
-/** Turns auto-login for the remembered combined profile on or off during a session. */
+/** Configures automatic login for the saved server profile. */
 final class LoginPreferencesDialog extends Dialog {
     LoginPreferencesDialog(EppConnectionService connections, Runnable onSaved) {
         setHeaderTitle("Настройки входа");
@@ -34,8 +34,8 @@ final class LoginPreferencesDialog extends Dialog {
                 Ui.secondary(
                         new Span(
                                 complete
-                                        ? "Изменение применится при следующем запуске."
-                                        : "Сохраните профиль в форме входа для автовхода.")),
+                                        ? "Настройка применяется при следующем запуске приложения."
+                                        : "Автоматический вход требует профиля, сохранённого в форме подключения.")),
                 2);
         if (complete) {
             content.add(readOnly("Профиль", files.relative(saved.profile())), 2);
@@ -55,7 +55,8 @@ final class LoginPreferencesDialog extends Dialog {
                                 close();
                             } catch (IOException | RuntimeException exception) {
                                 status.setText(
-                                        "Не удалось сохранить: " + Workbench.message(exception));
+                                        "Не удалось сохранить настройки входа: "
+                                                + Workbench.message(exception));
                             }
                         });
         save.addThemeVariants(ButtonVariant.PRIMARY);

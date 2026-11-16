@@ -55,7 +55,7 @@ public record EppReply<T>(
     }
 
     /**
-     * Tells whether the server closes the session with this reply (code 1500 or 25xx).
+     * Indicates whether the server closes the session with this reply (code 1500 or 25xx).
      *
      * @return true when any result ends the session
      */
@@ -64,7 +64,7 @@ public record EppReply<T>(
     }
 
     /**
-     * Tells whether the primary result is a success code (1000..1999), including pending 1001.
+     * Indicates whether the primary result is a success code (1000..1999), including pending 1001.
      *
      * @return true for a successful primary result
      */
