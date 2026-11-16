@@ -1,0 +1,62 @@
+@import "./theme-editor.css";
+
+html {
+  color-scheme: light;
+  --aura-color-scheme: light;
+  --aura-accent-color-light: #9810fa;
+  --aura-accent-color-dark: #c084fc;
+  --aura-background-color-light: #f6f4fa;
+  --aura-background-color-dark: #10131e;
+  --epp-surface: light-dark(#ffffff, #1a1e2b);
+  --epp-border: light-dark(#ddd9e7, #343a4d);
+  --epp-muted: light-dark(#646077, #adb5c8);
+  --epp-toggle-bg: light-dark(#eee5fc, #303347);
+  --epp-danger: light-dark(#c0273b, #ff8b9a);
+  --epp-text: light-dark(#272236, #eceaf5);
+  --vaadin-input-field-background: var(--epp-surface);
+  --vaadin-input-field-border-color: var(--epp-border);
+  --vaadin-input-field-border-width: 1px;
+}
+html[data-theme="dark"] { color-scheme: dark; --aura-color-scheme: dark; }
+body { color: var(--epp-text); }
+[data-required="true"]::part(required-indicator) { color: var(--epp-danger); opacity: 1; }
+.required-marker { color: var(--epp-danger); padding-inline-start: .2em; }
+
+.login-screen { padding: 2rem 1rem; box-sizing: border-box; }
+.login-card { width: 100%; max-width: 29rem; padding: 2rem; border: 1px solid var(--epp-border);
+  border-radius: 1.25rem; background: var(--epp-surface); box-shadow: 0 14px 48px light-dark(#3021500c, #0003);
+  box-sizing: border-box; margin-block: auto; }
+.login-card h2 { font-size: 1.75rem; margin: 0; letter-spacing: -.03em; }
+.login-intro { margin: .4rem 0 1rem; color: var(--epp-muted); line-height: 1.5; }
+.login-fields { gap: .85rem; width: 100%; }
+.login-fields > * { width: 100%; }
+.login-address { display: grid; grid-template-columns: minmax(0, 1fr) 7rem; gap: .8rem; }
+.login-address > * { min-width: 0; width: 100%; }
+.login-actions { display: flex; flex-wrap: wrap; gap: .3rem; align-items: center; }
+.login-actions vaadin-upload { margin: 0; padding: 0; border: 0; background: transparent; }
+.login-connect { width: 100%; margin-top: .6rem; min-height: 2.9rem; }
+.login-status:empty { display: none; }
+
+.exchange-log { gap: .75rem; padding: .85rem; box-sizing: border-box; }
+.exchange-entry { width: 100%; box-sizing: border-box; background: var(--epp-surface);
+  border: 1px solid var(--epp-border); border-inline-start: 3px solid var(--aura-accent-color);
+  border-radius: .8rem; padding: .85rem 1rem; box-shadow: 0 2px 6px light-dark(#30215006, #0002); }
+.exchange-entry[data-outcome="error"] { border-inline-start-color: var(--epp-danger); }
+.exchange-header { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; }
+.exchange-title { flex: 1 1 10rem; min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
+.exchange-time { font: .75rem ui-monospace, Consolas, monospace; color: var(--epp-muted); }
+.exchange-operation { font: .75rem ui-monospace, Consolas, monospace; padding: .15rem .4rem;
+  background: var(--epp-toggle-bg); color: var(--aura-accent-text-color); border-radius: .3rem; }
+.exchange-body { gap: .65rem; padding-top: .55rem; }
+.exchange-summary { font-size: .875rem; line-height: 1.55; }
+.exchange-xml { padding-top: .4rem; border-top: 1px solid var(--epp-border); }
+.exchange-xml vaadin-tabs { margin-bottom: .5rem; }
+.exchange-parameters { gap: .25rem; }
+.journal-filters { padding: 0 .85rem .6rem; box-sizing: border-box; }
+.journal-filters vaadin-text-field { width: 100%; }
+.journal-count { white-space: nowrap; color: var(--epp-muted); font-size: .8rem; }
+@media (max-width: 600px) {
+  .login-card { padding: 1.35rem; }
+  .login-screen { padding: 1rem .65rem; }
+  .exchange-entry { padding: .7rem; }
+}

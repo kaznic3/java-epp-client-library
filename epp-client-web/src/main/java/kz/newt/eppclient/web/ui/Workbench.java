@@ -1,0 +1,759 @@
+package kz.newt.eppclient.web.ui;
+
+import com.vaadin.flow.component.Component;
+import com.vaadin.flow.component.UI;
+import com.vaadin.flow.component.badge.Badge;
+import com.vaadin.flow.component.confirmdialog.ConfirmDialog;
+import com.vaadin.flow.component.html.Anchor;
+import com.vaadin.flow.component.html.Div;
+import com.vaadin.flow.component.html.Span;
+import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
+import com.vaadin.flow.component.orderedlayout.VerticalLayout;
+import com.vaadin.flow.component.splitlayout.SplitLayout;
+import com.vaadin.flow.server.streams.DownloadHandler;
+import com.vaadin.flow.server.streams.DownloadResponse;
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
+import java.util.function.Consumer;
+import kz.newt.eppclient.EppPreparedRequest;
+import kz.newt.eppclient.EppWireDecodeException;
+import kz.newt.eppclient.EppWireExchange;
+import kz.newt.eppclient.EppWireGreeting;
+import kz.newt.eppclient.kaznic.v2026.DetachedSignature;
+import kz.newt.eppclient.web.session.EppConnectionService;
+import kz.newt.eppclient.web.session.ManualXmlInspector;
+import kz.newt.eppclient.web.session.ObjectHistory;
+import kz.newt.eppclient.web.session.ReplySummary;
+import kz.newt.eppclient.web.session.SessionHandles;
+
+/**
+ * The connected workspace: the form with the manual XML under it, and the journal on the right; the
+ * command groups live in the shell's drawer. It turns form input into a previewed request, sends it
+ * once, and routes the reply to the exchange log and the navigation marks.
+ */
+final class Workbench extends SplitLayout {
+    private final EppConnectionService connections;
+    private final Runnable onStatusChange;
+    private final NavigationPanel navigation;
+    private final Consumer<String> openGroup;
+    private final CommandForm form;
+    private final XmlView xml;
+
+    private EppPreparedRequest<?> prepared;
+    private EppConnectionService.Status preparedSession;
+    private long previewRevision;
+    private boolean busy;
+    private final SessionHandles handles = new SessionHandles();
+
+    /**
+     * {@code openGroup} switches the command group through the shell's navigation; {@code
+     * onStatusChange} lets the shell react when a reply ends or replaces the session.
+     */
+    Workbench(
+            EppConnectionService connections,
+            NavigationPanel navigation,
+            Consumer<String> openGroup,
+            Runnable onStatusChange) {
+        this.connections = connections;
+        this.navigation = navigation;
+        this.openGroup = openGroup;
+        this.onStatusChange = onStatusChange;
+        setSizeFull();
+        setMinHeight("0");
+        // Keep constructor setup local until every child is initialized.
+        getStyle()
+                .set("--vaadin-split-layout-splitter-size", "1px")
+                .set("--vaadin-split-layout-splitter-target-size", "9px")
+                .set(
+                        "--vaadin-split-layout-splitter-background",
+                        "var(--vaadin-border-color-secondary)")
+                .set("--vaadin-split-layout-handle-background", "var(--vaadin-border-color)");
+        form =
+                new CommandForm(
+                        this::requestPreview,
+                        this::sendForm,
+                        this::requestPreview,
+                        () -> connections.status().connected());
+
+        form.onLoadNameservers(this::loadNameservers);
+        xml = new XmlView(this::sendXml, this::reuseParameter, this::openHistory);
+
+        // Left column: the form above the manual XML; the right column is the journal only.
+        SplitLayout formAndXml = Ui.hairline(new SplitLayout(form, xml));
+        formAndXml.setOrientation(SplitLayout.Orientation.VERTICAL);
+        formAndXml.setSizeFull();
+        formAndXml.setMinHeight("0");
+        formAndXml.setSplitterPosition(58);
+        VerticalLayout work = new VerticalLayout(formAndXml);
+        work.setSizeFull();
+        work.setMinHeight("0");
+        work.setMinWidth("22rem");
+        work.setPadding(false);
+        work.setSpacing(false);
+        xml.onExpandedChange(
+                expanded -> {
+                    work.removeAll();
+                    if (expanded) {
+                        formAndXml.addToPrimary(form);
+                        formAndXml.addToSecondary(xml);
+                        // The split keeps its sizes as inline flex on the panels; restore them.
+                        formAndXml.setSplitterPosition(formAndXml.getSplitterPosition());
+                        work.add(formAndXml);
+                    } else {
+                        // Without a splitter the form takes all space above the XML header;
+                        // the split's inline sizes would otherwise keep the old proportions.
+                        form.getStyle().remove("flex");
+                        xml.getStyle().remove("flex");
+                        work.add(form, xml);
+                        work.expand(form);
+                    }
+                });
+
+        addToPrimary(work);
+        addToSecondary(xml.journal());
+        setSplitterPosition(62);
+    }
+
+    void selectGroup(String group) {
+        form.selectGroup(group);
+        requestPreview();
+        form.focusIdentifier();
+    }
+
+    /**
+     * Puts a journal parameter back into the current session: switches group and fills the input.
+     */
+    private void reuseParameter(ExchangeLog.Parameter parameter) {
+        String group = groupOf(parameter.label(), form.group());
+        if (!group.equals(form.group()) && NavigationPanel.GROUPS.contains(group))
+            openGroup.accept(group);
+        form.setIdentifier(parameter.value());
+    }
+
+    /** Infers the command group from a parameter name, e.g. {@code domain:name → domain}. */
+    private static String groupOf(String label, String current) {
+        if (label.startsWith("domain:")) return "domain";
+        if (label.startsWith("contact:")) return "contact";
+        if (label.startsWith("host:")) return "host";
+        if (label.startsWith("poll:") || "message id".equals(label)) return "poll";
+        return current;
+    }
+
+    void sessionConnected() {
+        form.setDefaults(connections.formDefaults());
+        selectGroup(form.group());
+    }
+
+    /** Forgets the requests, replies and inputs of this page, e.g. on logout. */
+    void clear() {
+        ++previewRevision;
+        forgetPrepared();
+        busy = false;
+        handles.clear();
+        form.suggest(handles);
+        form.setDefaults(Map.of());
+        form.clear();
+        xml.setRequest("", false);
+        xml.log().clear();
+        navigation.clearMarks();
+        syncXml();
+    }
+
+    // ---------- preview ----------
+
+    private void loadNameservers() {
+        if (busy || form.identifier().isBlank()) return;
+        EppConnectionService.Status expected = connections.status();
+        forgetPrepared();
+        run(
+                connections.loadNameservers(form.identifier(), expected),
+                exchange -> {
+                    if (connections.status() != expected) return;
+                    showExchange("domain:info · текущие NS", exchange, "");
+                    requestPreview();
+                });
+    }
+
+    private void requestPreview() {
+        long revision = ++previewRevision;
+        forgetPrepared();
+        formReady(false);
+        xml.setXmlCommand(form.xmlCommand());
+        xml.setRequest("", false);
+        form.note("");
+        form.refreshIdentifierVisibility();
+        String command = form.command();
+        if ("tools:translit".equals(command)) {
+            form.showTransliteration();
+            return;
+        }
+        EppConnectionService.Status previewSession = connections.status();
+        if (!previewSession.connected()) return;
+        String missing = form.missingInput();
+        if (!missing.isEmpty()) {
+            form.note(missing);
+            return;
+        }
+        if ("session:hello".equals(command) || "session:passwd".equals(command)) {
+            whenPreviewed(
+                    "session:hello".equals(command)
+                            ? connections.helloPreview()
+                            : connections.passwordPreview(form.newPassword()),
+                    revision,
+                    previewSession,
+                    value -> {
+                        xml.setRequest(value, false);
+                        formReady(true);
+                    });
+            return;
+        }
+        if ("tools:sign-doc".equals(command)) {
+            formReady(true);
+            return;
+        }
+        if ("tools:rdap".equals(command)) {
+            xml.setRequest(form.rdapPreview(), false);
+            formReady(true);
+            return;
+        }
+        whenPreviewed(
+                connections.prepare(
+                        form.group(), form.operation(), form.identifier(), form.fields()),
+                revision,
+                previewSession,
+                value -> {
+                    prepared = value;
+                    preparedSession = previewSession;
+                    xml.setRequest(value.xml(), false);
+                    form.note(connections.delegationWarning(value));
+                    formReady(!busy);
+                });
+    }
+
+    /** Shows a preview unless the form or the session moved on while it was being built. */
+    private <T> void whenPreviewed(
+            CompletableFuture<T> preview,
+            long revision,
+            EppConnectionService.Status previewSession,
+            Consumer<T> onReady) {
+        UI ui = UI.getCurrent();
+        preview.whenComplete(
+                (value, error) ->
+                        ui.access(
+                                () -> {
+                                    if (revision != previewRevision) return;
+                                    if (previewSession != connections.status()) {
+                                        form.error(
+                                                "EPP-сеанс изменился. Подготовьте запрос заново.");
+                                        return;
+                                    }
+                                    if (error != null) {
+                                        form.error("Ошибка: " + message(unwrap(error)));
+                                        return;
+                                    }
+                                    onReady.accept(value);
+                                }));
+    }
+
+    private void formReady(boolean ready) {
+        form.setSendEnabled(
+                ready
+                        || (!busy
+                                && "account:info".equals(form.command())
+                                && connections.status().connected()));
+        syncXml();
+    }
+
+    private void syncXml() {
+        xml.setState(busy, form.sendEnabled());
+    }
+
+    // ---------- sending ----------
+
+    private void sendXml() {
+        String text = xml.text();
+        if (busy || text.isBlank()) return;
+        if (xml.unchanged()) {
+            if (!xml.sent()) sendForm();
+            return;
+        }
+        sendManual(text);
+    }
+
+    private void sendForm() {
+        if (busy) return;
+        String command = form.command();
+        switch (command) {
+            case "session:hello" -> hello();
+            case "tools:sign-doc" -> identityDocument();
+            case "tools:rdap" -> rdap();
+            case "session:passwd" -> confirmPasswordChange();
+            case "account:info" -> {
+                if (prepared == null || preparedSession == null) prepareAndSendAccountInfo();
+                else sendPrepared(command);
+            }
+            default -> sendPrepared(command);
+        }
+    }
+
+    private void prepareAndSendAccountInfo() {
+        EppConnectionService.Status selectedSession = connections.status();
+        if (!selectedSession.connected()) {
+            form.error("Нет активного EPP-сеанса. Подключитесь снова.");
+            onStatusChange.run();
+            return;
+        }
+        long revision = ++previewRevision;
+        busy = true;
+        form.setSendEnabled(false);
+        syncXml();
+        UI ui = UI.getCurrent();
+        connections
+                .prepare("account", "info", "", form.fields())
+                .whenComplete(
+                        (value, error) ->
+                                ui.access(
+                                        () -> {
+                                            busy = false;
+                                            if (revision != previewRevision
+                                                    || !"account:info".equals(form.command())) {
+                                                requestPreview();
+                                                return;
+                                            }
+                                            if (selectedSession != connections.status()) {
+                                                form.error(
+                                                        "EPP-сеанс изменился. Подготовьте запрос"
+                                                                + " заново.");
+                                                formReady(false);
+                                                return;
+                                            }
+                                            if (error != null) {
+                                                form.error("Ошибка: " + message(unwrap(error)));
+                                                formReady(false);
+                                                return;
+                                            }
+                                            prepared = value;
+                                            preparedSession = selectedSession;
+                                            xml.setRequest(value.xml(), false);
+                                            submitPrepared(value, selectedSession);
+                                        }));
+    }
+
+    private void sendPrepared(String command) {
+        EppPreparedRequest<?> selected = prepared;
+        EppConnectionService.Status selectedSession = preparedSession;
+        if (selected == null || selectedSession == null) {
+            form.error("Запрос ещё не подготовлен. Проверьте поля формы и повторите попытку.");
+            return;
+        }
+        if (selectedSession != connections.status()) {
+            sessionChanged();
+            return;
+        }
+        if (!CommandCatalog.needsConfirmation(command, form.transferAction())) {
+            submitPrepared(selected, selectedSession);
+            return;
+        }
+        boolean destructive = CommandCatalog.destructive(command);
+        confirm(
+                "Отправить " + command + "?",
+                "Проверьте XML: операция изменит данные реестра.",
+                destructive ? "Удалить" : "Отправить команду",
+                destructive,
+                () -> {
+                    if (prepared == selected && preparedSession == selectedSession)
+                        submitPrepared(selected, selectedSession);
+                },
+                "Сервер: " + connections.status().host(),
+                form.identifier().isBlank() ? "" : "Объект: " + form.identifier());
+    }
+
+    private void submitPrepared(
+            EppPreparedRequest<?> selected, EppConnectionService.Status selectedSession) {
+        if (connections.status() != selectedSession) {
+            sessionChanged();
+            return;
+        }
+        ObjectHistory.Scope scope = captureHistoryScope(selectedSession);
+        if (scope == null) return;
+        String identifier = form.identifier();
+        String title = identifier.isBlank() ? form.command() : form.command() + " · " + identifier;
+        forgetPrepared();
+        formReady(false);
+        xml.setRequest(selected.xml(), true);
+        xml.log().request(title, selected.xml(), "XML запроса");
+        xml.log().waiting("Ожидание ответа сервера…");
+        run(
+                recordHistory(connections.execute(selected, selectedSession), scope),
+                result -> showExchange(title, result.exchange(), result.warning()));
+    }
+
+    private void forgetPrepared() {
+        prepared = null;
+        preparedSession = null;
+    }
+
+    /** The prepared request belongs to a session that has ended or been replaced. */
+    private void sessionChanged() {
+        forgetPrepared();
+        formReady(false);
+        form.error("EPP-сеанс изменился. Подготовьте запрос заново.");
+        onStatusChange.run();
+    }
+
+    private void hello() {
+        String request = xml.text();
+        ++previewRevision;
+        prepared = null;
+        formReady(false);
+        xml.setRequest(request, true);
+        xml.log().request("session:hello", request, "XML запроса");
+        xml.log().waiting("Ожидание приветствия сервера…");
+        run(connections.hello(), this::showGreeting);
+    }
+
+    private void showGreeting(EppWireGreeting exchange) {
+        xml.setRequest(exchange.requestXml(), true);
+        xml.log()
+                .reply(
+                        "Приветствие сервера",
+                        "greeting",
+                        ReplySummary.greeting(exchange),
+                        exchange.responseXml(),
+                        "XML ответа");
+        navigation.mark(form.group(), "✓");
+        formReady(true);
+    }
+
+    private void confirmPasswordChange() {
+        String password = form.newPassword();
+        if (!form.missingInput().isEmpty()) return;
+        EppConnectionService.Status state = connections.status();
+        confirm(
+                "Сменить пароль " + state.login() + "?",
+                "Текущий сеанс завершится, затем клиент войдёт на "
+                        + state.host()
+                        + " с новым паролем. После успеха пароль будет записан в файл конфигурации.",
+                "Сменить пароль",
+                false,
+                () -> {
+                    if (connections.status() != state) {
+                        form.error("EPP-сеанс изменился. Подготовьте смену пароля заново.");
+                        onStatusChange.run();
+                        return;
+                    }
+                    submitPasswordChange(password, state);
+                });
+    }
+
+    private void submitPasswordChange(
+            String password, EppConnectionService.Status selectedSession) {
+        ++previewRevision;
+        formReady(false);
+        form.clearPasswords();
+        xml.log().request("session:passwd", xml.text(), "XML запроса (пароли скрыты)");
+        xml.log().waiting("Смена пароля…");
+        run(
+                connections.changePassword(password, selectedSession),
+                result -> {
+                    xml.setRequest(result.exchange().requestXml(), true);
+                    StringBuilder text = new StringBuilder(ReplySummary.of(result.exchange()));
+                    if (!result.changed()) {
+                        text.append("\nПароль не изменён.");
+                        if (!result.sessionNote().isBlank())
+                            text.append('\n').append(result.sessionNote());
+                    } else if (result.fileError().isBlank()) {
+                        text.append("\nПароль изменён на сервере и записан в ")
+                                .append(result.accountFile())
+                                .append('.');
+                    } else {
+                        text.append("\nВНИМАНИЕ: пароль на сервере изменён, но файл ")
+                                .append(result.accountFile())
+                                .append(" не обновлён (")
+                                .append(result.fileError())
+                                .append(
+                                        "). Впишите новый пароль в secrets.properties для текущего профиля,")
+                                .append(" иначе следующий вход не пройдёт.");
+                    }
+                    String code = ReplySummary.code(result.exchange());
+                    xml.log()
+                            .reply(
+                                    "session:passwd",
+                                    code,
+                                    text.toString(),
+                                    result.exchange().responseXml(),
+                                    "XML ответа");
+                    navigation.mark(form.group(), code);
+                    onStatusChange.run();
+                });
+    }
+
+    private void identityDocument() {
+        String name = form.identifier();
+        long revision = previewRevision;
+        formReady(false);
+        xml.log().request("tools:sign-doc · " + name, "", "");
+        xml.log().waiting("Читаю домен и контакт регистранта…");
+        run(
+                connections.identityDocument(name),
+                result -> {
+                    String requests =
+                            pair(
+                                    result.domainInfo().requestXml(),
+                                    result.contactInfo().requestXml());
+                    String responses =
+                            pair(
+                                    result.domainInfo().responseXml(),
+                                    result.contactInfo().responseXml());
+                    byte[] bytes = result.document().bytes();
+                    VerticalLayout bubble =
+                            xml.log()
+                                    .reply(
+                                            "Документ для подписи",
+                                            "doc",
+                                            "Создан из данных реестра.\nSHA-256: "
+                                                    + DetachedSignature.sha256Hex(bytes)
+                                                    + "\n\n"
+                                                    + result.document().text(),
+                                            requests,
+                                            "XML запросов",
+                                            responses,
+                                            "XML ответов");
+                    bubble.addComponentAtIndex(
+                            1, new Div(download(result.document().domainName(), bytes)));
+                    if (revision == previewRevision && "tools:sign-doc".equals(form.command())) {
+                        xml.setRequest(requests, true);
+                        formReady(true);
+                    }
+                });
+    }
+
+    /** The domain:info and contact:info texts behind one identity document. */
+    private static String pair(String domainInfo, String contactInfo) {
+        return "domain:info\n" + domainInfo + "\n\ncontact:info\n" + contactInfo;
+    }
+
+    private static Anchor download(String domainName, byte[] bytes) {
+        String fileName =
+                domainName.replaceAll("[^A-Za-z0-9.-]", "_")
+                        + "-identity-"
+                        + UUID.randomUUID().toString().substring(0, 8)
+                        + ".txt";
+        return new Anchor(
+                DownloadHandler.fromInputStream(
+                        event ->
+                                new DownloadResponse(
+                                        new ByteArrayInputStream(bytes),
+                                        fileName,
+                                        "text/plain; charset=utf-8",
+                                        bytes.length)),
+                "⬇ Скачать документ для подписи");
+    }
+
+    private void rdap() {
+        long revision = previewRevision;
+        String type = form.rdapType();
+        String query = form.identifier();
+        formReady(false);
+        xml.log().request("RDAP " + type + (query.isBlank() ? "" : " · " + query), "", "");
+        xml.log().waiting("Ожидание HTTPS RDAP-ответа…");
+        run(
+                connections.rdap(type, query, form.rdapBaseUrl()),
+                result -> {
+                    xml.log()
+                            .reply(
+                                    "GET " + result.response().uri(),
+                                    "HTTP " + result.response().status(),
+                                    String.join("\n", result.summary()),
+                                    "GET " + result.response().uri(),
+                                    "HTTPS-запрос",
+                                    result.response().body(),
+                                    "JSON-ответ");
+                    if (revision == previewRevision && "tools:rdap".equals(form.command())) {
+                        xml.setRequest("GET " + result.response().uri(), true);
+                        formReady(true);
+                    }
+                });
+    }
+
+    private void sendManual(String draft) {
+        ManualXmlInspector.Inspection inspection;
+        try {
+            inspection = ManualXmlInspector.inspect(draft);
+        } catch (IllegalArgumentException exception) {
+            xml.error(exception.getMessage());
+            return;
+        }
+        if (inspection.readOnlyObject()) {
+            submitManual(draft, inspection.action());
+            return;
+        }
+        EppConnectionService.Status confirmedSession = connections.status();
+        confirm(
+                "Отправить " + inspection.action() + "?",
+                "XML будет отправлен без изменений. Проверьте запрос: он может изменить данные"
+                        + " реестра.",
+                "Отправить XML",
+                CommandCatalog.destructive(inspection.action()),
+                () -> {
+                    if (!draft.equals(xml.text()) || confirmedSession != connections.status()) {
+                        xml.error("XML или сеанс изменились. Проверьте запрос и нажмите OK снова.");
+                        return;
+                    }
+                    submitManual(draft, inspection.action());
+                },
+                "Сервер: " + confirmedSession.host());
+    }
+
+    private void submitManual(String draft, String action) {
+        EppConnectionService.Status selectedSession = connections.status();
+        if (!selectedSession.connected()) {
+            xml.error("Нет активного EPP-сеанса. Подключитесь снова.");
+            onStatusChange.run();
+            return;
+        }
+        ObjectHistory.Scope scope = captureHistoryScope(selectedSession);
+        if (scope == null) return;
+        String title = "XML · " + action;
+        ++previewRevision;
+        forgetPrepared();
+        formReady(false);
+        xml.setRequest(draft, true);
+        xml.log().request(title, draft, "XML запроса");
+        xml.log().waiting("Ожидание ответа сервера…");
+        run(
+                recordHistory(connections.executeXml(draft, selectedSession), scope),
+                result -> showExchange(title, result.exchange(), result.warning()));
+    }
+
+    private void openHistory() {
+        EppConnectionService.Status current = connections.status();
+        if (!current.connected()) {
+            xml.error("Для просмотра истории подключитесь к EPP.");
+            onStatusChange.run();
+            return;
+        }
+        ObjectHistory.Scope scope = captureHistoryScope(current);
+        if (scope == null) return;
+        new ObjectHistoryDialog(connections.objectHistory(), scope).open();
+    }
+
+    private ObjectHistory.Scope captureHistoryScope(EppConnectionService.Status session) {
+        try {
+            return connections.historyScope(session);
+        } catch (IllegalStateException exception) {
+            sessionChanged();
+            return null;
+        }
+    }
+
+    private record HistoryResult(EppWireExchange<?> exchange, String warning) {}
+
+    /** Saves before the UI reply callback, even if its window has detached. */
+    private CompletableFuture<HistoryResult> recordHistory(
+            CompletableFuture<EppWireExchange<?>> task, ObjectHistory.Scope scope) {
+        return task.thenApply(
+                exchange -> {
+                    String warning = "";
+                    try {
+                        connections.objectHistory().record(scope, exchange);
+                    } catch (IOException | RuntimeException exception) {
+                        warning =
+                                "\n"
+                                        + "ВНИМАНИЕ: команда обработана сервером, но история действий"
+                                        + " не сохранена. Проверьте доступность и целостность базы"
+                                        + " истории SQLite.";
+                    }
+                    return new HistoryResult(exchange, warning);
+                });
+    }
+
+    private void showExchange(String title, EppWireExchange<?> exchange, String warning) {
+        xml.setRequest(exchange.requestXml(), true);
+        String code = ReplySummary.code(exchange);
+        handles.observe(form.command(), form.identifier(), exchange);
+        form.suggest(handles);
+        xml.log()
+                .reply(
+                        title,
+                        code,
+                        ReplySummary.of(exchange) + warning,
+                        exchange.responseXml(),
+                        "XML ответа");
+        navigation.mark(form.group(), code);
+        onStatusChange.run();
+    }
+
+    /** {@code danger} paints the confirm button red; {@code facts} become badges under the text. */
+    private void confirm(
+            String header,
+            String text,
+            String confirmText,
+            boolean danger,
+            Runnable onConfirm,
+            String... facts) {
+        ConfirmDialog confirmation = new ConfirmDialog();
+        confirmation.setHeader(header);
+        confirmation.setText(confirmationText(text, facts));
+        confirmation.setCancelable(true);
+        confirmation.setCancelText("Отмена");
+        confirmation.setConfirmText(confirmText);
+        if (danger) confirmation.setConfirmButtonTheme("error primary");
+        confirmation.addConfirmListener(event -> onConfirm.run());
+        confirmation.open();
+    }
+
+    /** The target server and object stand out as badges, so a wrong target is hard to miss. */
+    private static Component confirmationText(String text, String... facts) {
+        HorizontalLayout badges = new HorizontalLayout();
+        badges.setWrap(true);
+        for (String fact : facts) if (!fact.isBlank()) badges.add(new Badge(fact));
+        VerticalLayout content = new VerticalLayout(new Span(text));
+        if (badges.getComponentCount() > 0) content.add(badges);
+        content.setPadding(false);
+        return content;
+    }
+
+    private void exchangeFailure(Throwable failure) {
+        Throwable cause = unwrap(failure);
+        String raw = "";
+        if (cause instanceof EppWireDecodeException decode) {
+            xml.setRequest(decode.requestXml(), true);
+            raw = decode.responseXml();
+        }
+        xml.log().failure(message(cause), raw);
+        navigation.mark(form.group(), "ошибка");
+        onStatusChange.run();
+    }
+
+    /** Runs one server call; both OK buttons stay disabled until it finishes. */
+    private <T> void run(CompletableFuture<T> task, Consumer<T> onSuccess) {
+        busy = true;
+        syncXml();
+        UI ui = UI.getCurrent();
+        task.whenComplete(
+                (value, error) ->
+                        ui.access(
+                                () -> {
+                                    busy = false;
+                                    if (error != null) exchangeFailure(error);
+                                    else onSuccess.accept(value);
+                                    syncXml();
+                                }));
+    }
+
+    static Throwable unwrap(Throwable failure) {
+        Throwable cause = failure;
+        while (cause instanceof CompletionException && cause.getCause() != null)
+            cause = cause.getCause();
+        return cause;
+    }
+
+    static String message(Throwable cause) {
+        return cause.getMessage() == null ? cause.getClass().getSimpleName() : cause.getMessage();
+    }
+}

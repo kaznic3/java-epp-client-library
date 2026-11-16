@@ -1,0 +1,17 @@
+stages: [build]
+
+build-client:
+  stage: build
+  image: eclipse-temurin:25-jdk
+  variables:
+    MAVEN_OPTS: "-Dmaven.repo.local=$CI_PROJECT_DIR/.m2/repository"
+  cache:
+    key: maven-jdk25
+    paths:
+      - .m2/repository/
+  script:
+    - sh ./mvnw --batch-mode --no-transfer-progress -Dmaven.test.skip=true -pl epp-client-web -am verify
+  artifacts:
+    paths:
+      - epp-client-web/target/epp-client-web-*.jar
+    expire_in: 7 days

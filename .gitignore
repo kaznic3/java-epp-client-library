@@ -1,0 +1,47 @@
+# Local installation data and credentials.
+/private-input/
+/reserv/
+.env
+.env.*
+*.key
+*.pem
+*.der
+*.p12
+*.pfx
+*.jks
+*.keystore
+*.p7s
+*.p7m
+*.cms
+*.sig
+*-identity.txt
+# Build output and generated Spring/Vaadin frontend.
+target/
+.m2/
+node_modules/
+/epp-client-web/src/main/frontend/generated/
+/epp-client-web/src/main/bundles/
+/epp-client-web/package.json
+/epp-client-web/package-lock.json
+/epp-client-web/tsconfig.json
+/epp-client-web/types.d.ts
+*.class
+*.jar
+*.exe
+*.msi
+*.zip
+*.log
+hs_err_pid*
+# Local IDE state.
+.claude/
+.codex/
+.idea/
+.vscode/
+.settings/
+nbproject/
+nbactions.xml
+.classpath
+.project
+*.iml
+.DS_Store
+Thumbs.db
