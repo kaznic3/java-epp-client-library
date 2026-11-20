@@ -210,6 +210,8 @@ vaadin-badge[theme~="error"] { --vaadin-badge-text-color: var(--epp-danger);
 .epp-ds-row { padding: 8px 10px; border: 1px solid var(--epp-hairline); border-radius: 4px; box-sizing: border-box; }
 
 /* ---------- Login ---------- */
+.epp-balance { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.epp-balance[theme~="error"] { color: var(--epp-danger); font-weight: 700; }
 .login-screen { padding: 24px 16px; box-sizing: border-box; background: var(--epp-frame); }
 .login-card { width: 100%; max-width: 27rem; padding: 22px; border: 1px solid var(--epp-hairline-strong);
   border-radius: 4px; background: var(--epp-canvas); box-shadow: none; box-sizing: border-box; margin-block: auto; }
@@ -291,6 +293,12 @@ vaadin-badge[theme~="error"] { --vaadin-badge-text-color: var(--epp-danger);
   background: var(--epp-selection); color: var(--epp-text); border-radius: 3px; }
 .exchange-parameters { gap: 4px; }
 .exchange-parameters vaadin-button { font: var(--epp-fs-mono) var(--epp-font-mono); }
+/* Follow-up actions of a journal entry: poll ack, info after an unknown outcome. */
+.exchange-actions { gap: 4px; }
+.exchange-actions vaadin-button { margin-inline-start: -6px; }
+/* Download links that wrap an icon button keep the button's look. */
+.journal-header a, vaadin-dialog-overlay a:has(> vaadin-button), vaadin-dialog a:has(> vaadin-button) { text-decoration: none; }
+.epp-journal-download { color: var(--epp-accent); }
 
 .journal-filters { padding: 8px 12px; gap: 8px; box-sizing: border-box; }
 .journal-filters vaadin-text-field { width: 100%; }

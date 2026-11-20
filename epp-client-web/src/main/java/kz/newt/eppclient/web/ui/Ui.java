@@ -7,6 +7,7 @@ import com.vaadin.flow.component.HasValue;
 import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
+import com.vaadin.flow.component.confirmdialog.ConfirmDialog;
 import com.vaadin.flow.component.formlayout.FormLayout;
 import com.vaadin.flow.component.html.H5;
 import com.vaadin.flow.component.html.Span;
@@ -146,6 +147,19 @@ final class Ui {
                 Notification.show(
                         "Скопировано: " + shorten(value), 2000, Notification.Position.BOTTOM_END);
         notification.addThemeVariants(NotificationVariant.SUCCESS);
+    }
+
+    /**
+     * Moves the initial focus of an open confirmation to «Отмена», so a repeated Enter (or Ctrl+
+     * Enter on the form) does not confirm a destructive action. The web component focuses the
+     * confirm button on {@code vaadin-overlay-open}; this listener runs after it.
+     */
+    static void focusCancel(ConfirmDialog dialog) {
+        dialog.getElement()
+                .executeJs(
+                        "const dialog = this;"
+                                + "dialog.shadowRoot?.addEventListener('vaadin-overlay-open', () =>"
+                                + " dialog.querySelector('[slot=\"cancel-button\"]')?.focus());");
     }
 
     static String shorten(String value) {

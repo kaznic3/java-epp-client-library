@@ -3,10 +3,14 @@ package kz.newt.eppclient.web.ui;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.badge.Badge;
+import com.vaadin.flow.component.button.Button;
+import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.confirmdialog.ConfirmDialog;
 import com.vaadin.flow.component.html.Anchor;
+import com.vaadin.flow.component.html.AttachmentType;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.Span;
+import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.splitlayout.SplitLayout;
@@ -14,27 +18,42 @@ import com.vaadin.flow.server.streams.DownloadHandler;
 import com.vaadin.flow.server.streams.DownloadResponse;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
+import java.time.LocalDate;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
+import java.time.format.DateTimeParseException;
+import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import java.util.function.Consumer;
+import kz.newt.eppclient.EppMessageQueue;
 import kz.newt.eppclient.EppPreparedRequest;
 import kz.newt.eppclient.EppWireDecodeException;
 import kz.newt.eppclient.EppWireExchange;
 import kz.newt.eppclient.EppWireGreeting;
 import kz.newt.eppclient.kaznic.v2026.DetachedSignature;
+import kz.newt.eppclient.response.ContactInfoResult;
+import kz.newt.eppclient.response.DomainInfoResult;
+import kz.newt.eppclient.response.HostInfoResult;
+import kz.newt.eppclient.response.PollResult;
 import kz.newt.eppclient.web.session.EppConnectionService;
 import kz.newt.eppclient.web.session.ManualXmlInspector;
 import kz.newt.eppclient.web.session.ObjectHistory;
 import kz.newt.eppclient.web.session.ReplySummary;
 import kz.newt.eppclient.web.session.SessionHandles;
+import kz.newt.eppclient.xml.RawResponseXml;
 
 /**
  * Coordinates command forms, XML previews and the exchange journal for an authenticated session.
- * Each prepared request is submitted once; its reply updates the journal and navigation status.
+ * Each prepared request is submitted once; its reply updates the journal and navigation status. The
+ * journal outlives a lost session and is cleared on logout or when another account logs in.
  */
 final class Workbench extends SplitLayout {
+    private static final List<String> OBJECT_GROUPS = List.of("domain", "contact", "host");
+
     private final EppConnectionService connections;
     private final Runnable onStatusChange;
     private final NavigationPanel navigation;
@@ -47,6 +66,22 @@ final class Workbench extends SplitLayout {
     private long previewRevision;
     private boolean busy;
     private final SessionHandles handles = new SessionHandles();
+
+    /** Lower-case {@code login@host} whose exchanges the journal holds; null when empty. */
+    private String journalOwner;
+
+    /** Last reply or failure of a session that has ended, for the login screen. */
+    private String sessionEndNote = "";
+
+    /**
+     * What a request was submitted as. Its reply is attributed to this, not to the form, which
+     * stays editable while the request runs.
+     */
+    private record Sent(String command, String identifier, String group, boolean mutating) {
+        String title() {
+            return identifier.isBlank() ? command : command + " · " + identifier;
+        }
+    }
 
     /**
      * {@code openGroup} switches the command group through the shell's navigation; {@code
@@ -79,6 +114,7 @@ final class Workbench extends SplitLayout {
                         () -> connections.status().connected());
 
         form.onLoadNameservers(this::loadNameservers);
+        form.onLoadStatuses(this::loadStatuses);
         xml = new XmlView(this::sendXml, this::reuseParameter, this::openHistory);
 
         // Left column: the form above the manual XML; the right column is the journal only.
@@ -124,12 +160,58 @@ final class Workbench extends SplitLayout {
         form.focusIdentifier();
     }
 
-    /** Applies a journal parameter to the form, switching the command group when required. */
+    /**
+     * Applies a journal parameter to the form, switching the command group when required. An exDate
+     * opens domain:renew; a ROID is only copied, since it is never an object name.
+     */
     private void reuseParameter(ExchangeLog.Parameter parameter) {
-        String group = groupOf(parameter.label(), form.group());
+        String label = parameter.label();
+        if (label.endsWith("roid")) return;
+        if (label.endsWith("exDate")) {
+            renewFrom(parameter);
+            return;
+        }
+        String group = groupOf(label, form.group());
         if (!group.equals(form.group()) && NavigationPanel.GROUPS.contains(group))
             openGroup.accept(group);
         form.setIdentifier(parameter.value());
+    }
+
+    /** Opens domain:renew with the domain of the entry and its current expiration date. */
+    private void renewFrom(ExchangeLog.Parameter parameter) {
+        String date = expirationDate(parameter.value());
+        if (date.isEmpty()) {
+            form.error("Дата exDate не распознана: " + parameter.value());
+            return;
+        }
+        int colon = parameter.label().indexOf(':');
+        String prefix = colon < 0 ? "" : parameter.label().substring(0, colon + 1);
+        String name = parameter.related().getOrDefault(prefix + "name", "");
+        if (!"domain".equals(form.group())) openGroup.accept("domain");
+        form.openOperation("renew");
+        if (!name.isBlank()) form.setIdentifier(name);
+        form.setCurrentExpiration(date);
+    }
+
+    /**
+     * exDate is a dateTime such as {@code 2027-01-01T00:00:00.0Z}; renew takes its date in UTC as
+     * YYYY-MM-DD. Returns an empty string when the value is not a date.
+     */
+    static String expirationDate(String value) {
+        String text = value == null ? "" : value.strip();
+        try {
+            return OffsetDateTime.parse(text)
+                    .withOffsetSameInstant(ZoneOffset.UTC)
+                    .toLocalDate()
+                    .toString();
+        } catch (DateTimeParseException ignored) {
+            // Not a full dateTime; a plain date or a date prefix is accepted below.
+        }
+        try {
+            return LocalDate.parse(text.length() > 10 ? text.substring(0, 10) : text).toString();
+        } catch (DateTimeParseException ignored) {
+            return "";
+        }
     }
 
     /** Infers the command group from a parameter name, e.g. {@code domain:name → domain}. */
@@ -137,28 +219,76 @@ final class Workbench extends SplitLayout {
         if (label.startsWith("domain:")) return "domain";
         if (label.startsWith("contact:")) return "contact";
         if (label.startsWith("host:")) return "host";
-        if (label.startsWith("poll:") || "message id".equals(label)) return "poll";
+        if (label.startsWith("poll:") || "epp:poll".equals(label) || "message id".equals(label))
+            return "poll";
         return current;
     }
 
     void sessionConnected() {
+        EppConnectionService.Status state = connections.status();
+        String owner = (state.login() + "@" + state.host()).toLowerCase(Locale.ROOT);
+        // The journal belongs to one account; another login starts a new one.
+        if (journalOwner != null && !journalOwner.equals(owner)) clearJournal();
+        journalOwner = owner;
+        xml.log().owner(state.login());
+        sessionEndNote = "";
         form.setDefaults(connections.formDefaults());
         selectGroup(form.group());
     }
 
-    /** Clears requests, replies and form inputs for the current page, including on logout. */
-    void clear() {
+    /**
+     * Resets requests and form inputs when the session is lost or a login starts. The journal,
+     * session suggestions and navigation marks are kept for the same account.
+     */
+    void suspend() {
         ++previewRevision;
         forgetPrepared();
         busy = false;
-        handles.clear();
-        form.suggest(handles);
         form.setDefaults(Map.of());
         form.clear();
         xml.setRequest("", false);
+        syncXml();
+    }
+
+    /** Clears requests, replies, the journal and form inputs: logout and application exit. */
+    void clear() {
+        suspend();
+        clearJournal();
+        journalOwner = null;
+        sessionEndNote = "";
+    }
+
+    private void clearJournal() {
+        handles.clear();
+        form.suggest(handles);
         xml.log().clear();
         navigation.clearMarks();
-        syncXml();
+    }
+
+    /** Last reply code and message of the session that has ended; empty otherwise. */
+    String sessionEndNote() {
+        return sessionEndNote;
+    }
+
+    /** Number of exchanges that logout or exit would discard. */
+    int journalSize() {
+        return xml.log().size();
+    }
+
+    /** Link that downloads the journal as a ZIP, for the logout and exit confirmations. */
+    Anchor journalDownload() {
+        Anchor download =
+                new Anchor(
+                        xml.log().exportHandler(),
+                        AttachmentType.DOWNLOAD,
+                        "Выгрузить журнал обмена (ZIP)");
+        download.addClassName("epp-journal-download");
+        return download;
+    }
+
+    /** Remembers why the session ended when the reply has left it closed. */
+    private void noteIfSessionEnded(String text) {
+        if (!connections.status().connected()) sessionEndNote = text;
     }
 
     // ---------- preview ----------
@@ -166,14 +296,62 @@ final class Workbench extends SplitLayout {
     private void loadNameservers() {
         if (busy || form.identifier().isBlank()) return;
         EppConnectionService.Status expected = connections.status();
+        Sent sent = new Sent("domain:info", form.identifier(), "domain", false);
         forgetPrepared();
         run(
-                connections.loadNameservers(form.identifier(), expected),
+                connections.loadNameservers(sent.identifier(), expected),
+                sent,
                 exchange -> {
                     if (connections.status() != expected) return;
-                    showExchange("domain:info · текущие NS", exchange, "");
+                    showExchange("domain:info · текущие NS", sent, exchange, "");
                     requestPreview();
-                });
+                },
+                null);
+    }
+
+    /** Reads the object's statuses with info and narrows the add and remove lists to them. */
+    private void loadStatuses() {
+        if (busy) return;
+        String id = form.identifier();
+        if (id.isBlank()) {
+            form.error("Требуется идентификатор объекта для загрузки статусов");
+            return;
+        }
+        EppConnectionService.Status expected = connections.status();
+        if (!expected.connected()) {
+            form.error("Нет активного EPP-сеанса. Требуется повторное подключение.");
+            onStatusChange.run();
+            return;
+        }
+        String group = form.group();
+        Sent sent = new Sent(group + ":info", id, group, false);
+        String title = sent.title() + " · текущие статусы";
+        forgetPrepared();
+        formReady(false);
+        xml.log().request(title, "", "");
+        xml.log().waiting("Получение текущих статусов…");
+        run(
+                connections
+                        .prepare(group, "info", id, Map.of())
+                        .thenCompose(request -> connections.execute(request, expected)),
+                sent,
+                exchange -> {
+                    showExchange(title, sent, exchange, "");
+                    Object data = exchange.reply().data();
+                    List<String> statuses =
+                            data instanceof DomainInfoResult info
+                                    ? info.statuses()
+                                    : data instanceof ContactInfoResult info
+                                            ? info.statuses()
+                                            : data instanceof HostInfoResult info
+                                                    ? info.statuses()
+                                                    : null;
+                    if (statuses != null
+                            && connections.status() == expected
+                            && form.group().equals(group)) form.setCurrentStatuses(id, statuses);
+                    requestPreview();
+                },
+                null);
     }
 
     private void requestPreview() {
@@ -298,6 +476,15 @@ final class Workbench extends SplitLayout {
         }
     }
 
+    /** The form's command as submitted now; replies and failures are attributed to it. */
+    private Sent current() {
+        return new Sent(
+                form.command(),
+                form.identifier(),
+                form.group(),
+                CommandCatalog.needsConfirmation(form.command(), form.transferAction()));
+    }
+
     private void prepareAndSendAccountInfo() {
         EppConnectionService.Status selectedSession = connections.status();
         if (!selectedSession.connected()) {
@@ -337,7 +524,7 @@ final class Workbench extends SplitLayout {
                                             prepared = value;
                                             preparedSession = selectedSession;
                                             xml.setRequest(value.xml(), false);
-                                            submitPrepared(value, selectedSession);
+                                            submit(value, selectedSession, current(), null);
                                         }));
     }
 
@@ -353,45 +540,58 @@ final class Workbench extends SplitLayout {
             return;
         }
         if (!CommandCatalog.needsConfirmation(command, form.transferAction())) {
-            submitPrepared(selected, selectedSession);
+            submit(selected, selectedSession, current(), null);
             return;
         }
         boolean destructive = CommandCatalog.destructive(command);
+        String identifier = form.identifier();
         confirm(
-                "Подтверждение отправки: " + command,
-                "Операция изменяет данные реестра. Подтверждение относится к текущему XML-запросу.",
+                "Подтверждение отправки: "
+                        + command
+                        + (identifier.isBlank() ? "" : " · " + identifier),
+                CommandCatalog.confirmationText(command),
                 destructive ? "Удалить" : "Отправить команду",
                 destructive,
                 () -> {
                     if (prepared == selected && preparedSession == selectedSession)
-                        submitPrepared(selected, selectedSession);
+                        submit(selected, selectedSession, current(), null);
                 },
                 "Сервер: " + connections.status().host(),
-                form.identifier().isBlank() ? "" : "Объект: " + form.identifier());
+                identifier.isBlank() ? "" : "Объект: " + identifier);
     }
 
-    private void submitPrepared(
-            EppPreparedRequest<?> selected, EppConnectionService.Status selectedSession) {
+    /**
+     * Sends a prepared request and records it in the journal and the object history. A request that
+     * did not come from the form passes {@code afterReply}, which restores the form's own preview
+     * once the reply or failure is shown.
+     */
+    private void submit(
+            EppPreparedRequest<?> selected,
+            EppConnectionService.Status selectedSession,
+            Sent sent,
+            Runnable afterReply) {
         if (connections.status() != selectedSession) {
             sessionChanged();
             return;
         }
         ObjectHistory.Scope scope = captureHistoryScope(selectedSession);
         if (scope == null) return;
-        String identifier = form.identifier();
-        String title = identifier.isBlank() ? form.command() : form.command() + " · " + identifier;
+        String title = sent.title();
         forgetPrepared();
         formReady(false);
         // The status explains why submission remains disabled until a new request is prepared.
-        form.note(
-                "Запрос отправлен. Ответ отображается в журнале. Повторная отправка требует"
-                        + " изменения полей или действия «Новый запрос».");
+        if (afterReply == null)
+            form.note(
+                    "Запрос отправлен. Ответ отображается в журнале. Повторная отправка требует"
+                            + " изменения полей или действия «Новый запрос».");
         xml.setRequest(selected.xml(), true);
         xml.log().request(title, selected.xml(), "XML запроса");
         xml.log().waiting("Ожидание ответа сервера…");
         run(
                 recordHistory(connections.execute(selected, selectedSession), scope),
-                result -> showExchange(title, result.exchange(), result.warning()));
+                sent,
+                result -> showExchange(title, sent, result.exchange(), result.warning()),
+                afterReply);
     }
 
     private void forgetPrepared() {
@@ -407,18 +607,108 @@ final class Workbench extends SplitLayout {
         onStatusChange.run();
     }
 
+    // ---------- poll ack and info from the journal ----------
+
+    /** Adds «Подтвердить (ack)» for a message read with poll req. */
+    private void offerAck(VerticalLayout body, String messageId) {
+        Button ack = new Button("Подтвердить (ack)", VaadinIcon.CHECK.create());
+        ack.addThemeVariants(ButtonVariant.TERTIARY, ButtonVariant.SMALL);
+        ack.setTooltipText("Отправить poll ack для сообщения " + messageId);
+        ack.addClickListener(event -> confirmAck(messageId, ack));
+        ExchangeLog.action(body, ack);
+    }
+
+    /** Sends poll ack for {@code messageId} after the usual confirmation of poll:ack. */
+    private void confirmAck(String messageId, Button ack) {
+        if (busy) {
+            form.error("Требуется дождаться ответа на текущий запрос.");
+            return;
+        }
+        EppConnectionService.Status session = connections.status();
+        if (!session.connected()) {
+            form.error("Нет активного EPP-сеанса. Требуется повторное подключение.");
+            onStatusChange.run();
+            return;
+        }
+        confirm(
+                "Подтверждение отправки: poll:ack · " + messageId,
+                CommandCatalog.confirmationText("poll:ack"),
+                "Подтвердить (ack)",
+                false,
+                () -> {
+                    if (busy) return;
+                    if (connections.status() != session) {
+                        sessionChanged();
+                        return;
+                    }
+                    ack.setEnabled(false);
+                    Sent sent = new Sent("poll:ack", messageId, "poll", true);
+                    ++previewRevision;
+                    forgetPrepared();
+                    busy = true;
+                    formReady(false);
+                    UI ui = UI.getCurrent();
+                    connections
+                            .prepare("poll", "ack", messageId, Map.of())
+                            .whenComplete(
+                                    (value, error) ->
+                                            ui.access(
+                                                    () -> {
+                                                        busy = false;
+                                                        if (error != null
+                                                                || connections.status()
+                                                                        != session) {
+                                                            ack.setEnabled(true);
+                                                            if (error != null)
+                                                                form.error(
+                                                                        "Ошибка: "
+                                                                                + message(
+                                                                                        unwrap(
+                                                                                                error)));
+                                                            else sessionChanged();
+                                                            requestPreview();
+                                                            return;
+                                                        }
+                                                        submit(
+                                                                value,
+                                                                session,
+                                                                sent,
+                                                                this::requestPreview);
+                                                    }));
+                },
+                "Сервер: " + session.host(),
+                "Сообщение: " + messageId);
+    }
+
+    /** Opens info for the object of a command whose outcome on the server is unknown. */
+    private Button infoButton(Sent sent) {
+        Button check =
+                new Button(
+                        "Проверить через " + sent.group() + ":info",
+                        VaadinIcon.SEARCH.create(),
+                        event -> {
+                            if (busy) return;
+                            if (!sent.group().equals(form.group())) openGroup.accept(sent.group());
+                            form.openOperation("info");
+                            form.setIdentifier(sent.identifier());
+                        });
+        check.addThemeVariants(ButtonVariant.TERTIARY, ButtonVariant.SMALL);
+        return check;
+    }
+
     private void hello() {
         String request = xml.text();
+        Sent sent = current();
         ++previewRevision;
         prepared = null;
         formReady(false);
         xml.setRequest(request, true);
         xml.log().request("session:hello", request, "XML запроса");
         xml.log().waiting("Ожидание приветствия сервера…");
-        run(connections.hello(), this::showGreeting);
+        run(connections.hello(), sent, exchange -> showGreeting(exchange, sent), null);
     }
 
-    private void showGreeting(EppWireGreeting exchange) {
+    private void showGreeting(EppWireGreeting exchange, Sent sent) {
         xml.setRequest(exchange.requestXml(), true);
         xml.log()
                 .reply(
@@ -427,7 +717,7 @@ final class Workbench extends SplitLayout {
                         ReplySummary.greeting(exchange),
                         exchange.responseXml(),
                         "XML ответа");
-        navigation.mark(form.group(), "✓");
+        navigation.mark(sent.group(), "✓");
         formReady(true);
     }
 
@@ -455,6 +745,7 @@ final class Workbench extends SplitLayout {
 
     private void submitPasswordChange(
             String password, EppConnectionService.Status selectedSession) {
+        Sent sent = current();
         ++previewRevision;
         formReady(false);
         form.clearPasswords();
@@ -462,6 +753,7 @@ final class Workbench extends SplitLayout {
         xml.log().waiting("Смена пароля…");
         run(
                 connections.changePassword(password, selectedSession),
+                sent,
                 result -> {
                     xml.setRequest(result.exchange().requestXml(), true);
                     StringBuilder text = new StringBuilder(ReplySummary.of(result.exchange()));
@@ -491,9 +783,18 @@ final class Workbench extends SplitLayout {
                                     text.toString(),
                                     result.exchange().responseXml(),
                                     "XML ответа");
-                    navigation.mark(form.group(), code);
+                    navigation.mark(sent.group(), code);
+                    noteIfSessionEnded(
+                            "Смена пароля: "
+                                    + code
+                                    + " "
+                                    + result.exchange().reply().result().message()
+                                    + (result.sessionNote().isBlank()
+                                            ? ""
+                                            : "\n" + result.sessionNote()));
                     onStatusChange.run();
-                });
+                },
+                null);
     }
 
     private void identityDocument() {
@@ -504,6 +805,7 @@ final class Workbench extends SplitLayout {
         xml.log().waiting("Получение сведений о домене и контакте регистранта…");
         run(
                 connections.identityDocument(name),
+                current(),
                 result -> {
                     String requests =
                             pair(
@@ -533,7 +835,8 @@ final class Workbench extends SplitLayout {
                         xml.setRequest(requests, true);
                         formReady(true);
                     }
-                });
+                },
+                null);
     }
 
     /** Combines domain:info and contact:info XML associated with an identity document. */
@@ -567,6 +870,7 @@ final class Workbench extends SplitLayout {
         xml.log().waiting("Ожидание HTTPS RDAP-ответа…");
         run(
                 connections.rdap(type, query, form.rdapBaseUrl()),
+                current(),
                 result -> {
                     xml.log()
                             .reply(
@@ -581,7 +885,8 @@ final class Workbench extends SplitLayout {
                         xml.setRequest("GET " + result.response().uri(), true);
                         formReady(true);
                     }
-                });
+                },
+                null);
     }
 
     private void sendManual(String draft) {
@@ -593,27 +898,31 @@ final class Workbench extends SplitLayout {
             return;
         }
         if (inspection.readOnlyObject()) {
-            submitManual(draft, inspection.action());
+            submitManual(draft, inspection);
             return;
         }
         EppConnectionService.Status confirmedSession = connections.status();
+        boolean destructive = CommandCatalog.destructive(inspection.action());
         confirm(
                 "Подтверждение отправки: " + inspection.action(),
-                "XML передаётся без изменений. Запрос может изменять данные" + " реестра.",
+                destructive
+                        ? "XML передаётся без изменений. "
+                                + CommandCatalog.confirmationText(inspection.action())
+                        : "XML передаётся без изменений. Запрос может изменять данные реестра.",
                 "Отправить XML",
-                CommandCatalog.destructive(inspection.action()),
+                destructive,
                 () -> {
                     if (!draft.equals(xml.text()) || confirmedSession != connections.status()) {
                         xml.error(
                                 "XML-запрос или EPP-сеанс изменился. Требуется повторная проверка и подтверждение отправки.");
                         return;
                     }
-                    submitManual(draft, inspection.action());
+                    submitManual(draft, inspection);
                 },
                 "Сервер: " + confirmedSession.host());
     }
 
-    private void submitManual(String draft, String action) {
+    private void submitManual(String draft, ManualXmlInspector.Inspection inspection) {
         EppConnectionService.Status selectedSession = connections.status();
         if (!selectedSession.connected()) {
             xml.error("Нет активного EPP-сеанса. Требуется повторное подключение.");
@@ -622,6 +931,10 @@ final class Workbench extends SplitLayout {
         }
         ObjectHistory.Scope scope = captureHistoryScope(selectedSession);
         if (scope == null) return;
+        String action = inspection.action();
+        // The object of hand-written XML is not known here; only its reply data is harvested.
+        Sent sent =
+                new Sent(action, "", groupOf(action, form.group()), !inspection.readOnlyObject());
         String title = "XML · " + action;
         ++previewRevision;
         forgetPrepared();
@@ -631,7 +944,9 @@ final class Workbench extends SplitLayout {
         xml.log().waiting("Ожидание ответа сервера…");
         run(
                 recordHistory(connections.executeXml(draft, selectedSession), scope),
-                result -> showExchange(title, result.exchange(), result.warning()));
+                sent,
+                result -> showExchange(title, sent, result.exchange(), result.warning()),
+                null);
     }
 
     private void openHistory() {
@@ -676,19 +991,34 @@ final class Workbench extends SplitLayout {
                 });
     }
 
-    private void showExchange(String title, EppWireExchange<?> exchange, String warning) {
+    private void showExchange(
+            String title, Sent sent, EppWireExchange<?> exchange, String warning) {
         xml.setRequest(exchange.requestXml(), true);
         String code = ReplySummary.code(exchange);
-        handles.observe(form.command(), form.identifier(), exchange);
+        handles.observe(sent.command(), sent.identifier(), exchange);
         form.suggest(handles);
-        xml.log()
-                .reply(
-                        title,
-                        code,
-                        ReplySummary.of(exchange) + warning,
-                        exchange.responseXml(),
-                        "XML ответа");
-        navigation.mark(form.group(), code);
+        VerticalLayout body =
+                xml.log()
+                        .reply(
+                                title,
+                                code,
+                                ReplySummary.of(exchange) + warning,
+                                exchange.requestXml(),
+                                "XML запроса",
+                                exchange.responseXml(),
+                                "XML ответа");
+        if ("poll:req".equals(sent.command())
+                && exchange.reply().data() instanceof PollResult poll
+                && poll.messageId() != null
+                && !poll.messageId().isBlank()) offerAck(body, poll.messageId());
+        navigation.mark(sent.group(), code);
+        String explanation = ReplySummary.explain(exchange.reply().result().code());
+        noteIfSessionEnded(
+                "Последний ответ сервера: "
+                        + code
+                        + " "
+                        + exchange.reply().result().message()
+                        + (explanation.isEmpty() ? "" : "\n" + explanation));
         onStatusChange.run();
     }
 
@@ -709,6 +1039,8 @@ final class Workbench extends SplitLayout {
         if (danger) confirmation.setConfirmButtonTheme("error primary");
         confirmation.addConfirmListener(event -> onConfirm.run());
         confirmation.open();
+        // A destructive command must not be confirmed by a repeated Enter or Ctrl+Enter.
+        if (danger) Ui.focusCancel(confirmation);
     }
 
     /** Displays the target server and object as badges in the confirmation dialog. */
@@ -722,20 +1054,56 @@ final class Workbench extends SplitLayout {
         return content;
     }
 
-    private void exchangeFailure(Throwable failure) {
+    private void exchangeFailure(Throwable failure, Sent sent) {
         Throwable cause = unwrap(failure);
         String raw = "";
+        String messageId = "";
+        StringBuilder text = new StringBuilder(message(cause));
         if (cause instanceof EppWireDecodeException decode) {
             xml.setRequest(decode.requestXml(), true);
             raw = decode.responseXml();
+            for (int code : RawResponseXml.resultCodes(raw)) {
+                text.append("\nКод в ответе: ").append(code);
+                String explanation = ReplySummary.explain(code);
+                if (!explanation.isEmpty()) text.append(" — ").append(explanation);
+            }
+            EppMessageQueue queue = decode.messageQueue();
+            if (queue != null) messageId = queue.messageId();
         }
-        xml.log().failure(message(cause), raw);
-        navigation.mark(form.group(), "ошибка");
+        // A transport failure or timeout after sending leaves a registry change undetermined.
+        boolean unknown =
+                sent.mutating()
+                        && cause instanceof IOException
+                        && !(cause instanceof EppWireDecodeException);
+        if (unknown)
+            text.append(
+                    "\nВнимание: исход команды на сервере неизвестен — запрос мог быть выполнен"
+                            + " до разрыва соединения или истечения времени ожидания. Перед"
+                            + " повторной отправкой требуется проверка объекта командой info.");
+        VerticalLayout body = xml.log().failure(text.toString(), raw);
+        if (unknown && !sent.identifier().isBlank() && OBJECT_GROUPS.contains(sent.group()))
+            ExchangeLog.action(body, infoButton(sent));
+        if ("poll:req".equals(sent.command()) && messageId != null && !messageId.isBlank())
+            offerAck(body, messageId);
+        navigation.mark(sent.group(), "ошибка");
+        noteIfSessionEnded(
+                "Последняя команда: "
+                        + sent.title()
+                        + " — "
+                        + message(cause)
+                        + (unknown
+                                ? "\nИсход команды на сервере неизвестен: после входа требуется"
+                                        + " проверка объекта командой info."
+                                : ""));
         onStatusChange.run();
     }
 
-    /** Runs one server call; both OK buttons stay disabled until it finishes. */
-    private <T> void run(CompletableFuture<T> task, Consumer<T> onSuccess) {
+    /**
+     * Runs one server call; both OK buttons stay disabled until it finishes. {@code sent} names the
+     * command a failure is attributed to; {@code afterwards}, if any, runs after either outcome.
+     */
+    private <T> void run(
+            CompletableFuture<T> task, Sent sent, Consumer<T> onSuccess, Runnable afterwards) {
         busy = true;
         syncXml();
         UI ui = UI.getCurrent();
@@ -744,8 +1112,9 @@ final class Workbench extends SplitLayout {
                         ui.access(
                                 () -> {
                                     busy = false;
-                                    if (error != null) exchangeFailure(error);
+                                    if (error != null) exchangeFailure(error, sent);
                                     else onSuccess.accept(value);
+                                    if (afterwards != null) afterwards.run();
                                     syncXml();
                                 }));
     }

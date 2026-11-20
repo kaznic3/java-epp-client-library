@@ -206,6 +206,11 @@ final class FormCommandFactory {
     }
 
     private static void requireSeparateUnlock(List<String> add, List<String> remove) {
+        // The same status in both lists is a contradiction the server rejects with a 2xxx code.
+        for (String code : add)
+            if (remove.contains(code))
+                throw new IllegalArgumentException(
+                        "Статус " + code + " указан одновременно для добавления и снятия");
         if (remove.contains("clientUpdateProhibited") && (!add.isEmpty() || remove.size() > 1))
             throw new IllegalArgumentException(
                     "Снятие clientUpdateProhibited выполняется отдельной командой до изменения остальных статусов");

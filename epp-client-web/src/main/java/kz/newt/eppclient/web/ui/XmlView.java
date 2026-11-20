@@ -3,6 +3,8 @@ package kz.newt.eppclient.web.ui;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
+import com.vaadin.flow.component.html.Anchor;
+import com.vaadin.flow.component.html.AttachmentType;
 import com.vaadin.flow.component.html.H4;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.icon.VaadinIcon;
@@ -110,7 +112,8 @@ final class XmlView extends VerticalLayout {
         H4 historyTitle = new H4("Журнал обмена");
         historyTitle.addClassName("epp-pane-title");
         HorizontalLayout historyHeader =
-                new HorizontalLayout(historyTitle, log.count(), savedHistory, clear);
+                new HorizontalLayout(
+                        historyTitle, log.count(), savedHistory, exportJournal(log), clear);
         historyHeader.addClassName("journal-header");
         historyHeader.addClassName("epp-pane-header");
         historyHeader.setWidthFull();
@@ -124,6 +127,17 @@ final class XmlView extends VerticalLayout {
         journal.setSpacing(false);
         journal.add(historyHeader, log.filters(), history);
         journal.expand(history);
+    }
+
+    /** Icon button that downloads the journal as a ZIP with one file per exchange. */
+    static Anchor exportJournal(ExchangeLog log) {
+        Button button = new Button(VaadinIcon.DOWNLOAD.create());
+        button.addThemeVariants(ButtonVariant.TERTIARY);
+        button.setTooltipText("Выгрузить журнал в ZIP: XML запросов и ответов, секреты скрыты");
+        button.setAriaLabel("Выгрузить журнал");
+        Anchor download = new Anchor(log.exportHandler(), AttachmentType.DOWNLOAD, "");
+        download.add(button);
+        return download;
     }
 
     /** The exchange history with its own scroll; the workbench shows it as the right column. */

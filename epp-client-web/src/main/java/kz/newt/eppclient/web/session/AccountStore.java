@@ -1,9 +1,18 @@
 package kz.newt.eppclient.web.session;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.FileSystems;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
+import java.nio.file.attribute.AclEntry;
+import java.nio.file.attribute.AclEntryPermission;
+import java.nio.file.attribute.AclEntryType;
+import java.nio.file.attribute.AclFileAttributeView;
+import java.nio.file.attribute.PosixFileAttributeView;
+import java.nio.file.attribute.PosixFilePermissions;
+import java.nio.file.attribute.UserPrincipal;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -11,12 +20,16 @@ import java.sql.SQLException;
 import java.sql.Statement;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Base64;
 import java.util.Comparator;
+import java.util.EnumSet;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Properties;
+import java.util.Set;
 import kz.newt.eppclient.EppConfigFile;
 import org.sqlite.SQLiteConfig;
 
@@ -25,10 +38,14 @@ import org.sqlite.SQLiteConfig;
  * credential settings as name/value pairs, plus the login-screen preferences. Relative TLS store
  * paths resolve against the settings directory.
  *
+ * <p>The EPP password and the key/trust store passwords are stored encrypted with Windows DPAPI
+ * ({@code dpapi:} prefix), readable only by the same Windows user. Values saved before encryption
+ * are read as they are and encrypted on startup; where DPAPI is unavailable they stay plaintext.
+ *
  * <p>Profiles of earlier versions ({@code profiles/<login>.properties}, {@code profileN.properties}
  * with {@code secrets.properties}, {@code login.properties}) are imported by {@link #importFiles()}
- * and moved to {@code old/}. A {@code .properties} file without credentials stays in {@code
- * profiles/} as a server template for new accounts.
+ * and moved to {@code old/} with their passwords blanked. A {@code .properties} file without
+ * credentials stays in {@code profiles/} as a server template for new accounts.
  */
 public final class AccountStore {
     public static final String DATABASE = "accounts.sqlite";
@@ -36,9 +53,76 @@ public final class AccountStore {
     private static final String BACKUP = "old";
     private static final String LOGIN = "credentials.login";
     private static final String PASSWORD = "credentials.password";
-    private static final int SCHEMA = 1;
+    private static final int SCHEMA = 2;
+
+    /** Settings stored encrypted. */
+    private static final Set<String> SECRETS =
+            Set.of(PASSWORD, "tls.keyStorePassword", "tls.trustStorePassword");
+
+    /** Prefix of a DPAPI-encrypted value (Base64 after the prefix). */
+    private static final String PROTECTED = "dpapi:";
+
+    /** Prefix of a plaintext value that would otherwise look encrypted. */
+    private static final String PLAIN = "plain:";
 
     public record Preferences(String account, boolean autoLogin) {}
+
+    /** Account setting: minutes between automatic poll rounds; absent or 0 means off. */
+    static final String POLL_MINUTES = "session.pollMinutes";
+
+    /** Account setting: a balance below this raw {@code account:balance} value is a warning. */
+    static final String BALANCE_THRESHOLD = "session.balanceThreshold";
+
+    /**
+     * Background work for the session of one account, stored with its settings.
+     *
+     * @param pollMinutes minutes between automatic poll rounds, 0 when off
+     * @param balanceThreshold balance below which the header warns; null when off
+     */
+    public record SessionSettings(int pollMinutes, java.math.BigDecimal balanceThreshold) {
+        public static final SessionSettings OFF = new SessionSettings(0, null);
+
+        /** Interval offered when automatic poll is switched on. */
+        public static final int DEFAULT_POLL_MINUTES = 15;
+
+        public static final int MIN_POLL_MINUTES = 5;
+        public static final int MAX_POLL_MINUTES = 1440;
+
+        public SessionSettings {
+            if (pollMinutes != 0
+                    && (pollMinutes < MIN_POLL_MINUTES || pollMinutes > MAX_POLL_MINUTES))
+                throw new IllegalArgumentException(
+                        "Интервал poll: от "
+                                + MIN_POLL_MINUTES
+                                + " до "
+                                + MAX_POLL_MINUTES
+                                + " минут");
+        }
+
+        public boolean polling() {
+            return pollMinutes > 0;
+        }
+
+        /** Reads the settings of an account; malformed values count as switched off. */
+        public static SessionSettings of(Properties values) {
+            if (values == null) return OFF;
+            int minutes = 0;
+            try {
+                minutes = Integer.parseInt(values.getProperty(POLL_MINUTES, "0").trim());
+            } catch (NumberFormatException ignored) {
+                // Treated as off.
+            }
+            if (minutes < MIN_POLL_MINUTES || minutes > MAX_POLL_MINUTES) minutes = 0;
+            java.math.BigDecimal threshold = null;
+            String text = values.getProperty(BALANCE_THRESHOLD, "").trim();
+            try {
+                if (!text.isEmpty()) threshold = new java.math.BigDecimal(text);
+            } catch (NumberFormatException ignored) {
+                // Treated as off.
+            }
+            return new SessionSettings(minutes, threshold);
+        }
+    }
 
     private final Path root;
     private final Path database;
@@ -98,22 +182,42 @@ public final class AccountStore {
 
     /**
      * Server settings for credentials typed on the login screen: the selected account, otherwise an
-     * account or a template of the same server; null when nothing matches.
+     * account or a template of the same server; null when nothing matches. The TLS settings of the
+     * selected account are kept only for its own server (see {@link #forHost}).
      */
     public Properties baseFor(String selected, String host) throws IOException {
         if (selected != null) {
             Properties values = settings(selected);
-            if (values != null) return values;
+            if (values != null) return forHost(values, host);
         }
-        String server = host == null ? "" : host.trim();
         for (String login : accounts()) {
             Properties values = settings(login);
-            if (values != null && server.equals(values.getProperty("server.host", "").trim()))
-                return values;
+            if (values != null && sameHost(values, host)) return values;
         }
-        for (Properties template : templates())
-            if (server.equals(template.getProperty("server.host", "").trim())) return template;
+        for (Properties template : templates()) if (sameHost(template, host)) return template;
         return null;
+    }
+
+    /** Whether {@code base} describes the server {@code host} (host names ignore case). */
+    public static boolean sameHost(Properties base, String host) {
+        if (base == null || host == null || host.isBlank()) return false;
+        return base.getProperty("server.host", "").trim().equalsIgnoreCase(host.trim());
+    }
+
+    /**
+     * A copy of {@code base} for connecting to {@code host}. For another server the TLS settings
+     * ({@code server.tls}, {@code server.allowPlaintextForOte}, {@code tls.*}) are not inherited:
+     * plaintext allowed for a test server must never carry over to a production one, so the copy
+     * has TLS on with the system stores.
+     */
+    public static Properties forHost(Properties base, String host) {
+        Properties values = new Properties();
+        values.putAll(base);
+        if (sameHost(base, host)) return values;
+        for (String name : base.stringPropertyNames())
+            if (name.startsWith("tls.")) values.remove(name);
+        tls(values, true);
+        return values;
     }
 
     /** The first server template in {@code profiles/}, for example the shipped testepp. */
@@ -136,11 +240,14 @@ public final class AccountStore {
         return templates;
     }
 
-    /** Settings of a new or changed account: {@code base} server settings plus the four fields. */
+    /**
+     * Settings of a new or changed account: {@code base} server settings plus the four fields. TLS
+     * settings of {@code base} are kept only when it is for the same server (see {@link #forHost}).
+     */
     public static Properties configure(
             Properties base, String login, String password, String host, int port) {
         Properties values = new Properties();
-        if (base != null) values.putAll(base);
+        if (base != null) values.putAll(forHost(base, host));
         else values.setProperty("server.profile", "kaznic:2026");
         values.remove("login.auto");
         values.setProperty("server.host", host.trim());
@@ -162,7 +269,8 @@ public final class AccountStore {
 
     /**
      * Adds the account named by {@code credentials.login} or replaces the settings of the saved
-     * one.
+     * one. A saved account keeps its login as saved, even when typed in another case, so that the
+     * object history of the registrar stays under one login.
      *
      * @return the saved login
      */
@@ -171,7 +279,15 @@ public final class AccountStore {
         String login = values.getProperty(LOGIN, "").trim();
         if (login.isEmpty() || values.getProperty(PASSWORD, "").isEmpty())
             throw new IllegalArgumentException("Требуются логин и пароль");
-        return transaction(connection -> write(connection, login, values));
+        return transaction(
+                connection -> {
+                    String saved = stored(connection, login);
+                    String name = saved != null ? saved : login;
+                    Properties copy = new Properties();
+                    copy.putAll(values);
+                    copy.setProperty(LOGIN, name);
+                    return write(connection, name, copy);
+                });
     }
 
     /** Removes the account and its settings; the remembered choice is forgotten with it. */
@@ -202,6 +318,49 @@ public final class AccountStore {
                         throw new IllegalArgumentException("Учётная запись не найдена: " + login);
                     values.setProperty(PASSWORD, newPassword);
                     return write(connection, stored(connection, login), values);
+                });
+    }
+
+    /** Automatic poll and balance warning of a saved account; off when it is not saved. */
+    public SessionSettings sessionSettings(String login) throws IOException {
+        return SessionSettings.of(settings(login));
+    }
+
+    /**
+     * Replaces only the poll interval and the balance threshold of a saved account; its other
+     * settings, credentials included, are not rewritten.
+     */
+    public void saveSessionSettings(String login, SessionSettings values) throws IOException {
+        transaction(
+                connection -> {
+                    String saved = stored(connection, login);
+                    if (saved == null)
+                        throw new IllegalArgumentException("Учётная запись не найдена: " + login);
+                    long id = id(connection, saved);
+                    update(
+                            connection,
+                            "DELETE FROM account_settings WHERE account_id = ? AND name IN (?, ?)",
+                            id,
+                            POLL_MINUTES,
+                            BALANCE_THRESHOLD);
+                    String insert =
+                            "INSERT INTO account_settings (account_id, name, value) VALUES (?, ?,"
+                                    + " ?)";
+                    if (values.polling())
+                        update(
+                                connection,
+                                insert,
+                                id,
+                                POLL_MINUTES,
+                                Integer.toString(values.pollMinutes()));
+                    if (values.balanceThreshold() != null)
+                        update(
+                                connection,
+                                insert,
+                                id,
+                                BALANCE_THRESHOLD,
+                                values.balanceThreshold().toPlainString());
+                    return null;
                 });
     }
 
@@ -266,10 +425,11 @@ public final class AccountStore {
                         ? EppConfigFile.read(secretsFile)
                         : new Properties();
         Map<String, String> imported = new HashMap<>();
-        boolean secretsUsed = false;
+        Set<String> importedSecrets = new LinkedHashSet<>();
         int added = 0;
         for (Path file : propertiesFiles(directory)) {
             Properties values = EppConfigFile.read(file);
+            String sharedPrefix = null;
             if (!hasCredentials(values)) {
                 String prefix = EppConfigFile.secretPrefix(file);
                 for (String key : secrets.stringPropertyNames())
@@ -277,7 +437,7 @@ public final class AccountStore {
                         values.setProperty(
                                 key.substring(prefix.length()), secrets.getProperty(key));
                 if (!hasCredentials(values)) continue;
-                secretsUsed = true;
+                sharedPrefix = prefix;
             }
             values.remove("login.auto");
             rebase(values, directory);
@@ -290,11 +450,25 @@ public final class AccountStore {
                                 write(connection, login, values);
                                 return true;
                             });
-            if (fresh) added++;
+            // A conflicting account must be reconciled before its source can be redacted.
+            if (!fresh) continue;
+            added++;
+            if (sharedPrefix != null) {
+                String prefix = sharedPrefix;
+                secrets.stringPropertyNames().stream()
+                        .filter(key -> key.startsWith(prefix))
+                        .forEach(importedSecrets::add);
+            }
             imported.put(relative(file), login);
-            backup(file, PROFILES);
+            protectBackup(backup(file, PROFILES));
         }
-        if (secretsUsed) backup(secretsFile, "");
+        if (!importedSecrets.isEmpty()) {
+            Properties remaining = new Properties();
+            remaining.putAll(secrets);
+            importedSecrets.forEach(remaining::remove);
+            if (remaining.isEmpty()) protectBackup(backup(secretsFile, ""));
+            else EppConfigFile.write(secretsFile, remaining);
+        }
         if (Files.isRegularFile(preferencesFile)) {
             Properties remembered = EppConfigFile.read(preferencesFile);
             String login =
@@ -372,8 +546,12 @@ public final class AccountStore {
         }
     }
 
-    /** Moves a file into old/<folder>/, never overwriting an earlier backup. */
-    private void backup(Path file, String folder) throws IOException {
+    /**
+     * Moves a file into old/<folder>/, never overwriting an earlier backup.
+     *
+     * @return the backup copy
+     */
+    private Path backup(Path file, String folder) throws IOException {
         Path directory = root.resolve(BACKUP).resolve(folder);
         String name = file.getFileName().toString();
         Path target = directory.resolve(name);
@@ -381,6 +559,91 @@ public final class AccountStore {
             target = directory.resolve(name.replaceFirst("(\\.[^.]*)?$", "-" + copy + "$1"));
         Files.createDirectories(directory);
         Files.move(file, target);
+        return target;
+    }
+
+    /**
+     * Blanks the passwords in an imported file's backup (they are in the database now) and limits
+     * it to the current user. Best effort: a backup that cannot be rewritten stays as it is.
+     */
+    private static void protectBackup(Path file) {
+        try {
+            List<String> lines = Files.readAllLines(file, StandardCharsets.UTF_8);
+            List<String> result = new ArrayList<>();
+            result.add("# Пароли удалены после импорта в " + DATABASE);
+            boolean changed = false;
+            boolean continuation = false;
+            for (String line : lines) {
+                if (continuation) {
+                    // The rest of a multi-line password value.
+                    continuation = continues(line);
+                    continue;
+                }
+                String key = propertyKey(line);
+                if (key != null && key.toLowerCase(Locale.ROOT).endsWith("password")) {
+                    String indent = line.substring(0, line.indexOf(key));
+                    String rest = line.substring(indent.length() + key.length()).strip();
+                    if (!rest.isEmpty() && !rest.equals("=") && !rest.equals(":")) changed = true;
+                    result.add(indent + key + "=");
+                    continuation = continues(line);
+                } else {
+                    result.add(line);
+                }
+            }
+            if (changed) Files.write(file, result, StandardCharsets.UTF_8);
+        } catch (IOException | RuntimeException ignored) {
+            // Unreadable as UTF-8 or read-only: the backup keeps its contents.
+        }
+        restrict(file, true);
+    }
+
+    /** The key of a properties line, or null for a blank or comment line. */
+    private static String propertyKey(String line) {
+        String text = line.stripLeading();
+        if (text.isEmpty() || text.startsWith("#") || text.startsWith("!")) return null;
+        int end = 0;
+        while (end < text.length() && "=: \t\f".indexOf(text.charAt(end)) < 0) end++;
+        return end == 0 ? null : text.substring(0, end);
+    }
+
+    /** Whether a properties line continues on the next line (odd number of trailing '\'). */
+    private static boolean continues(String line) {
+        int slashes = 0;
+        for (int i = line.length() - 1; i >= 0 && line.charAt(i) == '\\'; i--) slashes++;
+        return slashes % 2 == 1;
+    }
+
+    /**
+     * Limits a file to its user: {@code rw-------} on POSIX systems; on Windows, when {@code acl}
+     * is set, an ACL granting access to the current user only. Best effort.
+     */
+    private static void restrict(Path file, boolean acl) {
+        try {
+            PosixFileAttributeView posix =
+                    Files.getFileAttributeView(file, PosixFileAttributeView.class);
+            if (posix != null) {
+                posix.setPermissions(PosixFilePermissions.fromString("rw-------"));
+                return;
+            }
+            AclFileAttributeView view =
+                    Files.getFileAttributeView(file, AclFileAttributeView.class);
+            if (!acl || view == null) return;
+            UserPrincipal user =
+                    FileSystems.getDefault()
+                            .getUserPrincipalLookupService()
+                            .lookupPrincipalByName(System.getProperty("user.name"));
+            List<AclEntry> entries = new ArrayList<>();
+            for (UserPrincipal principal : new LinkedHashSet<>(List.of(user, view.getOwner())))
+                entries.add(
+                        AclEntry.newBuilder()
+                                .setType(AclEntryType.ALLOW)
+                                .setPrincipal(principal)
+                                .setPermissions(EnumSet.allOf(AclEntryPermission.class))
+                                .build());
+            view.setAcl(entries);
+        } catch (IOException | RuntimeException ignored) {
+            // Permissions stay as inherited from the folder.
+        }
     }
 
     private String relative(Path file) {
@@ -439,15 +702,95 @@ public final class AccountStore {
                                 + " value TEXT NOT NULL)");
                 sql.executeUpdate("PRAGMA user_version = " + SCHEMA);
             }
+            int encrypted = protectSaved(connection, version < 2);
+            sql.executeUpdate("PRAGMA user_version = " + SCHEMA);
             connection.commit();
+            if (encrypted > 0) {
+                // Rebuilds the file so the replaced plaintext does not stay in free pages.
+                try {
+                    connection.setAutoCommit(true);
+                    sql.execute("VACUUM");
+                } catch (SQLException ignored) {
+                    // Secure delete still keeps new changes from leaving copies.
+                }
+            }
         }
+        restrict(database, false);
         initialized = true;
+    }
+
+    /**
+     * Encrypts secrets saved before encryption or where DPAPI was unavailable.
+     *
+     * @return number of values encrypted
+     */
+    private static int protectSaved(Connection connection, boolean legacy) throws SQLException {
+        if (!legacy && !Dpapi.available()) return 0;
+        record Row(long account, String name, String value) {}
+        List<Row> rows = new ArrayList<>();
+        try (PreparedStatement sql =
+                connection.prepareStatement(
+                        "SELECT account_id, name, value FROM account_settings WHERE name IN (?, ?,"
+                                + " ?)")) {
+            int index = 1;
+            for (String name : SECRETS) sql.setString(index++, name);
+            try (ResultSet result = sql.executeQuery()) {
+                while (result.next()) {
+                    String value = result.getString(3);
+                    if (legacy || !value.startsWith(PROTECTED))
+                        rows.add(new Row(result.getLong(1), result.getString(2), value));
+                }
+            }
+        }
+        int encrypted = 0;
+        for (Row row : rows) {
+            String value = conceal(legacy ? row.value() : reveal(row.value()));
+            if (value.equals(row.value())) continue;
+            update(
+                    connection,
+                    "UPDATE account_settings SET value = ? WHERE account_id = ? AND name = ?",
+                    value,
+                    row.account(),
+                    row.name());
+            encrypted++;
+        }
+        return encrypted;
+    }
+
+    /** A secret as stored: DPAPI-encrypted, or plaintext where DPAPI is unavailable. */
+    private static String conceal(String value) {
+        if (Dpapi.available()) {
+            try {
+                byte[] encrypted = Dpapi.protect(value.getBytes(StandardCharsets.UTF_8));
+                return PROTECTED + Base64.getEncoder().encodeToString(encrypted);
+            } catch (IllegalStateException failed) {
+                // Kept as plaintext rather than lost.
+            }
+        }
+        return value.startsWith(PROTECTED) || value.startsWith(PLAIN) ? PLAIN + value : value;
+    }
+
+    /**
+     * A stored secret in plaintext, or null when it was encrypted by another Windows user or on
+     * another computer. Values saved before encryption are returned as they are.
+     */
+    private static String reveal(String stored) {
+        if (stored.startsWith(PLAIN)) return stored.substring(PLAIN.length());
+        if (!stored.startsWith(PROTECTED)) return stored;
+        try {
+            byte[] encrypted = Base64.getDecoder().decode(stored.substring(PROTECTED.length()));
+            return new String(Dpapi.unprotect(encrypted), StandardCharsets.UTF_8);
+        } catch (IllegalArgumentException | IllegalStateException unreadable) {
+            return null;
+        }
     }
 
     private Connection open() throws SQLException {
         SQLiteConfig config = new SQLiteConfig();
         config.setBusyTimeout(5000);
         config.enforceForeignKeys(true);
+        // Deleted and replaced values (passwords included) are overwritten, not left in the file.
+        config.setPragma(SQLiteConfig.Pragma.SECURE_DELETE, "true");
         config.setTransactionMode(SQLiteConfig.TransactionMode.IMMEDIATE);
         Connection connection = config.createConnection("jdbc:sqlite:" + database);
         try {
@@ -490,7 +833,31 @@ public final class AccountStore {
                         "SELECT name, value FROM account_settings WHERE account_id = ?")) {
             sql.setLong(1, id(connection, saved));
             try (ResultSet rows = sql.executeQuery()) {
-                while (rows.next()) values.setProperty(rows.getString(1), rows.getString(2));
+                while (rows.next()) {
+                    String name = rows.getString(1);
+                    String value = rows.getString(2);
+                    // A secret of another Windows user or computer is left out: it must be typed
+                    // again (the login screen shows an empty password).
+                    if (SECRETS.contains(name)) value = reveal(value);
+                    if (value != null) values.setProperty(name, value);
+                }
+            }
+        }
+        return values;
+    }
+
+    /** Stored secrets this Windows user cannot decrypt, by name, as they are stored. */
+    private static Map<String, String> unreadable(Connection connection, long id)
+            throws SQLException {
+        Map<String, String> values = new HashMap<>();
+        try (PreparedStatement sql =
+                connection.prepareStatement(
+                        "SELECT name, value FROM account_settings WHERE account_id = ?")) {
+            sql.setLong(1, id);
+            try (ResultSet rows = sql.executeQuery()) {
+                while (rows.next())
+                    if (SECRETS.contains(rows.getString(1)) && reveal(rows.getString(2)) == null)
+                        values.put(rows.getString(1), rows.getString(2));
             }
         }
         return values;
@@ -508,15 +875,26 @@ public final class AccountStore {
             sql.executeUpdate();
         }
         long id = id(connection, login);
+        // Secrets of another Windows user that the new settings do not replace stay as they are,
+        // so a database copied back to its own user still has them.
+        Map<String, String> kept = unreadable(connection, id);
         update(connection, "DELETE FROM account_settings WHERE account_id = ?", id);
         try (PreparedStatement sql =
                 connection.prepareStatement(
                         "INSERT INTO account_settings (account_id, name, value) VALUES (?, ?,"
                                 + " ?)")) {
             for (String name : values.stringPropertyNames()) {
+                String value = values.getProperty(name);
                 sql.setLong(1, id);
                 sql.setString(2, name);
-                sql.setString(3, values.getProperty(name));
+                sql.setString(3, SECRETS.contains(name) ? conceal(value) : value);
+                sql.addBatch();
+            }
+            for (Map.Entry<String, String> secret : kept.entrySet()) {
+                if (values.containsKey(secret.getKey())) continue;
+                sql.setLong(1, id);
+                sql.setString(2, secret.getKey());
+                sql.setString(3, secret.getValue());
                 sql.addBatch();
             }
             sql.executeBatch();

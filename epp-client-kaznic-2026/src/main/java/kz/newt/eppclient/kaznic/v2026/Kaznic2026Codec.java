@@ -178,11 +178,12 @@ public final class Kaznic2026Codec extends AbstractEppCodec {
 
     /**
      * Decodes KazNIC registry notices (domain:chgData and domain:delData) and falls back to the
-     * standard transfer and pending action messages.
+     * standard transfer and pending action messages. A malformed opDate is left out (null) rather
+     * than discarding the whole notice; the raw XML still carries it.
      *
      * @param response poll response containing the message payload
      * @return {@link RegistryNotice}, a standard typed payload, or {@code null}
-     * @throws EppClientException if a timestamp is malformed
+     * @throws EppClientException if a standard payload is malformed
      */
     @Override
     protected Object pollData(EppWire.Response response) throws EppClientException {
@@ -190,14 +191,14 @@ public final class Kaznic2026Codec extends AbstractEppCodec {
         if (change != null) {
             return new RegistryNotice.DomainChange(
                     text(change.name).trim(),
-                    instant(change.opDate),
+                    optionalInstant(change.opDate),
                     change.op == null ? List.of() : statuses(change.op.add),
                     change.op == null ? List.of() : statuses(change.op.rem));
         }
         var deletion = value(response.resData, RegistryPollWire.DeleteData.class);
         if (deletion != null) {
             return new RegistryNotice.DomainDeletion(
-                    text(deletion.name).trim(), instant(deletion.opDate));
+                    text(deletion.name).trim(), optionalInstant(deletion.opDate));
         }
         return super.pollData(response);
     }

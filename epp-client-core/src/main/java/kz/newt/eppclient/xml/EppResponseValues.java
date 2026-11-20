@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.List;
 import kz.newt.eppclient.EppClientException;
 import kz.newt.eppclient.EppExtendedError;
+import kz.newt.eppclient.EppMessageQueue;
 import kz.newt.eppclient.EppResult;
 import org.w3c.dom.Element;
 import org.w3c.dom.Node;
@@ -99,6 +100,26 @@ final class EppResponseValues {
         } catch (DateTimeParseException exception) {
             throw new EppClientException("Invalid EPP timestamp " + value, exception);
         }
+    }
+
+    /** Timestamp that is informative only: a malformed value yields null instead of failing. */
+    static Instant lenientInstant(String value) {
+        try {
+            return instant(value);
+        } catch (EppClientException malformed) {
+            return null;
+        }
+    }
+
+    /** Queue state of any response; tolerant, since it must never make a reply undecodable. */
+    static EppMessageQueue messageQueue(EppWire.Response response) {
+        var queue = response.msgQ;
+        if (queue == null) return null;
+        return new EppMessageQueue(
+                queue.count == null ? 0 : queue.count,
+                queue.id,
+                lenientInstant(queue.qDate),
+                queue.msg);
     }
 
     static String text(String value) {

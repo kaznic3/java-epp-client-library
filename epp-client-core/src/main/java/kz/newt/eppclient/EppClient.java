@@ -12,6 +12,7 @@ import kz.newt.eppclient.profile.ProfileId;
 import kz.newt.eppclient.profile.ProfileSelectionReport;
 import kz.newt.eppclient.xml.EppObjectUris;
 import kz.newt.eppclient.xml.GreetingParser;
+import kz.newt.eppclient.xml.RawResponseXml;
 import kz.newt.eppclient.xml.SessionXml;
 import kz.newt.eppclient.xml.XmlRedactor;
 import org.w3c.dom.Element;
@@ -171,7 +172,14 @@ public final class EppClient implements AutoCloseable {
         requireState(State.CONNECTED);
         if (newPassword != null) validateNewPassword(newPassword, config.password());
         String request = loginRequest(newPassword);
-        EppWireExchange<Void> exchange = sessionExchangeWithWire(request);
+        EppWireExchange<Void> exchange;
+        try {
+            exchange = sessionExchangeWithWire(request);
+        } catch (EppWireDecodeException exception) {
+            // Whether the server authenticated this session is unknown; force a fresh login.
+            closeAfterFailure(exception);
+            throw exception;
+        }
         accept(exchange.reply());
         if (exchange.reply().result().code() == 1000) state = State.AUTHENTICATED;
         return exchange;
@@ -232,7 +240,8 @@ public final class EppClient implements AutoCloseable {
      *
      * @return greeting received for this hello exchange
      * @throws IllegalStateException if the session is closed
-     * @throws IOException if transport or decoding fails; the session is closed
+     * @throws IOException if transport fails (the session is closed) or the greeting cannot be
+     *     decoded (the session stays open)
      */
     public EppGreeting hello() throws IOException {
         return helloWithWire().greeting();
@@ -243,7 +252,8 @@ public final class EppClient implements AutoCloseable {
      *
      * @return hello exchange and parsed greeting
      * @throws IllegalStateException if the session is closed
-     * @throws IOException if transport or decoding fails; the session is closed
+     * @throws IOException if transport fails (the session is closed) or the greeting cannot be
+     *     decoded (the session stays open)
      */
     public EppWireGreeting helloWithWire() throws IOException {
         requireOpen();
@@ -282,7 +292,8 @@ public final class EppClient implements AutoCloseable {
      * @throws UnsupportedOperationException if the profile does not support the operation
      * @throws IllegalStateException if the session is not AUTHENTICATED or the server does not
      *     advertise the object namespace
-     * @throws IOException if transport or decoding fails; the session is closed
+     * @throws IOException if transport fails (the session is closed) or the response cannot be
+     *     decoded (the session stays open unless the response ends it)
      */
     public <R> EppReply<R> execute(EppCommand<R> command) throws IOException {
         return executeInternal(command, null);
@@ -315,8 +326,9 @@ public final class EppClient implements AutoCloseable {
      *     sent
      * @throws IllegalArgumentException if the request was prepared by another client
      * @throws NullPointerException if prepared is null
-     * @throws EppWireDecodeException if the response arrived but cannot be decoded
-     * @throws IOException if transport or decoding fails; the session is closed
+     * @throws EppWireDecodeException if the response arrived but cannot be decoded; the session
+     *     stays open unless the response ends it
+     * @throws IOException if transport fails; the session is closed
      */
     public <R> EppWireExchange<R> executePrepared(EppPreparedRequest<R> prepared)
             throws IOException {
@@ -347,8 +359,9 @@ public final class EppClient implements AutoCloseable {
      * @return exact request and response XML with the session-level reply
      * @throws IllegalArgumentException if the XML is not a single safe EPP command
      * @throws IllegalStateException if the session is not AUTHENTICATED
-     * @throws EppWireDecodeException if the response arrived but cannot be decoded
-     * @throws IOException if transport or decoding fails; the session is closed
+     * @throws EppWireDecodeException if the response arrived but cannot be decoded; the session
+     *     stays open unless the response ends it
+     * @throws IOException if transport fails; the session is closed
      */
     public EppWireExchange<Void> executeRawXml(String request) throws IOException {
         requireState(State.AUTHENTICATED);
@@ -368,8 +381,9 @@ public final class EppClient implements AutoCloseable {
      * @return exact request and response XML with the typed reply
      * @throws IllegalArgumentException if the XML is unsafe or does not match responseType
      * @throws IllegalStateException if the session is not AUTHENTICATED
-     * @throws EppWireDecodeException if the response arrived but cannot be decoded
-     * @throws IOException if transport or decoding fails; the session is closed
+     * @throws EppWireDecodeException if the response arrived but cannot be decoded; the session
+     *     stays open unless the response ends it
+     * @throws IOException if transport fails; the session is closed
      */
     public <R> EppWireExchange<R> executeRawXml(String request, EppCommand<R> responseType)
             throws IOException {
@@ -426,7 +440,8 @@ public final class EppClient implements AutoCloseable {
      * @throws NullPointerException if redactedRequestObserver is null
      * @throws IllegalArgumentException if the command belongs to another profile or is invalid
      * @throws IllegalStateException if the session is not AUTHENTICATED
-     * @throws IOException if transport or decoding fails; the session is closed
+     * @throws IOException if transport fails (the session is closed) or the response cannot be
+     *     decoded (the session stays open unless the response ends it)
      */
     public <R> EppReply<R> execute(EppCommand<R> command, Consumer<String> redactedRequestObserver)
             throws IOException {
@@ -514,18 +529,43 @@ public final class EppClient implements AutoCloseable {
         }
     }
 
+    /**
+     * Sends one frame and decodes its answer. A transport failure closes the session: the stream
+     * position and the server state are unknown. A decode failure does not, because the frame was
+     * read completely and the connection is still in step; only a response whose raw result code
+     * ends the session (1500, 25xx) closes it.
+     */
     private <T> T exchange(String request, ResponseReader<T> reader) throws IOException {
+        String response;
         try {
-            return reader.read(transport.exchange(request));
+            response = transport.exchange(request);
         } catch (IOException exception) {
             closeAfterFailure(exception);
             throw exception;
         } catch (RuntimeException exception) {
-            EppClientException failure =
-                    new EppClientException("Cannot decode EPP response", exception);
+            IOException failure = new IOException("EPP transport failed", exception);
             closeAfterFailure(failure);
             throw failure;
         }
+        try {
+            return reader.read(response);
+        } catch (IOException exception) {
+            closeIfSessionEnded(response, exception);
+            throw exception;
+        } catch (RuntimeException exception) {
+            EppClientException failure =
+                    new EppClientException("Cannot decode EPP response", exception);
+            closeIfSessionEnded(response, failure);
+            throw failure;
+        }
+    }
+
+    /** Closes after an undecodable response only when its raw result code ends the session. */
+    private void closeIfSessionEnded(String response, IOException failure) {
+        boolean ended =
+                RawResponseXml.resultCodes(response).stream()
+                        .anyMatch(code -> new EppResult(code, "").endsSession());
+        if (ended) closeAfterFailure(failure);
     }
 
     private <T> EppReply<T> accept(EppReply<T> reply) throws IOException {

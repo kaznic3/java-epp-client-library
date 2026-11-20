@@ -29,6 +29,9 @@ final class AccountDialog extends Dialog {
     private final Checkbox tls = new Checkbox("TLS-соединение");
     private final Span status = new Span();
 
+    /** Set once the user switches TLS: the choice is then kept when the server changes. */
+    private boolean tlsChosen;
+
     AccountDialog(AccountStore accounts, Properties base, Consumer<String> onAdded) {
         setHeaderTitle("Новая учётная запись");
         setWidth("min(30rem, 92vw)");
@@ -48,7 +51,14 @@ final class AccountDialog extends Dialog {
                 // Keeps the default port.
             }
         }
-        tls.setValue(AccountStore.tls(base));
+        tls.setValue(defaultTls(base));
+        tls.addValueChangeListener(event -> tlsChosen |= event.isFromClient());
+        // TLS settings of the selected account or template apply only to its own server: for
+        // another server TLS is on unless switched off here.
+        host.addValueChangeListener(
+                event -> {
+                    if (!tlsChosen) tls.setValue(defaultTls(base));
+                });
         tls.setTooltipText("Без TLS — тестовый сервер testepp.nic.kz");
         tls.getElement().setAttribute("data-required", "false");
         status.getElement().setAttribute("aria-live", "polite");
@@ -91,6 +101,8 @@ final class AccountDialog extends Dialog {
                 login.setInvalid(true);
                 return;
             }
+            // The host may have changed without a value change event (Enter in the field).
+            if (!tlsChosen) tls.setValue(defaultTls(base));
             Properties values =
                     AccountStore.configure(
                             base, name, password.getValue(), host.getValue(), port.getValue());
@@ -101,5 +113,10 @@ final class AccountDialog extends Dialog {
         } catch (IOException | RuntimeException exception) {
             status.setText("Не удалось сохранить: " + Workbench.message(exception));
         }
+    }
+
+    /** TLS of {@code base} for its own server, otherwise on. */
+    private boolean defaultTls(Properties base) {
+        return !AccountStore.sameHost(base, host.getValue()) || AccountStore.tls(base);
     }
 }

@@ -23,7 +23,17 @@ import com.vaadin.flow.component.tabs.TabsVariant;
 import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.data.value.ValueChangeMode;
+import com.vaadin.flow.server.streams.DownloadHandler;
+import com.vaadin.flow.server.streams.DownloadResponse;
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
+import java.time.Instant;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayDeque;
 import java.util.Deque;
@@ -33,10 +43,17 @@ import java.util.Map;
 import java.util.function.Consumer;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipOutputStream;
+import kz.newt.eppclient.xml.XmlRedactor;
 
 /** Bounded, searchable exchanges, newest first. XML editors are created only when expanded. */
 final class ExchangeLog extends VerticalLayout {
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm:ss");
+    private static final DateTimeFormatter EXPORT_TIME =
+            DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss xxx").withZone(ZoneId.systemDefault());
+    private static final DateTimeFormatter FILE_TIME =
+            DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss");
     private static final int MAX_MESSAGES = 80;
     private static final long MAX_HISTORY_CHARACTERS = 4L * 1024 * 1024;
 
@@ -63,11 +80,14 @@ final class ExchangeLog extends VerticalLayout {
         String response = "";
         String responseLabel = "";
         String search = "";
+        String code = "";
+        final Instant at = Instant.now();
         boolean failure;
         int characters;
     }
 
-    record Parameter(String label, String value) {}
+    /** A reusable value with the other values of its journal entry, e.g. the domain name. */
+    record Parameter(String label, String value, Map<String, String> related) {}
 
     private final Component empty = emptyState();
     private final Span count = new Span("0 записей");
@@ -82,6 +102,7 @@ final class ExchangeLog extends VerticalLayout {
     private long historyCharacters;
     private Component trimmedNotice;
     private int sequence;
+    private String owner = "";
 
     /** «1 запись», «3 записи», «11 записей»: the counter reads as Russian, not as a code. */
     static String records(int value) {
@@ -182,16 +203,147 @@ final class ExchangeLog extends VerticalLayout {
             String raw,
             String rawLabel) {
         Entry entry = complete(title, state(code), failureCode(code));
+        entry.code = code;
         if (entry.request.isEmpty()) addRequest(entry, request, requestLabel);
         finish(entry, summary, raw, rawLabel);
         return entry.body;
     }
 
-    void failure(String message, String raw) {
+    /** Completes the pending exchange as failed; the returned body takes follow-up actions. */
+    VerticalLayout failure(String message, String raw) {
         Badge error = new Badge("ERR");
         error.addClassName("exchange-result");
         error.addThemeVariants(BadgeVariant.ERROR);
-        finish(complete(null, error, true), message, raw, "Ответ");
+        Entry entry = complete(null, error, true);
+        entry.code = "ERR";
+        finish(entry, message, raw, "Ответ");
+        return entry.body;
+    }
+
+    /** A follow-up button under the summary of a journal entry, e.g. poll ack. */
+    static void action(VerticalLayout body, Component... buttons) {
+        HorizontalLayout row = new HorizontalLayout(buttons);
+        row.addClassName("exchange-actions");
+        row.setPadding(false);
+        row.setWrap(true);
+        body.add(row);
+    }
+
+    boolean isEmpty() {
+        return entries.isEmpty();
+    }
+
+    int size() {
+        return entries.size();
+    }
+
+    /** Login that names the exported journal file; it does not affect the journal itself. */
+    void owner(String login) {
+        owner = login == null ? "" : login;
+    }
+
+    /**
+     * ZIP of the journal, one text file per exchange: time, command, result code, request and
+     * response. Passwords, authInfo and identity values are masked with {@link XmlRedactor}.
+     */
+    DownloadHandler exportHandler() {
+        return DownloadHandler.fromInputStream(
+                event -> {
+                    byte[][] zip = new byte[1][];
+                    String[] name = new String[1];
+                    // The handler may run outside the session lock; the entries are UI state.
+                    event.getUI()
+                            .accessSynchronously(
+                                    () -> {
+                                        zip[0] = exportZip();
+                                        name[0] = exportName();
+                                    });
+                    return new DownloadResponse(
+                            new ByteArrayInputStream(zip[0]),
+                            name[0],
+                            "application/zip",
+                            zip[0].length);
+                });
+    }
+
+    private String exportName() {
+        String login = owner.replaceAll("[^A-Za-z0-9._-]", "_");
+        return "epp-journal"
+                + (login.isEmpty() ? "" : "-" + login)
+                + "-"
+                + FILE_TIME.format(LocalDateTime.now())
+                + ".zip";
+    }
+
+    private byte[] exportZip() {
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        try (ZipOutputStream zip = new ZipOutputStream(bytes, StandardCharsets.UTF_8)) {
+            int index = 0;
+            for (Entry entry : entries) {
+                if (entry == pending) continue;
+                index++;
+                String command = entry.title.replace(" · ", "_").replaceAll("[^A-Za-z0-9._-]", "_");
+                String file =
+                        String.format(
+                                Locale.ROOT,
+                                "%03d-%s-%s.txt",
+                                index,
+                                command.length() > 60 ? command.substring(0, 60) : command,
+                                entry.code.isEmpty() ? "none" : entry.code.replace(' ', '_'));
+                zip.putNextEntry(new ZipEntry(file));
+                zip.write(exportText(entry).getBytes(StandardCharsets.UTF_8));
+                zip.closeEntry();
+            }
+            if (index == 0) {
+                zip.putNextEntry(new ZipEntry("empty.txt"));
+                zip.write("Журнал обмена пуст.\n".getBytes(StandardCharsets.UTF_8));
+                zip.closeEntry();
+            }
+        } catch (IOException exception) {
+            // A ZIP written to memory fails only on a programming error.
+            throw new UncheckedIOException(exception);
+        }
+        return bytes.toByteArray();
+    }
+
+    private static String exportText(Entry entry) {
+        return "Время: "
+                + EXPORT_TIME.format(entry.at)
+                + "\nКоманда: "
+                + entry.title
+                + "\nКод результата: "
+                + (entry.code.isEmpty() ? "—" : entry.code)
+                + "\nПароли, authInfo и идентификаторы документов заменены на ***."
+                + "\n\n===== "
+                + (entry.requestLabel.isBlank() ? "Запрос" : entry.requestLabel)
+                + " =====\n"
+                + redact(entry.request)
+                + "\n\n===== "
+                + (entry.responseLabel.isBlank() ? "Ответ" : entry.responseLabel)
+                + " =====\n"
+                + redact(entry.response)
+                + "\n";
+    }
+
+    /** Masks secrets in each XML block; labelled pairs and non-XML text keep their labels. */
+    static String redact(String text) {
+        if (text == null || text.isBlank()) return "";
+        if (!text.contains("<")) return text;
+        String pair = "\n\ncontact:info\n";
+        if (text.startsWith("domain:info\n")) {
+            int separator = text.indexOf(pair);
+            if (separator >= 0)
+                return "domain:info\n"
+                        + XmlRedactor.redact(
+                                text.substring("domain:info\n".length(), separator).strip())
+                        + pair
+                        + XmlRedactor.redact(text.substring(separator + pair.length()).strip());
+        }
+        int start = text.indexOf('<');
+        String prefix = text.substring(0, start);
+        // RDAP JSON may contain '<' inside strings; only a label line may precede XML.
+        if (prefix.contains("{") || prefix.contains("\"")) return text;
+        return prefix + XmlRedactor.redact(text.substring(start).strip());
     }
 
     void clear() {
@@ -440,17 +592,25 @@ final class ExchangeLog extends VerticalLayout {
         chips.setWidthFull();
         chips.setFlexWrap(FlexLayout.FlexWrap.WRAP);
         chips.add(Ui.secondary(new Span("Подставить в форму:")));
+        // exDate opens domain:renew; roid is only copied (see Workbench.reuseParameter).
         found.forEach(
                 (name, value) -> {
                     Button chip =
                             new Button(name + ": " + Ui.shorten(value), VaadinIcon.COPY.create());
                     chip.addThemeVariants(ButtonVariant.TERTIARY, ButtonVariant.SMALL);
                     chip.getElement()
-                            .setAttribute("title", "Скопировать и подставить в форму: " + value);
+                            .setAttribute(
+                                    "title",
+                                    (name.endsWith("roid")
+                                                    ? "Скопировать: "
+                                                    : name.endsWith("exDate")
+                                                            ? "Скопировать и открыть domain:renew: "
+                                                            : "Скопировать и подставить в форму: ")
+                                            + value);
                     chip.addClickListener(
                             event -> {
                                 Ui.copy(value);
-                                onReuse.accept(new Parameter(name, value));
+                                onReuse.accept(new Parameter(name, value, Map.copyOf(found)));
                             });
                     chips.add(chip);
                 });

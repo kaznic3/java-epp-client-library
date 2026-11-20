@@ -7,12 +7,14 @@ import com.vaadin.flow.component.avatar.Avatar;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.card.Card;
+import com.vaadin.flow.component.confirmdialog.ConfirmDialog;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.H3;
 import com.vaadin.flow.component.html.H4;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.icon.Icon;
 import com.vaadin.flow.component.icon.VaadinIcon;
+import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.orderedlayout.FlexComponent.Alignment;
 import com.vaadin.flow.component.orderedlayout.FlexComponent.JustifyContentMode;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
@@ -51,6 +53,10 @@ public final class MainView extends AppLayout implements HasUrlParameter<String>
     private final Span barConnection = new Span();
 
     private final Span barAccount = new Span();
+
+    private final Span balance = new Span();
+    private final Button messages = new Button("Сообщения реестра");
+    private Runnable unsubscribe = () -> {};
 
     private final Card sessionCard = new Card();
 
@@ -99,6 +105,22 @@ public final class MainView extends AppLayout implements HasUrlParameter<String>
         addAttachListener(
                 event -> {
                     UI ui = event.getUI();
+                    unsubscribe.run();
+                    unsubscribe =
+                            connections.subscribe(
+                                    update ->
+                                            ui.access(
+                                                    () -> {
+                                                        refreshStatus();
+                                                        refreshIndicators(update.indicators());
+                                                        if (!update.notice().isBlank())
+                                                            Notification.show(
+                                                                    update.notice(),
+                                                                    update.warning() ? 10000 : 5000,
+                                                                    Notification.Position
+                                                                            .BOTTOM_START);
+                                                    }));
+                    refreshIndicators(connections.indicators());
                     // Theme scrollbar properties are inherited by scroll areas and dialogs.
                     ui.getElement()
                             .getStyle()
@@ -117,7 +139,11 @@ public final class MainView extends AppLayout implements HasUrlParameter<String>
                             .whenComplete(
                                     (status, error) -> event.getUI().access(this::refreshStatus));
                 });
-        addDetachListener(event -> shutdown.windowClosed(String.valueOf(event.getUI().getUIId())));
+        addDetachListener(
+                event -> {
+                    unsubscribe.run();
+                    shutdown.windowClosed(String.valueOf(event.getUI().getUIId()));
+                });
     }
 
     @Override
@@ -160,10 +186,27 @@ public final class MainView extends AppLayout implements HasUrlParameter<String>
         lookup.addThemeVariants(ButtonVariant.TERTIARY);
         session.addClassName("epp-status-capsule");
         session.getElement().setAttribute("role", "status");
+        balance.addClassName("epp-balance");
+        balance.setVisible(false);
+        messages.addThemeVariants(ButtonVariant.TERTIARY);
+        messages.setVisible(false);
+        messages.addClickListener(
+                event -> {
+                    if (connections.status().connected())
+                        new RegistryMessagesDialog(connections).open();
+                });
         // Title on the left, the capsule in the middle, the window actions on the right.
         Span spacer = new Span();
         HorizontalLayout bar =
-                new HorizontalLayout(title, session, spacer, lookup, new ThemeToggle(), settings);
+                new HorizontalLayout(
+                        title,
+                        session,
+                        balance,
+                        spacer,
+                        messages,
+                        lookup,
+                        new ThemeToggle(),
+                        settings);
         bar.addClassName("epp-titlebar");
         bar.setWidthFull();
         bar.setSpacing(false);
@@ -226,7 +269,8 @@ public final class MainView extends AppLayout implements HasUrlParameter<String>
     private void refreshStatus() {
         EppConnectionService.Status state = connections.status();
         if (!state.connected() && shownSession != null) {
-            workbench.clear();
+            // A lost session keeps the journal: it holds the reply that ended the session.
+            workbench.suspend();
             login.reloadPreferences();
         }
         if (state.connected() && shownSession != state) {
@@ -239,7 +283,7 @@ public final class MainView extends AppLayout implements HasUrlParameter<String>
         publicLookup.setVisible(searching);
         login.setVisible(!searching && !state.connected());
         workbench.setVisible(!searching && state.connected());
-        login.show(state);
+        login.show(state, workbench.sessionEndNote());
         showSession(state);
     }
 
@@ -267,6 +311,36 @@ public final class MainView extends AppLayout implements HasUrlParameter<String>
             sessionCard.setSubtitle(state.host() + " · " + state.profile());
         }
         showTitle(connected);
+        refreshIndicators(connections.indicators());
+    }
+
+    private void refreshIndicators(EppConnectionService.Indicators value) {
+        boolean connected = connections.status().connected();
+        messages.setVisible(connected);
+        boolean current = connected && value.session() == connections.status();
+        messages.setText(
+                "Сообщения реестра"
+                        + (current && value.queueCount() != null
+                                ? " (" + value.queueCount() + ")"
+                                : ""));
+        balance.setVisible(current && value.account() != null);
+        if (!current || value.account() == null) return;
+        var account = value.account();
+        balance.setText("Баланс: " + amount(account.balance()));
+        balance.getElement().getThemeList().set("error", value.lowBalance());
+        balance.getElement()
+                .setAttribute(
+                        "title",
+                        "Кредитный лимит: "
+                                + amount(account.creditLimit())
+                                + " · Заблокировано: "
+                                + amount(account.lockedAmount())
+                                + " · Получено: "
+                                + value.accountAt());
+    }
+
+    private static String amount(java.math.BigDecimal value) {
+        return value == null ? "—" : value.toPlainString();
     }
 
     private void capsule(String state, String text) {
@@ -282,19 +356,60 @@ public final class MainView extends AppLayout implements HasUrlParameter<String>
     }
 
     private void connect(Supplier<CompletableFuture<EppConnectionService.Status>> attempt) {
-        workbench.clear();
+        // The journal stays until the session is known: another account clears it there.
+        workbench.suspend();
         login.connecting();
         withUi(attempt.get(), ignored -> refreshStatus());
         showSession(connections.status());
     }
 
     private void logout() {
-        workbench.clear();
-        capsule("connecting", "LOGOUT…");
-        withUi(connections.logout(), ignored -> refreshStatus());
+        confirmJournalLoss(
+                "Сменить учётную запись?",
+                "Сменить учётную запись",
+                () -> {
+                    workbench.clear();
+                    capsule("connecting", "LOGOUT…");
+                    withUi(connections.logout(), ignored -> refreshStatus());
+                });
     }
 
     private void exit() {
+        confirmJournalLoss("Закрыть приложение?", "Закрыть приложение", this::shutdown);
+    }
+
+    /**
+     * Asks before an action that discards a non-empty exchange journal; the XML of requests and
+     * replies exists nowhere else. The dialog offers the journal as a ZIP download.
+     */
+    private void confirmJournalLoss(String header, String confirmText, Runnable action) {
+        int size = workbench.journalSize();
+        if (size == 0) {
+            action.run();
+            return;
+        }
+        ConfirmDialog dialog = new ConfirmDialog();
+        dialog.setHeader(header);
+        VerticalLayout text =
+                new VerticalLayout(
+                        new Span(
+                                "Журнал обмена ("
+                                        + ExchangeLog.records(size)
+                                        + ") будет очищен. XML запросов и ответов не сохраняется в"
+                                        + " истории операций."),
+                        workbench.journalDownload());
+        text.setPadding(false);
+        dialog.setText(text);
+        dialog.setCancelable(true);
+        dialog.setCancelText("Отмена");
+        dialog.setConfirmText(confirmText);
+        dialog.setConfirmButtonTheme("error primary");
+        dialog.addConfirmListener(event -> action.run());
+        dialog.open();
+        Ui.focusCancel(dialog);
+    }
+
+    private void shutdown() {
         workbench.clear();
         workbench.setVisible(false);
         login.setVisible(false);

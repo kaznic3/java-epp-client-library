@@ -1,8 +1,11 @@
 package kz.newt.eppclient.web.ui;
 
+import com.vaadin.flow.component.Key;
+import com.vaadin.flow.component.KeyModifier;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.checkbox.CheckboxGroup;
+import com.vaadin.flow.component.combobox.MultiSelectComboBox;
 import com.vaadin.flow.component.formlayout.FormLayout;
 import com.vaadin.flow.component.html.H5;
 import com.vaadin.flow.component.html.Span;
@@ -19,10 +22,13 @@ import com.vaadin.flow.component.textfield.PasswordField;
 import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.data.value.ValueChangeMode;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.BooleanSupplier;
 import java.util.stream.Collectors;
 import kz.newt.eppclient.command.DomainInfo;
@@ -46,8 +52,17 @@ final class CommandForm extends VerticalLayout {
     private final H5 parametersSection = Ui.section("Параметры запроса");
     private final LiveComboBox identifier = new LiveComboBox("Имя домена");
     private SessionHandles handles;
-    private final TextField addStatus = new TextField("Добавить статусы");
-    private final TextField removeStatus = new TextField("Снять статусы");
+    private final MultiSelectComboBox<String> addStatus =
+            new MultiSelectComboBox<>("Добавить статусы");
+    private final MultiSelectComboBox<String> removeStatus =
+            new MultiSelectComboBox<>("Снять статусы");
+    private final Button loadStatuses =
+            new Button("Загрузить текущие статусы", VaadinIcon.DOWNLOAD_ALT.create());
+    private Runnable onLoadStatuses = () -> {};
+
+    /** Identifier whose info reply narrowed the status lists; null while the lists are full. */
+    private String statusesFor;
+
     private final TextField currentExpiration = new TextField("Дата окончания (exDate)");
     private final IntegerSlider years = new IntegerSlider("Период", 0, 10);
     private final Select<TransferAction> transferAction = new Select<>();
@@ -113,15 +128,22 @@ final class CommandForm extends VerticalLayout {
         identifier.onInput(this::changed);
         identifier.setAllowCustomValue(true);
         identifier.addCustomValueSetListener(event -> setIdentifier(event.getDetail()));
-        for (TextField field :
-                new TextField[] {addStatus, removeStatus, currentExpiration, transferAuthRoid}) {
+        for (TextField field : new TextField[] {currentExpiration, transferAuthRoid}) {
             field.setValueChangeMode(ValueChangeMode.EAGER);
             field.addValueChangeListener(event -> changed());
         }
-        addStatus.setPlaceholder("clientRenewProhibited");
-        removeStatus.setPlaceholder("clientTransferProhibited");
-        addStatus.setHelperText("Несколько статусов — через запятую");
-        removeStatus.setHelperText("Несколько статусов — через запятую");
+        for (MultiSelectComboBox<String> field : List.of(addStatus, removeStatus)) {
+            field.setAllowCustomValue(true);
+            field.addCustomValueSetListener(event -> addCustomStatus(field, event.getDetail()));
+            field.addValueChangeListener(event -> changed());
+            field.setPlaceholder("Выберите статусы");
+            field.setHelperText("Можно выбрать несколько");
+            // Full column width: the drop-down list takes the field's width.
+            field.setWidthFull();
+        }
+        loadStatuses.setTooltipText(
+                "Получить info объекта и оставить в списках только применимые статусы");
+        loadStatuses.addClickListener(event -> onLoadStatuses.run());
         currentExpiration.setPlaceholder("YYYY-MM-DD");
         currentExpiration.setHelperText("Текущая дата окончания из domain:info");
         authInfo.setPlaceholder("Действующий authInfo этого объекта");
@@ -182,6 +204,7 @@ final class CommandForm extends VerticalLayout {
         fieldsGrid.add(identifier, 2);
         fieldsGrid.add(parametersSection, 2);
         fieldsGrid.add(
+                loadStatuses,
                 addStatus,
                 removeStatus,
                 currentExpiration,
@@ -190,6 +213,10 @@ final class CommandForm extends VerticalLayout {
                 infoHosts,
                 authInfo,
                 transferAuthRoid);
+        // Each status list gets a full row, so long codes and selected chips stay readable.
+        fieldsGrid.setColspan(loadStatuses, 2);
+        fieldsGrid.setColspan(addStatus, 2);
+        fieldsGrid.setColspan(removeStatus, 2);
         fieldsGrid.add(accountItems, 2);
         fieldsGrid.add(newPassword, confirmPassword);
         fieldsGrid.add(transliterationInput, 2);
@@ -225,6 +252,9 @@ final class CommandForm extends VerticalLayout {
         send.addClassName("command-form-submit");
         send.setEnabled(false);
         send.addClickListener(event -> onSend.run());
+        // Scoped to the form: in the XML editor Ctrl+Enter already inserts a line.
+        send.addClickShortcut(Key.ENTER, KeyModifier.CONTROL).listenOn(this);
+        send.setTooltipText("Ctrl+Enter");
         prepareAgain.setTooltipText("Сформировать запрос заново с новым clTRID");
         prepareAgain.addClickListener(event -> onPrepareAgain.run());
         HorizontalLayout footer = new HorizontalLayout(note, prepareAgain, send);
@@ -243,7 +273,14 @@ final class CommandForm extends VerticalLayout {
         domainMutationForm.onLoadNameservers(action);
     }
 
+    /** Registers the action that retrieves the object's current statuses through info. */
+    void onLoadStatuses(Runnable action) {
+        onLoadStatuses = action;
+    }
+
     private void changed() {
+        // Statuses loaded for one object do not describe another one.
+        if (statusesFor != null && !statusesFor.equalsIgnoreCase(identifier())) resetStatusLists();
         if (!changing && onChange != null) {
             updateRequirements();
             onChange.run();
@@ -303,6 +340,11 @@ final class CommandForm extends VerticalLayout {
         focusIdentifierIfEmpty();
     }
 
+    /** Switches to an operation of the current group, as a click on its tab does. */
+    void openOperation(String selected) {
+        if (CommandCatalog.operationsFor(group).contains(selected)) selectOperation(selected);
+    }
+
     /** Rebuilds the operation tabs for a new group; within a group only the selection moves. */
     private void renderOperations() {
         operations.removeAll();
@@ -338,12 +380,8 @@ final class CommandForm extends VerticalLayout {
                 "domain:transfer".equals(command) || "contact:transfer".equals(command);
         addStatus.setVisible(statusCommand);
         removeStatus.setVisible(statusCommand);
-        FormExamples.hint(
-                addStatus,
-                "domain:status".equals(command)
-                        ? "clientRenewProhibited"
-                        : "clientDeleteProhibited");
-        removeStatus.setPlaceholder("clientUpdateProhibited");
+        loadStatuses.setVisible(statusCommand);
+        resetStatusLists();
         currentExpiration.setVisible("domain:renew".equals(command));
         configureYears(command);
         // Every transfer form starts from the read-only query, never a leftover request.
@@ -500,7 +538,7 @@ final class CommandForm extends VerticalLayout {
                     : "Изменения контакта не заданы";
         if ("tools:sign-send".equals(command) && !signature.ready())
             return "Требуется CMS-файл подписи";
-        if ("status".equals(operation) && FormExamples.empty(addStatus) && removeStatus.isEmpty())
+        if ("status".equals(operation) && addStatus.isEmpty() && removeStatus.isEmpty())
             return "Не заданы статусы для добавления или снятия";
         if ("domain:renew".equals(command) && currentExpiration.isEmpty())
             return "Требуется текущая дата exDate из domain:info";
@@ -508,9 +546,24 @@ final class CommandForm extends VerticalLayout {
                 && transferAction.getValue() == TransferAction.REQUEST
                 && authInfo.isEmpty()) return "Операция request требует authInfo";
         if ("host:update".equals(command)
-                && FormExamples.empty(addStatus)
+                && addStatus.isEmpty()
                 && removeStatus.isEmpty()
                 && !hostForm.hasChanges()) return "Изменения хоста не заданы";
+        if (addStatus.isVisible()) {
+            Set<String> both = new LinkedHashSet<>(addStatus.getSelectedItems());
+            both.retainAll(removeStatus.getSelectedItems());
+            if (!both.isEmpty())
+                return "Статус "
+                        + String.join(", ", both)
+                        + " указан одновременно в «Добавить статусы» и «Снять статусы»";
+            Set<String> remove = removeStatus.getSelectedItems();
+            if (remove.contains("clientUpdateProhibited")
+                    && (!addStatus.isEmpty()
+                            || remove.size() > 1
+                            || ("host:update".equals(command) && hostForm.hasChanges())))
+                return "Снятие clientUpdateProhibited выполняется отдельной командой, без других"
+                        + " изменений";
+        }
         return "";
     }
 
@@ -519,7 +572,7 @@ final class CommandForm extends VerticalLayout {
         Ui.requirement(identifier, needsIdentifier());
         boolean statuses = "status".equals(operation);
         Ui.requirement(addStatus, statuses && removeStatus.isEmpty());
-        Ui.requirement(removeStatus, statuses && FormExamples.empty(addStatus));
+        Ui.requirement(removeStatus, statuses && addStatus.isEmpty());
         Ui.requirement(currentExpiration, "domain:renew".equals(command()));
         Ui.requirement(years, "domain:renew".equals(command()));
         Ui.requirement(transferAction, true);
@@ -542,8 +595,8 @@ final class CommandForm extends VerticalLayout {
     /** Field values in the keys EppConnectionService.prepare expects. */
     Map<String, String> fields() {
         Map<String, String> fields = new HashMap<>();
-        fields.put("addStatus", FormExamples.value(addStatus));
-        fields.put("removeStatus", removeStatus.getValue());
+        fields.put("addStatus", String.join(", ", addStatus.getSelectedItems()));
+        fields.put("removeStatus", String.join(", ", removeStatus.getSelectedItems()));
         fields.put("currentExpiration", currentExpiration.getValue());
         fields.put("years", String.valueOf(years.getValue()));
         fields.put("transferAction", transferAction.getValue().name());
@@ -565,6 +618,71 @@ final class CommandForm extends VerticalLayout {
 
     TransferAction transferAction() {
         return transferAction.getValue();
+    }
+
+    /** Fills the renew field «Дата окончания (exDate)» with a YYYY-MM-DD date. */
+    void setCurrentExpiration(String date) {
+        currentExpiration.setValue(date == null ? "" : date);
+    }
+
+    /**
+     * Narrows the status lists to the statuses of {@code id} from its info reply: «Снять» offers
+     * the client statuses that are set, «Добавить» those that are not. Typed codes stay possible.
+     */
+    void setCurrentStatuses(String id, List<String> current) {
+        if (!addStatus.isVisible() || !id.equalsIgnoreCase(identifier())) return;
+        List<String> all = clientStatuses(command());
+        List<String> set = all.stream().filter(current::contains).toList();
+        List<String> unset = all.stream().filter(code -> !current.contains(code)).toList();
+        List<String> other = current.stream().filter(code -> !all.contains(code)).toList();
+        statusesFor = null;
+        boolean wasChanging = changing;
+        changing = true;
+        try {
+            statusItems(removeStatus, set);
+            statusItems(addStatus, unset);
+            removeStatus.setHelperText(
+                    (set.isEmpty()
+                                    ? "Клиентские статусы не установлены"
+                                    : "Установлены: " + String.join(", ", set))
+                            + (other.isEmpty() ? "" : " · прочие: " + String.join(", ", other)));
+            addStatus.setHelperText(
+                    unset.isEmpty()
+                            ? "Все клиентские статусы уже установлены"
+                            : "Не установлены: " + String.join(", ", unset));
+            statusesFor = id;
+        } finally {
+            changing = wasChanging;
+        }
+        updateRequirements();
+    }
+
+    /** Restores the full client-status lists of the command, e.g. for another object. */
+    private void resetStatusLists() {
+        statusesFor = null;
+        boolean wasChanging = changing;
+        changing = true;
+        try {
+            List<String> statuses = clientStatuses(command());
+            statusItems(addStatus, statuses);
+            statusItems(removeStatus, statuses);
+            addStatus.setHelperText("Можно выбрать несколько");
+            removeStatus.setHelperText("Можно выбрать несколько");
+        } finally {
+            changing = wasChanging;
+        }
+    }
+
+    /** Replaces the offered codes, keeping selected ones that remain offered or were typed. */
+    private void statusItems(MultiSelectComboBox<String> field, List<String> offered) {
+        List<String> clientCodes = clientStatuses(command());
+        Set<String> keep = new LinkedHashSet<>();
+        for (String code : field.getSelectedItems())
+            if (offered.contains(code) || !clientCodes.contains(code)) keep.add(code);
+        List<String> items = new ArrayList<>(offered);
+        for (String code : keep) if (!items.contains(code)) items.add(code);
+        field.setItems(items);
+        field.select(keep);
     }
 
     String newPassword() {
@@ -649,6 +767,33 @@ final class CommandForm extends VerticalLayout {
         note("");
         send.setEnabled(false);
         changing = wasChanging;
+    }
+
+    /** Client-settable statuses of RFC 5731–5733 for the object of the command. */
+    private static List<String> clientStatuses(String command) {
+        if (command.startsWith("domain:"))
+            return List.of(
+                    "clientDeleteProhibited",
+                    "clientHold",
+                    "clientRenewProhibited",
+                    "clientTransferProhibited",
+                    "clientUpdateProhibited");
+        if (command.startsWith("contact:"))
+            return List.of(
+                    "clientDeleteProhibited", "clientTransferProhibited", "clientUpdateProhibited");
+        return List.of("clientDeleteProhibited", "clientUpdateProhibited");
+    }
+
+    /** A status typed by hand joins the list, so registry-specific codes stay possible. */
+    private static void addCustomStatus(MultiSelectComboBox<String> field, String typed) {
+        String code = typed == null ? "" : typed.trim();
+        if (code.isEmpty()) return;
+        List<String> items = new java.util.ArrayList<>(field.getListDataView().getItems().toList());
+        if (!items.contains(code)) items.add(code);
+        java.util.Set<String> selected = new java.util.LinkedHashSet<>(field.getSelectedItems());
+        selected.add(code);
+        field.setItems(items);
+        field.select(selected);
     }
 
     private void clearInputs() {

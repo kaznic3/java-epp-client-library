@@ -1,17 +1,52 @@
-stages: [build]
+stages: [build, test, security]
 
-build-client:
-  stage: build
+default:
   image: eclipse-temurin:25-jdk
-  variables:
-    MAVEN_OPTS: "-Dmaven.repo.local=$CI_PROJECT_DIR/.m2/repository"
   cache:
     key: maven-jdk25
     paths:
       - .m2/repository/
+
+variables:
+  MAVEN_OPTS: "-Dmaven.repo.local=$CI_PROJECT_DIR/.m2/repository"
+  MAVEN_CLI: "--batch-mode --no-transfer-progress"
+
+build-client:
+  stage: build
   script:
-    - sh ./mvnw --batch-mode --no-transfer-progress -Dmaven.test.skip=true -pl epp-client-web -am verify
+    - sh ./mvnw $MAVEN_CLI -DskipTests -pl epp-client-web -am package
   artifacts:
     paths:
       - epp-client-web/target/epp-client-web-*.jar
     expire_in: 7 days
+
+# Unit tests, Spotless format check and the dependency rules of the enforcer.
+test:
+  stage: test
+  needs: []
+  script:
+    - sh ./mvnw $MAVEN_CLI verify
+  artifacts:
+    when: always
+    reports:
+      junit:
+        - "*/target/surefire-reports/TEST-*.xml"
+    expire_in: 7 days
+
+# OWASP dependency-check against NVD: on scheduled pipelines and release tags only, since the
+# NVD download is slow. NVD_API_KEY is a masked CI/CD variable of the project; without it the
+# update is throttled. The NVD database is kept in the Maven cache between runs.
+dependency-audit:
+  stage: security
+  needs: []
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+    - if: $CI_COMMIT_TAG
+  script:
+    - 'test -n "$NVD_API_KEY" || echo "WARNING: NVD_API_KEY is not set; the NVD update will be slow"'
+    - sh ./mvnw $MAVEN_CLI -DskipTests -Psecurity-audit verify dependency-check:aggregate
+  artifacts:
+    when: always
+    paths:
+      - target/security/
+    expire_in: 30 days

@@ -182,17 +182,21 @@ final class LoginScreen extends VerticalLayout {
                 connectSaved(selected, onConnect);
                 return;
             }
-            // The typed login is already saved with exactly these values.
+            // The typed login is already saved with exactly these values (logins ignore case).
             String own = accounts.find(name);
             if (own != null && matches(accounts.load(own).client(), name, secret, address)) {
                 selectAccount(accounts.accounts(), own);
                 connectSaved(own, onConnect);
                 return;
             }
-            // Something differs: ask before saving. TLS and other server settings come from the
-            // chosen account or another account or template for the same server.
-            Properties base = accounts.baseFor(selected, address.host());
-            confirmSave(own, base, name, secret, address, onConnect);
+            // Something differs: ask before saving. Server settings come from the saved account
+            // of this login, otherwise from the chosen account or another account or template for
+            // the same server; TLS settings carry over only for the same server.
+            Properties base =
+                    own != null
+                            ? accounts.settings(own)
+                            : accounts.baseFor(selected, address.host());
+            confirmSave(own, base, own != null ? own : name, secret, address, onConnect);
         } catch (IOException | RuntimeException exception) {
             error(Workbench.message(exception));
         }
@@ -214,14 +218,23 @@ final class LoginScreen extends VerticalLayout {
             String secret,
             EppConnectionService.AddressOverride address,
             Consumer<Supplier<CompletableFuture<EppConnectionService.Status>>> onConnect) {
+        boolean plaintext =
+                !AccountStore.tls(
+                        AccountStore.configure(base, name, secret, address.host(), address.port()));
         ConfirmDialog dialog = new ConfirmDialog();
         dialog.setHeader("Сохранить учётную запись?");
         dialog.setText(
-                own != null
-                        ? "Пароль или сервер отличаются от сохранённых для " + own + ". Обновить?"
-                        : "Учётная запись "
-                                + name
-                                + " будет добавлена: сервер, порт, логин и пароль.");
+                (own != null
+                                ? "Пароль или сервер отличаются от сохранённых для "
+                                        + own
+                                        + ". Обновить?"
+                                : "Учётная запись "
+                                        + name
+                                        + " будет добавлена: сервер, порт, логин и пароль.")
+                        + (plaintext
+                                ? " Соединение без TLS: логин и пароль будут переданы"
+                                        + " открытым текстом."
+                                : ""));
         dialog.setConfirmText("Сохранить и войти");
         dialog.setRejectable(true);
         dialog.setRejectText("Войти без сохранения");
@@ -230,11 +243,10 @@ final class LoginScreen extends VerticalLayout {
         dialog.addConfirmListener(
                 event -> {
                     try {
-                        Properties from = own != null ? accounts.settings(own) : base;
                         String saved =
                                 accounts.save(
                                         AccountStore.configure(
-                                                from,
+                                                base,
                                                 name,
                                                 secret,
                                                 address.host(),
@@ -322,9 +334,10 @@ final class LoginScreen extends VerticalLayout {
             String login,
             String password,
             EppConnectionService.AddressOverride address) {
-        return config.login().equals(login)
+        // Logins and host names ignore case, as in accounts.sqlite and DNS.
+        return config.login().equalsIgnoreCase(login)
                 && config.password().equals(password)
-                && config.host().equals(address.host())
+                && config.host().equalsIgnoreCase(address.host())
                 && config.port() == address.port();
     }
 
@@ -345,6 +358,12 @@ final class LoginScreen extends VerticalLayout {
             password.setValue(config.password());
             host.setValue(config.host());
             port.setValue(config.port());
+            // Saved accounts always have a password; an empty one could not be decrypted.
+            if (config.password().isEmpty())
+                showStatus(
+                        "Сохранённый пароль недоступен: база перенесена с другого компьютера или"
+                                + " от другого пользователя Windows. Введите пароль заново.",
+                        true);
         } catch (IOException | RuntimeException exception) {
             showStatus(
                     "Не удалось прочитать учётную запись: " + Workbench.message(exception), true);
@@ -394,11 +413,24 @@ final class LoginScreen extends VerticalLayout {
     }
 
     void show(EppConnectionService.Status state) {
+        show(state, "");
+    }
+
+    /**
+     * Shows the session state; {@code lastReply} adds the code and message of the reply or failure
+     * that ended the previous session.
+     */
+    void show(EppConnectionService.Status state, String lastReply) {
         busy(state.phase() == EppConnectionService.Phase.CONNECTING);
-        if (state.connected() || !state.message().isBlank())
+        String note = lastReply == null ? "" : lastReply.strip();
+        if (state.connected() || !state.message().isBlank() || !note.isEmpty()) {
+            String text = state.message().isBlank() ? "" : explain(state.message());
+            if (!note.isEmpty() && state.phase() != EppConnectionService.Phase.CONNECTING)
+                text = text.isEmpty() ? note : text + "\n" + note;
             showStatus(
-                    state.connected() ? "" : explain(state.message()),
-                    state.phase() == EppConnectionService.Phase.ERROR);
+                    state.connected() ? "" : text,
+                    state.phase() == EppConnectionService.Phase.ERROR || !note.isEmpty());
+        }
         if (state.connected()) password.clear();
     }
 

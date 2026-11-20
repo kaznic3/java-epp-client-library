@@ -18,7 +18,7 @@ public sealed interface RegistryNotice {
     /**
      * Returns when the registry performed the operation.
      *
-     * @return operation time from the poll message
+     * @return operation time from the poll message; null when absent or malformed
      */
     Instant operationDate();
 
