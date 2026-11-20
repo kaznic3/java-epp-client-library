@@ -1,5 +1,5 @@
 package kz.newt.eppclient;
-/**д*/
+
 import java.io.IOException;
 import java.util.function.Consumer;
 import kz.newt.eppclient.command.ContactCreate;
