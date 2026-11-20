@@ -1,5 +1,5 @@
 # Local installation data and credentials.
-# Profiles with EPP logins and passwords live in private-input/profiles;
+# EPP logins and passwords live in private-input/accounts.sqlite;
 # config.example.properties is the committed template.
 /private-input/
 /reserv/

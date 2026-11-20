@@ -9,8 +9,8 @@ import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.textfield.TextField;
 import java.io.IOException;
+import kz.newt.eppclient.web.session.AccountStore;
 import kz.newt.eppclient.web.session.EppConnectionService;
-import kz.newt.eppclient.web.session.LoginFiles;
 
 /** Configures automatic login for the saved server profile. */
 final class LoginPreferencesDialog extends Dialog {
@@ -22,23 +22,23 @@ final class LoginPreferencesDialog extends Dialog {
         close.addThemeVariants(ButtonVariant.TERTIARY);
         close.setAriaLabel("Закрыть окно");
         getHeader().add(close);
-        LoginFiles files = connections.loginFiles();
+        AccountStore files = connections.accounts();
         Checkbox auto = new Checkbox("Входить автоматически при запуске");
         auto.getElement().setAttribute("data-required", "false");
         Span status = new Span();
         status.getElement().setAttribute("aria-live", "polite");
-        LoginFiles.Preferences saved = read(files, status);
-        boolean complete = saved.profile() != null;
+        AccountStore.Preferences saved = read(files, status);
+        boolean complete = saved.account() != null;
         FormLayout content = Ui.form();
         content.add(
                 Ui.secondary(
                         new Span(
                                 complete
                                         ? "Настройка применяется при следующем запуске приложения."
-                                        : "Автоматический вход требует профиля, сохранённого в форме подключения.")),
+                                        : "Автоматический вход требует сохранённой учётной записи.")),
                 2);
         if (complete) {
-            content.add(readOnly("Профиль", files.relative(saved.profile())), 2);
+            content.add(readOnly("Учётная запись", saved.account()), 2);
         }
         auto.setValue(saved.autoLogin());
         auto.setEnabled(complete);
@@ -50,7 +50,7 @@ final class LoginPreferencesDialog extends Dialog {
                         "Сохранить",
                         event -> {
                             try {
-                                files.savePreferences(saved.profile(), auto.getValue());
+                                files.savePreferences(saved.account(), auto.getValue());
                                 onSaved.run();
                                 close();
                             } catch (IOException | RuntimeException exception) {
@@ -72,12 +72,12 @@ final class LoginPreferencesDialog extends Dialog {
         return field;
     }
 
-    private static LoginFiles.Preferences read(LoginFiles files, Span status) {
+    private static AccountStore.Preferences read(AccountStore files, Span status) {
         try {
             return files.preferences();
         } catch (IOException | RuntimeException exception) {
             status.setText("Настройки не прочитаны: " + Workbench.message(exception));
-            return new LoginFiles.Preferences(null, false);
+            return new AccountStore.Preferences(null, false);
         }
     }
 }

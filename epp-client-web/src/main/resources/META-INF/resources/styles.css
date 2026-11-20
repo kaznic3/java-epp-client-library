@@ -219,6 +219,8 @@ vaadin-badge[theme~="error"] { --vaadin-badge-text-color: var(--epp-danger);
 .login-fields > * { width: 100%; }
 .login-address { display: grid; grid-template-columns: minmax(0, 1fr) 7rem; gap: 10px; }
 .login-address > * { min-width: 0; width: 100%; }
+.login-account-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.login-account-actions > * { margin: 0; min-width: 0; }
 .login-actions { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
 .login-actions vaadin-upload { margin: 0; padding: 0; border: 0; background: transparent; }
 .login-connect { width: 100%; margin-top: 8px; height: 34px; min-height: 34px; font-weight: 600; }

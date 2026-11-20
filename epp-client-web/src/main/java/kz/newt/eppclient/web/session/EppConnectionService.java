@@ -74,7 +74,7 @@ public final class EppConnectionService {
 
     private final EppSessionFactory factory = new EppSessionFactory();
     private final Path configDirectory = locateConfigDirectory();
-    private final LoginFiles loginFiles = new LoginFiles(configDirectory);
+    private final AccountStore accounts = new AccountStore(configDirectory);
     private final ObjectHistory objectHistory = new ObjectHistory(configDirectory);
 
     private record HistorySession(Status status, ObjectHistory.Scope scope) {}
@@ -83,15 +83,20 @@ public final class EppConnectionService {
     private volatile Status status = idle("");
     private CompletableFuture<Status> startup = CompletableFuture.completedFuture(status);
     private volatile EppClient client;
-    private volatile CheckedSupplier<ActiveFiles> activeConfig;
+    private volatile CheckedSupplier<ActiveAccount> activeConfig;
     private volatile Map<String, String> formDefaults = Map.of();
 
     private record LoginSettings(EppClientConfig client, Map<String, String> defaults) {}
 
     /**
-     * Active connection settings with the path used to persist credentials after password changes.
+     * Active connection settings with the storage that keeps the password after a password change.
      */
-    private record ActiveFiles(Path source, EppClientConfig client) {}
+    private record ActiveAccount(String storage, EppClientConfig client, PasswordSink password) {}
+
+    @FunctionalInterface
+    private interface PasswordSink {
+        void replace(String newPassword) throws IOException;
+    }
 
     /** A server address typed on the login screen for this login only; null keeps the profile. */
     public record AddressOverride(String host, Integer port) {
@@ -116,20 +121,24 @@ public final class EppConnectionService {
         try {
             Path explicit = explicitConfig();
             if (explicit != null && Files.isRegularFile(explicit)) {
-                startup = connectFiles(() -> LoginFiles.loadAny(explicit), AddressOverride.NONE);
+                startup =
+                        connectFiles(
+                                () -> AccountStore.loadFile(explicit),
+                                AddressOverride.NONE,
+                                AccountStore.passwordFile(explicit).getFileName().toString(),
+                                password -> AccountStore.replaceFilePassword(explicit, password));
                 return;
             }
-            Path automatic = loginFiles.automatic();
-            if (automatic != null)
-                startup = connectFiles(() -> loginFiles.load(automatic), AddressOverride.NONE);
+            String automatic = accounts.automatic();
+            if (automatic != null) startup = connect(automatic, AddressOverride.NONE);
         } catch (IOException | RuntimeException exception) {
             status = failed("Автоматический вход: " + safeMessage(exception));
             startup = CompletableFuture.completedFuture(status);
         }
     }
 
-    public LoginFiles loginFiles() {
-        return loginFiles;
+    public AccountStore accounts() {
+        return accounts;
     }
 
     public ObjectHistory objectHistory() {
@@ -165,13 +174,20 @@ public final class EppConnectionService {
         return startup;
     }
 
-    /** Establishes a session using the saved profile, its credentials and TLS settings. */
-    public CompletableFuture<Status> connect(Path profile, AddressOverride address) {
-        return connectFiles(() -> loginFiles.load(profile), address);
+    /** Establishes a session using the saved account, its credentials and TLS settings. */
+    public CompletableFuture<Status> connect(String account, AddressOverride address) {
+        return connectFiles(
+                () -> accounts.load(account),
+                address,
+                AccountStore.DATABASE,
+                password -> accounts.replacePassword(account, password));
     }
 
     private CompletableFuture<Status> connectFiles(
-            CheckedSupplier<EppConfigFile> files, AddressOverride address) {
+            CheckedSupplier<EppConfigFile> files,
+            AddressOverride address,
+            String storage,
+            PasswordSink password) {
         return login(
                 () -> {
                     EppConfigFile loaded = files.get();
@@ -180,31 +196,29 @@ public final class EppConnectionService {
                 },
                 () -> {
                     EppConfigFile loaded = files.get();
-                    return new ActiveFiles(loaded.source(), address.apply(loaded.client()));
+                    return new ActiveAccount(storage, address.apply(loaded.client()), password);
                 });
     }
 
     /**
-     * Logs in with the visible fields, keeping TLS and other settings from the selected profile.
-     * Without a profile, uses KazNIC 2026, TLS and the system stores. Connection parameters are not
-     * persisted by this operation.
+     * Logs in with the visible fields, keeping TLS and other settings from {@code base} (see {@link
+     * AccountStore#baseFor}). Without it, uses KazNIC 2026, TLS and the system stores. Connection
+     * parameters are not persisted by this operation.
      */
     public CompletableFuture<Status> connectTyped(
-            String login, String password, Path profile, AddressOverride address) {
+            String login, String password, Properties base, AddressOverride address) {
         return login(
                 () -> {
-                    if (profile == null)
-                        return new LoginSettings(
-                                LoginFiles.manual(
-                                        login,
-                                        password,
-                                        address.host(),
-                                        address.port() == null ? 4121 : address.port()),
-                                Map.of());
-                    EppConfigFile loaded = loginFiles.load(profile);
+                    Properties values =
+                            AccountStore.configure(
+                                    base,
+                                    login,
+                                    password,
+                                    address.host(),
+                                    address.port() == null ? 4121 : address.port());
                     return new LoginSettings(
-                            address.apply(loaded.client(), login, password),
-                            formSettings(loaded.properties()));
+                            EppConfigFile.parseClient(values, accounts.directory()),
+                            formSettings(values));
                 },
                 null);
     }
@@ -217,7 +231,7 @@ public final class EppConnectionService {
     }
 
     private CompletableFuture<Status> login(
-            CheckedSupplier<LoginSettings> settings, CheckedSupplier<ActiveFiles> source) {
+            CheckedSupplier<LoginSettings> settings, CheckedSupplier<ActiveAccount> source) {
         formDefaults = Map.of();
         activeConfig = null;
         status = connecting("Подключение к EPP…");
@@ -278,12 +292,12 @@ public final class EppConnectionService {
         return submit(
                 () -> {
                     requireClient(expectedSession);
-                    CheckedSupplier<ActiveFiles> active = activeConfig;
+                    CheckedSupplier<ActiveAccount> active = activeConfig;
                     if (active == null)
                         throw new IllegalStateException(
-                                "Смена пароля доступна после входа из сохранённого профиля");
-                    ActiveFiles loaded = active.get();
-                    Path source = loaded.source();
+                                "Смена пароля доступна после входа под сохранённой учётной"
+                                        + " записью");
+                    ActiveAccount loaded = active.get();
                     EppClient.validateNewPassword(newPassword, loaded.client().password());
                     try {
                         client.logoutWithWire();
@@ -303,7 +317,7 @@ public final class EppConnectionService {
                         status = failed(safeMessage(exception));
                         throw exception;
                     }
-                    String fileName = LoginFiles.passwordFile(source).getFileName().toString();
+                    String fileName = loaded.storage();
                     if (!login.reply().isSuccess()) {
                         closeClient();
                         return new PasswordChangeResult(
@@ -316,7 +330,7 @@ public final class EppConnectionService {
                     status = authenticated(loaded.client(), client);
                     String fileError = "";
                     try {
-                        loginFiles.replacePassword(source, newPassword);
+                        loaded.password().replace(newPassword);
                     } catch (IOException | RuntimeException exception) {
                         fileError = safeMessage(exception);
                     }
@@ -326,7 +340,7 @@ public final class EppConnectionService {
     }
 
     /** Logs in again with the unchanged password after the registry refused newPW. */
-    private String restoreSession(ActiveFiles loaded) {
+    private String restoreSession(ActiveAccount loaded) {
         try {
             EppClient opened = factory.open(loaded.client());
             client = opened;

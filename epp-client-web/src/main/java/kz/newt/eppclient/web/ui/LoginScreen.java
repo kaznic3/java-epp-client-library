@@ -18,29 +18,30 @@ import com.vaadin.flow.component.textfield.IntegerField;
 import com.vaadin.flow.component.textfield.PasswordField;
 import com.vaadin.flow.component.textfield.TextField;
 import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.List;
+import java.util.Properties;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 import kz.newt.eppclient.EppClientConfig;
 import kz.newt.eppclient.web.desktop.FolderOpener;
+import kz.newt.eppclient.web.session.AccountStore;
 import kz.newt.eppclient.web.session.EppConnectionService;
-import kz.newt.eppclient.web.session.LoginFiles;
 
 /**
- * Connection form with one account per {@code profiles/<login>.properties} file. Changes to saved
- * settings are persisted after explicit confirmation.
+ * Connection form over the saved accounts in {@code accounts.sqlite}. Accounts are added and
+ * deleted with explicit buttons; changes typed into the form are saved after confirmation.
  */
 final class LoginScreen extends VerticalLayout {
     private final EppConnectionService connections;
-    private final LoginFiles files;
+    private final AccountStore accounts;
     private final Button openFolder = new Button(VaadinIcon.FOLDER_OPEN_O.create());
     private final Button exit = new Button("Завершить сеанс", VaadinIcon.POWER_OFF.create());
     private final TextField login = new TextField("Логин");
     private final PasswordField password = new PasswordField("Пароль");
-    private final Select<Path> profile = new Select<>();
+    private final Select<String> account = new Select<>();
+    private final Button addAccount = new Button("Добавить", VaadinIcon.PLUS.create());
+    private final Button deleteAccount = new Button("Удалить", VaadinIcon.TRASH.create());
     private final TextField host = new TextField("Сервер");
     private final IntegerField port = new IntegerField("Порт");
     private final Checkbox autoLogin = new Checkbox("Входить автоматически");
@@ -55,7 +56,7 @@ final class LoginScreen extends VerticalLayout {
             Consumer<Supplier<CompletableFuture<EppConnectionService.Status>>> onConnect,
             Runnable onExit) {
         this.connections = connections;
-        files = connections.loginFiles();
+        accounts = connections.accounts();
         setSizeFull();
         addClassName("login-screen");
         setAlignItems(Alignment.CENTER);
@@ -68,27 +69,36 @@ final class LoginScreen extends VerticalLayout {
         password.setWidthFull();
         password.setPrefixComponent(VaadinIcon.LOCK.create());
         password.setAutocomplete(Autocomplete.CURRENT_PASSWORD);
-        profile.setLabel("Профиль");
-        profile.setWidthFull();
-        profile.setEmptySelectionAllowed(true);
-        profile.setEmptySelectionCaption("Без профиля");
-        profile.setItemLabelGenerator(LoginScreen::baseName);
-        profile.addValueChangeListener(
+        account.setLabel("Учётная запись");
+        account.setWidthFull();
+        account.setEmptySelectionAllowed(true);
+        account.setEmptySelectionCaption("Не выбрана");
+        account.addValueChangeListener(
                 event -> {
-                    if (!refreshing) fillProfile();
+                    deleteAccount.setEnabled(event.getValue() != null);
+                    if (!refreshing) fillAccount();
                 });
         refresh.addThemeVariants(ButtonVariant.TERTIARY);
-        refresh.setAriaLabel("Обновить профили");
-        refresh.setTooltipText("Обновить профили");
-        refresh.addClickListener(event -> refreshProfiles());
+        refresh.setAriaLabel("Обновить список");
+        refresh.setTooltipText("Обновить список и импортировать файлы .properties из profiles");
+        refresh.addClickListener(event -> refreshAccounts());
         openFolder.addThemeVariants(ButtonVariant.TERTIARY);
-        openFolder.setAriaLabel("Открыть папку профилей");
-        openFolder.setTooltipText("Открыть папку профилей в Проводнике");
-        openFolder.addClickListener(event -> openProfilesFolder());
-        HorizontalLayout profiles = new HorizontalLayout(profile, refresh, openFolder);
-        profiles.setWidthFull();
-        profiles.setAlignItems(Alignment.END);
-        profiles.expand(profile);
+        openFolder.setAriaLabel("Открыть папку настроек");
+        openFolder.setTooltipText("Открыть папку с " + AccountStore.DATABASE + " в Проводнике");
+        openFolder.addClickListener(event -> openSettingsFolder());
+        HorizontalLayout accountRow = new HorizontalLayout(account, refresh, openFolder);
+        accountRow.setWidthFull();
+        accountRow.setAlignItems(Alignment.END);
+        accountRow.expand(account);
+
+        addAccount.setTooltipText("Добавить учётную запись");
+        addAccount.addClickListener(event -> addAccount());
+        deleteAccount.addThemeVariants(ButtonVariant.ERROR);
+        deleteAccount.setTooltipText("Удалить выбранную учётную запись");
+        deleteAccount.setEnabled(false);
+        deleteAccount.addClickListener(event -> deleteAccount());
+        Div accountActions = new Div(addAccount, deleteAccount);
+        accountActions.addClassName("login-account-actions");
 
         host.setWidthFull();
         host.setPrefixComponent(VaadinIcon.SERVER.create());
@@ -103,7 +113,7 @@ final class LoginScreen extends VerticalLayout {
         address.addClassName("login-address");
         for (var field : new com.vaadin.flow.component.Component[] {login, password, host, port})
             Ui.requirement(field, true);
-        profile.getElement().setAttribute("data-required", "false");
+        account.getElement().setAttribute("data-required", "false");
         autoLogin.getElement().setAttribute("data-required", "false");
 
         connectButton.addThemeVariants(ButtonVariant.PRIMARY);
@@ -120,7 +130,15 @@ final class LoginScreen extends VerticalLayout {
         status.getElement().setAttribute("aria-live", "polite");
 
         VerticalLayout fields =
-                new VerticalLayout(login, password, profiles, address, autoLogin, progress, status);
+                new VerticalLayout(
+                        accountRow,
+                        accountActions,
+                        login,
+                        password,
+                        address,
+                        autoLogin,
+                        progress,
+                        status);
         fields.setPadding(false);
         fields.setSpacing(false);
         fields.addClassName("login-fields");
@@ -157,61 +175,53 @@ final class LoginScreen extends VerticalLayout {
         EppConnectionService.AddressOverride address =
                 new EppConnectionService.AddressOverride(host.getValue().trim(), port.getValue());
         try {
-            Path selected = profile.getValue();
-            // The chosen profile, unchanged: log in from the file, no questions.
-            if (selected != null && matches(files.load(selected).client(), name, secret, address)) {
+            String selected = account.getValue();
+            // The chosen account, unchanged: log in with it, no questions.
+            if (selected != null
+                    && matches(accounts.load(selected).client(), name, secret, address)) {
                 connectSaved(selected, onConnect);
                 return;
             }
-            // The typed login already has its file with exactly these values.
-            Path own = files.profileFor(name);
-            boolean exists = Files.isRegularFile(own);
-            if (exists && matches(files.load(own).client(), name, secret, address)) {
-                selectProfile(files.profiles(), own);
+            // The typed login is already saved with exactly these values.
+            String own = accounts.find(name);
+            if (own != null && matches(accounts.load(own).client(), name, secret, address)) {
+                selectAccount(accounts.accounts(), own);
                 connectSaved(own, onConnect);
                 return;
             }
-            // Something differs: ask before writing profiles/<login>.properties. TLS and other
-            // server settings come from the chosen profile or another one for the same host.
-            Path base = selected != null ? selected : files.profileForHost(address.host());
-            confirmSave(own, exists, base, name, secret, address, onConnect);
+            // Something differs: ask before saving. TLS and other server settings come from the
+            // chosen account or another account or template for the same server.
+            Properties base = accounts.baseFor(selected, address.host());
+            confirmSave(own, base, name, secret, address, onConnect);
         } catch (IOException | RuntimeException exception) {
             error(Workbench.message(exception));
         }
     }
 
     private void connectSaved(
-            Path saved,
+            String saved,
             Consumer<Supplier<CompletableFuture<EppConnectionService.Status>>> onConnect)
             throws IOException {
-        files.savePreferences(saved, autoLogin.getValue());
+        accounts.savePreferences(saved, autoLogin.getValue());
         onConnect.accept(
                 () -> connections.connect(saved, EppConnectionService.AddressOverride.NONE));
     }
 
     private void confirmSave(
-            Path own,
-            boolean exists,
-            Path base,
+            String own,
+            Properties base,
             String name,
             String secret,
             EppConnectionService.AddressOverride address,
             Consumer<Supplier<CompletableFuture<EppConnectionService.Status>>> onConnect) {
-        String file = files.relative(own);
-        StringBuilder text =
-                new StringBuilder(
-                        exists
-                                ? "Логин, пароль или сервер отличаются от сохранённых в "
-                                        + file
-                                        + ". Обновить файл?"
-                                : "Будет создан файл " + file + ": сервер, порт, логин и пароль.");
-        if (!exists && base != null && files.isTemplate(base))
-            text.append(" Шаблон ")
-                    .append(baseName(base))
-                    .append(" станет этим профилем, исходник уйдёт в папку old.");
         ConfirmDialog dialog = new ConfirmDialog();
-        dialog.setHeader("Сохранить конфигурацию?");
-        dialog.setText(text.toString());
+        dialog.setHeader("Сохранить учётную запись?");
+        dialog.setText(
+                own != null
+                        ? "Пароль или сервер отличаются от сохранённых для " + own + ". Обновить?"
+                        : "Учётная запись "
+                                + name
+                                + " будет добавлена: сервер, порт, логин и пароль.");
         dialog.setConfirmText("Сохранить и войти");
         dialog.setRejectable(true);
         dialog.setRejectText("Войти без сохранения");
@@ -220,13 +230,21 @@ final class LoginScreen extends VerticalLayout {
         dialog.addConfirmListener(
                 event -> {
                     try {
-                        Path saved =
-                                files.saveProfile(
-                                        name, secret, address.host(), address.port(), base);
-                        selectProfile(files.profiles(), saved);
+                        Properties from = own != null ? accounts.settings(own) : base;
+                        String saved =
+                                accounts.save(
+                                        AccountStore.configure(
+                                                from,
+                                                name,
+                                                secret,
+                                                address.host(),
+                                                address.port()));
+                        selectAccount(accounts.accounts(), saved);
                         connectSaved(saved, onConnect);
                     } catch (IOException | RuntimeException exception) {
-                        error("Не удалось сохранить профиль: " + Workbench.message(exception));
+                        error(
+                                "Не удалось сохранить учётную запись: "
+                                        + Workbench.message(exception));
                     }
                 });
         dialog.addRejectListener(
@@ -236,10 +254,64 @@ final class LoginScreen extends VerticalLayout {
         dialog.open();
     }
 
-    private void openProfilesFolder() {
+    private void addAccount() {
         try {
-            FolderOpener.reveal(files.profilesDirectory(), profile.getValue());
-            showStatus("Открыта папка " + files.profilesDirectory(), false);
+            String selected = account.getValue();
+            Properties base = selected != null ? accounts.settings(selected) : accounts.template();
+            new AccountDialog(
+                            accounts,
+                            base,
+                            saved -> {
+                                reselect(saved);
+                                showStatus("Учётная запись " + saved + " добавлена", false);
+                            })
+                    .open();
+        } catch (IOException | RuntimeException exception) {
+            showStatus(Workbench.message(exception), true);
+        }
+    }
+
+    private void deleteAccount() {
+        String selected = account.getValue();
+        if (selected == null) return;
+        ConfirmDialog dialog = new ConfirmDialog();
+        dialog.setHeader("Удалить учётную запись?");
+        dialog.setText(
+                "Логин "
+                        + selected
+                        + ", пароль и настройки сервера будут удалены из "
+                        + AccountStore.DATABASE
+                        + ". Восстановить их будет нельзя.");
+        dialog.setConfirmText("Удалить");
+        dialog.setConfirmButtonTheme("error primary");
+        dialog.setCancelable(true);
+        dialog.setCancelText("Отмена");
+        dialog.addConfirmListener(
+                event -> {
+                    try {
+                        accounts.delete(selected);
+                        reselect(null);
+                        showStatus("Учётная запись " + selected + " удалена", false);
+                    } catch (IOException | RuntimeException exception) {
+                        showStatus("Не удалось удалить: " + Workbench.message(exception), true);
+                    }
+                });
+        dialog.open();
+    }
+
+    private void reselect(String selected) {
+        try {
+            selectAccount(accounts.accounts(), selected);
+            fillAccount();
+        } catch (IOException | RuntimeException exception) {
+            showStatus(Workbench.message(exception), true);
+        }
+    }
+
+    private void openSettingsFolder() {
+        try {
+            FolderOpener.reveal(accounts.directory(), accounts.database());
+            showStatus("Открыта папка " + accounts.directory(), false);
         } catch (IOException | RuntimeException exception) {
             showStatus("Не удалось открыть папку: " + Workbench.message(exception), true);
         }
@@ -256,7 +328,7 @@ final class LoginScreen extends VerticalLayout {
                 && config.port() == address.port();
     }
 
-    private void fillProfile() {
+    private void fillAccount() {
         login.clear();
         password.clear();
         host.clear();
@@ -266,58 +338,54 @@ final class LoginScreen extends VerticalLayout {
         host.setInvalid(false);
         port.setInvalid(false);
         showStatus("", false);
-        if (profile.getValue() == null) return;
+        if (account.getValue() == null) return;
         try {
-            EppClientConfig config = files.load(profile.getValue()).client();
+            EppClientConfig config = accounts.load(account.getValue()).client();
             login.setValue(config.login());
             password.setValue(config.password());
             host.setValue(config.host());
             port.setValue(config.port());
         } catch (IOException | RuntimeException exception) {
-            showStatus("Не удалось прочитать профиль: " + Workbench.message(exception), true);
+            showStatus(
+                    "Не удалось прочитать учётную запись: " + Workbench.message(exception), true);
         }
     }
 
     void reloadPreferences() {
         try {
-            LoginFiles.Preferences saved = files.preferences();
-            selectProfile(files.profiles(), saved.profile());
+            AccountStore.Preferences saved = accounts.preferences();
+            selectAccount(accounts.accounts(), saved.account());
             autoLogin.setValue(saved.autoLogin());
-            fillProfile();
+            fillAccount();
         } catch (IOException | RuntimeException exception) {
             showStatus("Не удалось прочитать настройки: " + Workbench.message(exception), true);
         }
     }
 
-    private void refreshProfiles() {
+    private void refreshAccounts() {
         try {
-            // Files edited or dropped in while the app runs may still be in the old layout.
-            files.migrateLegacy();
-            Path selected = profile.getValue();
-            List<Path> available = files.profiles();
-            Path next = selected != null && available.contains(selected) ? selected : null;
-            selectProfile(available, next);
-            if (selected != null && next == null) fillProfile();
+            int imported = accounts.importFiles();
+            String selected = account.getValue();
+            List<String> available = accounts.accounts();
+            String next = selected != null && available.contains(selected) ? selected : null;
+            selectAccount(available, next);
+            if (selected != null && next == null) fillAccount();
+            if (imported > 0) showStatus("Импортировано учётных записей: " + imported, false);
         } catch (IOException | RuntimeException exception) {
             showStatus(Workbench.message(exception), true);
         }
     }
 
-    private void selectProfile(List<Path> available, Path selected) {
+    private void selectAccount(List<String> available, String selected) {
         refreshing = true;
         try {
-            profile.setItems(available);
-            if (selected != null && available.contains(selected)) profile.setValue(selected);
-            else profile.clear();
+            account.setItems(available);
+            if (selected != null && available.contains(selected)) account.setValue(selected);
+            else account.clear();
+            deleteAccount.setEnabled(account.getValue() != null);
         } finally {
             refreshing = false;
         }
-    }
-
-    private static String baseName(Path file) {
-        return file == null
-                ? "Без профиля"
-                : file.getFileName().toString().replaceFirst("(?i)\\.properties$", "");
     }
 
     void connecting() {
@@ -339,13 +407,12 @@ final class LoginScreen extends VerticalLayout {
         showStatus(explain(message), true);
     }
 
-    /** Adds a profile-configuration diagnostic when a TLS handshake receives a non-TLS response. */
+    /** Adds a settings diagnostic when a TLS handshake receives a non-TLS response. */
     private static String explain(String message) {
         if (message.toLowerCase(java.util.Locale.ROOT).contains("unrecognized ssl message"))
             return message
-                    + "\nОтвет сервера не соответствует ожидаемому TLS-соединению. Требуется"
-                    + " проверка выбранного профиля и параметров server.tls и"
-                    + " server.allowPlaintextForOte.";
+                    + "\nОтвет сервера не соответствует ожидаемому TLS-соединению. Для тестового"
+                    + " сервера без TLS добавьте учётную запись со снятым флажком «TLS-соединение».";
         return message;
     }
 
@@ -353,9 +420,11 @@ final class LoginScreen extends VerticalLayout {
         connectButton.setEnabled(!busy);
         refresh.setEnabled(!busy);
         openFolder.setEnabled(!busy);
+        addAccount.setEnabled(!busy);
+        deleteAccount.setEnabled(!busy && account.getValue() != null);
         login.setEnabled(!busy);
         password.setEnabled(!busy);
-        profile.setEnabled(!busy);
+        account.setEnabled(!busy);
         host.setEnabled(!busy);
         port.setEnabled(!busy);
         autoLogin.setEnabled(!busy);
