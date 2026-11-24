@@ -718,6 +718,14 @@ public final class EppConnectionService {
                 });
     }
 
+    /**
+     * RDAP service the workbench lookup will use: the typed address, the KazNIC RDAP for .kz and
+     * .қаз names, or null for the IANA bootstrap.
+     */
+    public static java.net.URI rdapServiceBase(String type, String query, String baseUrl) {
+        return RegistryLookups.serviceBase(type, query, baseUrl);
+    }
+
     /** Executes the authenticated workbench's public HTTPS RDAP operation. */
     public CompletableFuture<RdapLookupResult> rdap(String type, String query, String baseUrl) {
         return submit(

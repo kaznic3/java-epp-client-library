@@ -35,6 +35,7 @@ import kz.newt.eppclient.command.DomainInfo;
 import kz.newt.eppclient.command.TransferAction;
 import kz.newt.eppclient.kaznic.v2026.AccountInfo;
 import kz.newt.eppclient.kaznic.v2026.Transliterator;
+import kz.newt.eppclient.web.session.EppConnectionService;
 import kz.newt.eppclient.web.session.SessionHandles;
 
 /**
@@ -196,7 +197,7 @@ final class CommandForm extends VerticalLayout {
                 });
         rdapBaseUrl.setValueChangeMode(ValueChangeMode.EAGER);
         rdapBaseUrl.setPlaceholder("https://…");
-        rdapBaseUrl.setHelperText("HTTPS; пусто — адрес через IANA");
+        rdapBaseUrl.setHelperText("HTTPS; пусто — rdap.nic.kz для .kz и .қаз, иначе через IANA");
         rdapBaseUrl.addValueChangeListener(event -> changed());
 
         // Pairs share a row when the panel is wide enough; long inputs take the whole row.
@@ -704,12 +705,19 @@ final class CommandForm extends VerticalLayout {
 
     /** The RDAP request line shown in the XML view before the lookup. */
     String rdapPreview() {
+        String query = identifier.isVisible() ? identifier() : "";
+        java.net.URI base;
+        try {
+            base =
+                    EppConnectionService.rdapServiceBase(
+                            rdapType.getValue(), query, rdapBaseUrl.getValue());
+        } catch (IllegalArgumentException invalid) {
+            base = null;
+        }
         return "GET "
                 + rdapType.getValue()
-                + (identifier.isVisible() ? "/" + identifier() : "")
-                + (rdapBaseUrl.isEmpty()
-                        ? " · адрес через IANA bootstrap"
-                        : " · " + rdapBaseUrl.getValue());
+                + (query.isEmpty() ? "" : "/" + query)
+                + (base == null ? " · адрес через IANA bootstrap" : " · " + base);
     }
 
     /** Local Russian and Kazakh transliteration; nothing is sent to the server. */

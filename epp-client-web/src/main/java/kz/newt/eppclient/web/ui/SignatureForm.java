@@ -123,7 +123,7 @@ final class SignatureForm extends VerticalLayout {
                                                 ui ->
                                                         ui.access(
                                                                 () -> {
-                                                                    if (!currentSignatureUpload(
+                                                                    if (!acceptUpload(
                                                                             uploadVersion,
                                                                             metadata.fileName(),
                                                                             metadata
@@ -145,12 +145,12 @@ final class SignatureForm extends VerticalLayout {
                                             ui ->
                                                     ui.access(
                                                             () -> {
-                                                                if (!currentSignatureUpload(
+                                                                if (!active.getAsBoolean()
+                                                                        || !acceptUpload(
                                                                                 uploadVersion,
                                                                                 metadata.fileName(),
                                                                                 metadata
-                                                                                        .contentLength())
-                                                                        || !active.getAsBoolean())
+                                                                                        .contentLength()))
                                                                     return;
                                                                 signatureCms = normalized;
                                                                 signatureInfo.setText(
@@ -164,11 +164,22 @@ final class SignatureForm extends VerticalLayout {
                         }));
     }
 
-    private boolean currentSignatureUpload(long version, String fileName, long fileSize) {
-        return signatureUploadName != null
-                && signatureUploadVersion == version
-                && signatureUploadName.equals(fileName)
-                && (signatureUploadSize < 0 || fileSize < 0 || signatureUploadSize == fileSize);
+    /**
+     * Accepts a finished upload unless the file was removed, rejected or replaced meanwhile. Vaadin
+     * 25 does not fire the legacy started event for {@link UploadHandler} uploads, so the file name
+     * and size are recorded here; when the started event did fire for the same file, its values
+     * must match.
+     */
+    private boolean acceptUpload(long version, String fileName, long fileSize) {
+        if (signatureUploadVersion != version) return false;
+        if (signatureUploadName != null
+                && (!signatureUploadName.equals(fileName)
+                        || (signatureUploadSize >= 0
+                                && fileSize >= 0
+                                && signatureUploadSize != fileSize))) return false;
+        signatureUploadName = fileName;
+        signatureUploadSize = fileSize;
+        return true;
     }
 
     private void forgetSignatureUpload() {
