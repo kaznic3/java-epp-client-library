@@ -14,13 +14,17 @@ import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.splitlayout.SplitLayout;
+import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.server.streams.DownloadHandler;
 import com.vaadin.flow.server.streams.DownloadResponse;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
+import java.net.URI;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
+import java.time.ZoneId;
 import java.time.ZoneOffset;
+import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.util.List;
 import java.util.Locale;
@@ -28,6 +32,8 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
+import java.util.concurrent.Executor;
+import java.util.concurrent.Executors;
 import java.util.function.Consumer;
 import kz.newt.eppclient.EppMessageQueue;
 import kz.newt.eppclient.EppPreparedRequest;
@@ -39,6 +45,7 @@ import kz.newt.eppclient.response.ContactInfoResult;
 import kz.newt.eppclient.response.DomainInfoResult;
 import kz.newt.eppclient.response.HostInfoResult;
 import kz.newt.eppclient.response.PollResult;
+import kz.newt.eppclient.web.session.CadesTimestamp;
 import kz.newt.eppclient.web.session.EppConnectionService;
 import kz.newt.eppclient.web.session.ManualXmlInspector;
 import kz.newt.eppclient.web.session.ObjectHistory;
@@ -53,6 +60,10 @@ import kz.newt.eppclient.xml.RawResponseXml;
  */
 final class Workbench extends SplitLayout {
     private static final List<String> OBJECT_GROUPS = List.of("domain", "contact", "host");
+
+    /** TSA requests block for up to ~40 s; they run off the UI thread and the EPP worker. */
+    private static final Executor TIMESTAMPS =
+            Executors.newThreadPerTaskExecutor(Thread.ofVirtual().name("tsa-", 0).factory());
 
     private final EppConnectionService connections;
     private final Runnable onStatusChange;
@@ -114,6 +125,7 @@ final class Workbench extends SplitLayout {
                         () -> connections.status().connected());
 
         form.onLoadNameservers(this::loadNameservers);
+        form.onNcaLayerSign(this::ncaLayerSign);
         form.onLoadStatuses(this::loadStatuses);
         xml = new XmlView(this::sendXml, this::reuseParameter, this::openHistory);
 
@@ -837,6 +849,151 @@ final class Workbench extends SplitLayout {
                     }
                 },
                 null);
+    }
+
+    /**
+     * Signs the identity document of the form's domain in NCALayer: the document is rebuilt from
+     * registry data, shown for confirmation, signed by the registrant in NCALayer as a detached
+     * CMS, then stamped here with the GOST 2015 timestamp the registry requires. The result fills
+     * the sign-send form; sending stays a separate, confirmed step.
+     */
+    private void ncaLayerSign() {
+        EppConnectionService.Status session = connections.status();
+        if (!session.connected()) {
+            form.error("Нет активного EPP-сеанса. Требуется повторное подключение.");
+            onStatusChange.run();
+            return;
+        }
+        String name = form.identifier();
+        if (name.isBlank()) {
+            form.error("Требуется имя домена.");
+            return;
+        }
+        SignatureForm signature = form.signature();
+        long version = signature.beginExternal("Получение документа из данных реестра…");
+        UI ui = UI.getCurrent();
+        connections
+                .identityDocument(name)
+                .whenComplete(
+                        (result, error) ->
+                                ui.access(
+                                        () -> {
+                                            if (error != null)
+                                                signature.failExternal(
+                                                        version,
+                                                        "Документ не получен: "
+                                                                + message(unwrap(error)));
+                                            else if (connections.status() != session)
+                                                signature.failExternal(
+                                                        version,
+                                                        "EPP-сеанс изменился. Требуется повторить подписание.");
+                                            else
+                                                confirmNcaLayer(
+                                                        signature, version, session, result);
+                                        }));
+    }
+
+    private void confirmNcaLayer(
+            SignatureForm signature,
+            long version,
+            EppConnectionService.Status session,
+            EppConnectionService.IdentityDocumentResult result) {
+        byte[] document = result.document().bytes();
+        URI tsa = CadesTimestamp.serviceFor(session.host());
+        TextArea text = new TextArea("Документ для подписи регистранта");
+        text.setValue(result.document().text());
+        text.setReadOnly(true);
+        text.setWidthFull();
+        text.setMaxHeight("20rem");
+        text.addClassName("epp-identity-document");
+        VerticalLayout content =
+                new VerticalLayout(
+                        text,
+                        Ui.secondary(
+                                new Span(
+                                        "SHA-256 документа: "
+                                                + DetachedSignature.sha256Hex(document))),
+                        new Span(
+                                "Регистрант выбирает свой ключ НУЦ РК и вводит пароль в окне NCALayer. "
+                                        + "Клиент получает только подпись и добавляет метку времени ГОСТ 2015 от "
+                                        + tsa.getHost()
+                                        + "."));
+        content.setPadding(false);
+        signature.progress(version, "Документ получен; требуется подтверждение подписания.");
+        ConfirmDialog dialog = new ConfirmDialog();
+        dialog.setHeader("Подписание в NCALayer: " + result.document().domainName());
+        dialog.setText(content);
+        dialog.setWidth("min(48rem, 95vw)");
+        dialog.setCancelable(true);
+        dialog.setCancelText("Отмена");
+        dialog.setConfirmText("Подписать в NCALayer");
+        dialog.addCancelListener(event -> signature.failExternal(version, "Подписание отменено."));
+        dialog.addConfirmListener(
+                event -> signInNcaLayer(signature, version, session, document, tsa));
+        dialog.open();
+    }
+
+    private void signInNcaLayer(
+            SignatureForm signature,
+            long version,
+            EppConnectionService.Status session,
+            byte[] document,
+            URI tsa) {
+        UI ui = UI.getCurrent();
+        signature.progress(
+                version, "Ожидание NCALayer: выбор ключа и ввод пароля в окне NCALayer…");
+        signature
+                .signInNcaLayer(document, CadesTimestamp.testCertificates(session.host()))
+                .thenApplyAsync(
+                        cms -> {
+                            ui.access(
+                                    () ->
+                                            signature.progress(
+                                                    version,
+                                                    "Получение метки времени ГОСТ 2015 от "
+                                                            + tsa.getHost()
+                                                            + "…"));
+                            try {
+                                return CadesTimestamp.apply(cms, tsa);
+                            } catch (IOException exception) {
+                                throw new CompletionException(
+                                        new IOException(
+                                                "Метка времени не получена: " + message(exception),
+                                                exception));
+                            }
+                        },
+                        TIMESTAMPS)
+                .whenComplete(
+                        (stamped, error) ->
+                                ui.access(
+                                        () -> {
+                                            if (error != null)
+                                                signature.failExternal(
+                                                        version, message(unwrap(error)));
+                                            else
+                                                signature.acceptExternal(
+                                                        version,
+                                                        stamped.base64Cms(),
+                                                        describe(stamped));
+                                        }));
+    }
+
+    /** One line about a stamped NCALayer signature for the sign-send form. */
+    private static String describe(CadesTimestamp.Result stamped) {
+        DateTimeFormatter time =
+                DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm:ss").withZone(ZoneId.systemDefault());
+        StringBuilder text = new StringBuilder("CMS из NCALayer");
+        if (!stamped.signer().isBlank()) text.append(" · ").append(stamped.signer());
+        if (!stamped.identity().isBlank()) text.append(" (").append(stamped.identity()).append(')');
+        if (stamped.notAfter() != null)
+            text.append(" · сертификат до ")
+                    .append(
+                            DateTimeFormatter.ofPattern("dd.MM.yyyy")
+                                    .withZone(ZoneId.systemDefault())
+                                    .format(stamped.notAfter()));
+        return text.append(" · метка времени ГОСТ 2015 ")
+                .append(time.format(stamped.timestamp()))
+                .toString();
     }
 
     /** Combines domain:info and contact:info XML associated with an identity document. */

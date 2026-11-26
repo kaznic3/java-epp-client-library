@@ -35,6 +35,8 @@ node_modules/
 /epp-client-web/types.d.ts
 *.class
 *.jar
+# NCA RK KalkanCrypt provider, a build dependency that Maven Central does not have.
+!/lib/maven/**/*.jar
 *.exe
 *.msi
 *.zip

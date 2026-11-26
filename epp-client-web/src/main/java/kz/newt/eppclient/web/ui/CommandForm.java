@@ -274,6 +274,16 @@ final class CommandForm extends VerticalLayout {
         domainMutationForm.onLoadNameservers(action);
     }
 
+    /** Registers the action that signs the identity document in NCALayer. */
+    void onNcaLayerSign(Runnable action) {
+        signature.onNcaLayer(action);
+    }
+
+    /** Signature part of the sign-send form. */
+    SignatureForm signature() {
+        return signature;
+    }
+
     /** Registers the action that retrieves the object's current statuses through info. */
     void onLoadStatuses(Runnable action) {
         onLoadStatuses = action;

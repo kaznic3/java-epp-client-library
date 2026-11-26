@@ -1,0 +1,2 @@
+# Checksums in the Maven repository cover the exact bytes: no line-ending conversion.
+/lib/maven/** -text

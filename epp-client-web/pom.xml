@@ -19,6 +19,9 @@
         <vaadin.version>25.3.2</vaadin.version>
         <tomcat.version>11.0.27</tomcat.version>
         <jackson.version>3.1.8</jackson.version>
+        <!-- NCA RK KalkanCrypt (certified build) from the SDK: GOST 34.11-2015 and CMS/TSP ASN.1
+             for the CAdES-T timestamp. Not in Maven Central; kept in lib/maven of this repository. -->
+        <kalkancrypt.version>0.7.6-certified</kalkancrypt.version>
         <windows.package.directory>${project.build.directory}/windows-image</windows.package.directory>
         <!-- jpackage embeds the JDK that runs Maven; older patch releases are refused. -->
         <windows.minJdk>25.0.2</windows.minJdk>
@@ -28,6 +31,21 @@
              convergence stays enforced for the library modules. -->
         <enforcer.skip>true</enforcer.skip>
     </properties>
+
+    <repositories>
+        <!-- File repository in the source tree with the NCA RK provider only; see lib/README.md. -->
+        <repository>
+            <id>kalkan-local</id>
+            <url>${project.baseUri}../lib/maven</url>
+            <releases>
+                <enabled>true</enabled>
+                <checksumPolicy>fail</checksumPolicy>
+            </releases>
+            <snapshots>
+                <enabled>false</enabled>
+            </snapshots>
+        </repository>
+    </repositories>
 
     <!-- Boot is imported as a BOM so the module shares the reactor's build rules. -->
     <dependencyManagement>
@@ -91,6 +109,11 @@
             <groupId>${project.groupId}</groupId>
             <artifactId>epp-client-rdap</artifactId>
             <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>kz.gov.pki.kalkan</groupId>
+            <artifactId>kalkancrypt</artifactId>
+            <version>${kalkancrypt.version}</version>
         </dependency>
         <dependency>
             <groupId>com.vaadin</groupId>
