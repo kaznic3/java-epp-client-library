@@ -6,7 +6,6 @@ import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.select.Select;
 import com.vaadin.flow.component.upload.Upload;
 import com.vaadin.flow.server.streams.UploadHandler;
-import java.util.Base64;
 import java.util.Map;
 import java.util.function.BooleanSupplier;
 import kz.newt.eppclient.kaznic.v2026.DetachedSignature;
@@ -138,9 +137,8 @@ final class SignatureForm extends VerticalLayout {
                                                                 }));
                                 return;
                             }
-                            String sha256 =
-                                    DetachedSignature.sha256Hex(
-                                            Base64.getDecoder().decode(normalized));
+                            // Same value as signatureHash in domain:info after the upload.
+                            String sha256 = DetachedSignature.signatureHash(normalized);
                             getUI().ifPresent(
                                             ui ->
                                                     ui.access(

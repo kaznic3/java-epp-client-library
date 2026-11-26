@@ -93,7 +93,19 @@ public final class DetachedSignature {
     }
 
     /**
-     * Computes the SHA-256 digest in the form domain:info returns as signatureHash.
+     * Computes signatureHash the way domain:info reports it: SHA-256 of the canonical Base64 text
+     * of the signature (ASCII), not of the decoded DER bytes. Verified against testepp.nic.kz.
+     *
+     * @param base64Cms signature in Base64, possibly with whitespace
+     * @return lower-case hexadecimal digest
+     * @throws IllegalArgumentException if the value is not Base64 of a DER structure
+     */
+    public static String signatureHash(String base64Cms) {
+        return sha256Hex(normalizeBase64(base64Cms).getBytes(StandardCharsets.US_ASCII));
+    }
+
+    /**
+     * Computes a SHA-256 digest as lower-case hexadecimal text.
      *
      * @param value bytes to hash
      * @return lower-case hexadecimal digest
