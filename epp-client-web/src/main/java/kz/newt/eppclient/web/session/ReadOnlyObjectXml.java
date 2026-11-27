@@ -64,7 +64,24 @@ final class ReadOnlyObjectXml {
         if (identifiers.size() != 1) throw rejected();
         String identifier = identifiers.getFirst();
         return switch (namespace) {
-            case DomainWire.DOMAIN -> factory.domainInfo().name(identifier).build();
+            case DomainWire.DOMAIN ->
+                    factory.domainInfo()
+                            .name(identifier)
+                            .hosts(
+                                    switch (object.hasAttribute("hosts")
+                                            ? object.getAttribute("hosts")
+                                            : "all") {
+                                        case "all" ->
+                                                kz.newt.eppclient.command.DomainInfo.Hosts.ALL;
+                                        case "del" ->
+                                                kz.newt.eppclient.command.DomainInfo.Hosts.DEL;
+                                        case "sub" ->
+                                                kz.newt.eppclient.command.DomainInfo.Hosts.SUB;
+                                        case "none" ->
+                                                kz.newt.eppclient.command.DomainInfo.Hosts.NONE;
+                                        default -> throw rejected();
+                                    })
+                            .build();
             case ContactWire.CONTACT -> factory.contactInfo().id(identifier).build();
             case HostWire.HOST -> factory.hostInfo().name(identifier).build();
             default -> throw rejected();

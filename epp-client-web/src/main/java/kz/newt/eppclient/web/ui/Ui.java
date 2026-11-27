@@ -1,26 +1,44 @@
 package kz.newt.eppclient.web.ui;
 
 import com.vaadin.flow.component.Component;
+import com.vaadin.flow.component.HasLabel;
 import com.vaadin.flow.component.HasStyle;
+import com.vaadin.flow.component.HasValue;
 import com.vaadin.flow.component.UI;
+import com.vaadin.flow.component.button.Button;
+import com.vaadin.flow.component.button.ButtonVariant;
+import com.vaadin.flow.component.confirmdialog.ConfirmDialog;
 import com.vaadin.flow.component.formlayout.FormLayout;
 import com.vaadin.flow.component.html.H5;
 import com.vaadin.flow.component.html.Span;
+import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.notification.NotificationVariant;
 import com.vaadin.flow.component.orderedlayout.Scroller;
 import com.vaadin.flow.component.orderedlayout.ScrollerVariant;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.splitlayout.SplitLayout;
+import com.vaadin.flow.component.textfield.PasswordField;
 import com.vaadin.flow.data.renderer.ComponentRenderer;
 import com.vaadin.flow.function.SerializableFunction;
 
 /**
- * Shared look of the workbench. It is built from Vaadin components, their variants and Aura tokens
- * only: the application has no stylesheet of its own.
+ * Shared layout and field conventions, using Vaadin components and the application's Aura palette.
  */
 final class Ui {
     private Ui() {}
+
+    /** Required inputs share a marker; optional inputs keep a short, uncluttered label. */
+    static void requirement(Component field, boolean required) {
+        if (field instanceof HasLabel labeled) {
+            labeled.setLabel(
+                    labeled.getLabel()
+                            .replaceFirst(" \\((optional|необязательно)\\)$", "")
+                            .strip());
+        }
+        if (field instanceof HasValue<?, ?> value) value.setRequiredIndicatorVisible(required);
+        field.getElement().setAttribute("data-required", String.valueOf(required));
+    }
 
     /** Muted small text for hints, captions and the second line of list items. */
     static <T extends HasStyle> T secondary(T component) {
@@ -41,7 +59,7 @@ final class Ui {
         return component;
     }
 
-    /** Vertical scroll area with thin scrollbars and hairlines while content continues. */
+    /** Vertical scroll area with narrow scrollbars and overflow edge indicators. */
     static Scroller scroller(Component content) {
         Scroller scroller = new Scroller(content, Scroller.ScrollDirection.VERTICAL);
         scroller.addThemeVariants(ScrollerVariant.OVERFLOW_INDICATORS);
@@ -50,8 +68,8 @@ final class Ui {
     }
 
     /**
-     * A hairline splitter with a small grip instead of the default 8 px bar. The SMALL variant is
-     * not used: in Aura {@code theme="small"} also shrinks every component inside the layout.
+     * Configures a narrow splitter with a drag handle. The Aura SMALL variant is excluded because
+     * {@code theme="small"} also reduces the size of components inside the layout.
      */
     static SplitLayout hairline(SplitLayout split) {
         split.getStyle()
@@ -69,8 +87,9 @@ final class Ui {
         return responsive(new FormLayout());
     }
 
-    /** The column rules of {@link #form()} for a form class of its own. */
+    /** Applies the column rules of {@link #form()} to a custom form layout. */
     static <T extends FormLayout> T responsive(T form) {
+        form.addClassName("epp-form-grid");
         form.setAutoResponsive(true);
         form.setAutoRows(true);
         form.setColumnWidth("14rem");
@@ -84,8 +103,26 @@ final class Ui {
     /** A section title that starts a new row of the form. */
     static H5 section(String text) {
         H5 title = new H5(text);
-        title.getStyle().set("margin-top", "var(--vaadin-gap-s)");
+        title.addClassName("epp-form-section");
         return title;
+    }
+
+    /** The same authInfo input affordance is used for contacts and domains. */
+    static Button authInfo(PasswordField field) {
+        Button generate = new Button(VaadinIcon.MAGIC.create());
+        generate.addThemeVariants(ButtonVariant.TERTIARY);
+        generate.setTooltipText("Сгенерировать authInfo");
+        generate.setAriaLabel("Сгенерировать authInfo");
+        generate.addClickListener(
+                event -> {
+                    field.setValue(AuthInfoGenerator.generate());
+                    FormExamples.generateSecret(field);
+                });
+        field.setPlaceholder("Генерируется автоматически при создании");
+        // Generated when empty, so styles.css does not outline it as a missing required input.
+        field.addClassName("epp-generated");
+        field.setSuffixComponent(generate);
+        return generate;
     }
 
     /** List item with a main line and a muted explanation; the closed field shows the main line. */
@@ -110,6 +147,19 @@ final class Ui {
                 Notification.show(
                         "Скопировано: " + shorten(value), 2000, Notification.Position.BOTTOM_END);
         notification.addThemeVariants(NotificationVariant.SUCCESS);
+    }
+
+    /**
+     * Moves the initial focus of an open confirmation to «Отмена», so a repeated Enter (or Ctrl+
+     * Enter on the form) does not confirm a destructive action. The web component focuses the
+     * confirm button on {@code vaadin-overlay-open}; this listener runs after it.
+     */
+    static void focusCancel(ConfirmDialog dialog) {
+        dialog.getElement()
+                .executeJs(
+                        "const dialog = this;"
+                                + "dialog.shadowRoot?.addEventListener('vaadin-overlay-open', () =>"
+                                + " dialog.querySelector('[slot=\"cancel-button\"]')?.focus());");
     }
 
     static String shorten(String value) {

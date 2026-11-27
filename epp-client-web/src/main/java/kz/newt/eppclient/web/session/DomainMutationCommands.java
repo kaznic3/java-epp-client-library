@@ -27,13 +27,13 @@ final class DomainMutationCommands {
     private DomainMutationCommands() {}
 
     static DomainCreate create(EppCommandFactory factory, String name, Map<String, String> values) {
-        String registrant = required(values, "domainRegistrant", "Укажите registrant ID");
+        String registrant = required(values, "domainRegistrant", "Требуется registrant ID");
         var builder =
                 factory.domainCreate()
                         .name(name)
-                        .years(number(values, "domainYears", "Укажите период от 1 до 99 лет"))
+                        .years(number(values, "domainYears", "Требуется период от 1 до 99 лет"))
                         .registrant(registrant)
-                        .authInfo(required(values, "domainAuthInfo", "Укажите authInfo домена"));
+                        .authInfo(required(values, "domainAuthInfo", "Требуется authInfo домена"));
         boolean hostAttrMode =
                 "hostAttr".equals(values.getOrDefault("domainNameserverMode", "hostObj"));
         if (hostAttrMode) {
@@ -47,7 +47,7 @@ final class DomainMutationCommands {
                 && (hostAttrMode
                         ? hostAttributes(values, "domainHostAttributes").isEmpty()
                         : list(values, "domainNameservers").isEmpty()))
-            throw new IllegalArgumentException("Для DNSSEC укажите хотя бы один NS");
+            throw new IllegalArgumentException("DNSSEC требует хотя бы одного NS");
         builder.contact("admin", defaultTo(values.get("domainAdmin"), registrant));
         builder.contact("tech", defaultTo(values.get("domainTech"), registrant));
         String billing = values.getOrDefault("domainBilling", "").trim();
@@ -94,24 +94,25 @@ final class DomainMutationCommands {
     }
 
     private static RgpRestore.Report restoreReport(Map<String, String> values) {
-        String first = required(values, "domainRestoreStatement1", "Укажите первое заявление RGP");
+        String first =
+                required(values, "domainRestoreStatement1", "Требуется первое заявление RGP");
         String second = values.getOrDefault("domainRestoreStatement2", "").trim();
         return new RgpRestore.Report(
-                required(values, "domainRestorePreData", "Укажите preData"),
-                required(values, "domainRestorePostData", "Укажите postData"),
+                required(values, "domainRestorePreData", "Требуется preData"),
+                required(values, "domainRestorePostData", "Требуется postData"),
                 instant(values, "domainRestoreDeletedAt", "delTime"),
                 instant(values, "domainRestoreRestoredAt", "resTime"),
-                required(values, "domainRestoreReason", "Укажите resReason"),
+                required(values, "domainRestoreReason", "Требуется resReason"),
                 second.isEmpty() ? List.of(first) : List.of(first, second),
                 values.getOrDefault("domainRestoreOther", ""));
     }
 
     private static Instant instant(Map<String, String> values, String key, String label) {
         try {
-            return Instant.parse(required(values, key, "Укажите " + label));
+            return Instant.parse(required(values, key, "Требуется " + label));
         } catch (DateTimeParseException exception) {
             throw new IllegalArgumentException(
-                    label + " укажите в UTC, например 2026-10-23T10:00:00Z", exception);
+                    label + ": требуется время в UTC, например 2026-10-23T10:00:00Z", exception);
         }
     }
 
@@ -125,7 +126,7 @@ final class DomainMutationCommands {
         Integer life = optionalNumber(values, "domainMaxSigLife");
         switch (mode) {
             case "none" -> {}
-            case "ds" -> builder.extension(new SecDnsCreate(life, List.of(ds(values)), List.of()));
+            case "ds" -> builder.extension(new SecDnsCreate(life, dsRecords(values), List.of()));
             case "key" ->
                     builder.extension(new SecDnsCreate(life, List.of(), List.of(key(values))));
             default -> throw new IllegalArgumentException("Неизвестный режим DNSSEC");
@@ -150,7 +151,7 @@ final class DomainMutationCommands {
                                     false,
                                     List.of(),
                                     List.of(),
-                                    List.of(ds(values)),
+                                    dsRecords(values),
                                     List.of(),
                                     life));
             case "rem" ->
@@ -158,7 +159,7 @@ final class DomainMutationCommands {
                             new SecDnsUpdate(
                                     urgent,
                                     false,
-                                    List.of(ds(values)),
+                                    dsRecords(values),
                                     List.of(),
                                     List.of(),
                                     List.of(),
@@ -205,12 +206,36 @@ final class DomainMutationCommands {
         return new ServerLocation(street, city, province);
     }
 
+    private static List<DsData> dsRecords(Map<String, String> values) {
+        java.util.ArrayList<DsData> records = new java.util.ArrayList<>();
+        records.add(ds(values));
+        for (String line : values.getOrDefault("domainAdditionalDs", "").split("\\R")) {
+            if (line.isBlank()) continue;
+            String[] fields = line.trim().split("\\s+");
+            if (fields.length != 4)
+                throw new IllegalArgumentException(
+                        "Формат дополнительной DS-записи: keyTag algorithm digestType digest");
+            try {
+                records.add(
+                        new DsData(
+                                Integer.parseInt(fields[0]),
+                                Integer.parseInt(fields[1]),
+                                Integer.parseInt(fields[2]),
+                                fields[3],
+                                null));
+            } catch (NumberFormatException exception) {
+                throw new IllegalArgumentException("Числовые поля дополнительной DS некорректны");
+            }
+        }
+        return List.copyOf(records);
+    }
+
     private static DsData ds(Map<String, String> values) {
         return new DsData(
-                number(values, "domainDsKeyTag", "Укажите DNSSEC keyTag"),
-                number(values, "domainDsAlgorithm", "Укажите DNSSEC algorithm"),
-                number(values, "domainDsDigestType", "Укажите DNSSEC digestType"),
-                required(values, "domainDsDigest", "Укажите DNSSEC digest"),
+                number(values, "domainDsKeyTag", "Требуется DNSSEC keyTag"),
+                number(values, "domainDsAlgorithm", "Требуется DNSSEC algorithm"),
+                number(values, "domainDsDigestType", "Требуется DNSSEC digestType"),
+                required(values, "domainDsDigest", "Требуется DNSSEC digest"),
                 Boolean.parseBoolean(values.getOrDefault("domainDsIncludeKey", "false"))
                         ? key(values)
                         : null);
@@ -218,23 +243,22 @@ final class DomainMutationCommands {
 
     private static KeyData key(Map<String, String> values) {
         return new KeyData(
-                number(values, "domainKeyFlags", "Укажите DNSSEC flags"),
-                number(values, "domainKeyProtocol", "Укажите DNSSEC protocol"),
-                number(values, "domainKeyAlgorithm", "Укажите DNSSEC algorithm"),
-                required(values, "domainKeyPublicKey", "Укажите DNSSEC pubKey"));
+                number(values, "domainKeyFlags", "Требуется DNSSEC flags"),
+                number(values, "domainKeyProtocol", "Требуется DNSSEC protocol"),
+                number(values, "domainKeyAlgorithm", "Требуется DNSSEC algorithm"),
+                required(values, "domainKeyPublicKey", "Требуется DNSSEC pubKey"));
     }
 
     private static Integer optionalNumber(Map<String, String> values, String key) {
         return values.getOrDefault(key, "").isBlank()
                 ? null
-                : number(values, key, "Укажите положительное значение maxSigLife в секундах");
+                : number(values, key, "Требуется положительное значение maxSigLife в секундах");
     }
 
     private static String[] contactPair(String value) {
         String[] parts = value.split("=", 2);
         if (parts.length != 2 || parts[0].isBlank() || parts[1].isBlank())
-            throw new IllegalArgumentException(
-                    "Контакт укажите как type=id, например tech=CONTACT1");
+            throw new IllegalArgumentException("Формат контакта: type=id, например tech=CONTACT1");
         return new String[] {parts[0].trim(), parts[1].trim()};
     }
 
@@ -250,8 +274,7 @@ final class DomainMutationCommands {
             for (int index = 1; index < parts.length; index++) {
                 String[] pair = parts[index].trim().split("=", 2);
                 if (pair.length != 2 || !(pair[0].equals("v4") || pair[0].equals("v6")))
-                    throw new IllegalArgumentException(
-                            "NS hostAttr: укажите имя;v4=адрес;v6=адрес");
+                    throw new IllegalArgumentException("Формат NS hostAttr: имя;v4=адрес;v6=адрес");
                 addresses.add(new HostAddress(pair[1].trim(), pair[0]));
             }
             result.add(new DomainHostAttribute(parts[0].trim(), addresses));

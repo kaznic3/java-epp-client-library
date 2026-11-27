@@ -57,7 +57,7 @@ public record PostalInfo(
     }
 
     /**
-     * Tells whether the entry carries an address.
+     * Indicates whether the entry carries an address.
      *
      * @return true when a city is set
      */

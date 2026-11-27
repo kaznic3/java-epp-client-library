@@ -9,24 +9,33 @@ import java.util.Map;
 
 /** Host create addresses and host update changes; statuses stay in the shared status fields. */
 final class HostForm extends FormLayout {
-    private final TextField ipv4 = new TextField("IPv4 при создании (через запятую)");
-    private final TextField ipv6 = new TextField("IPv6 при создании (через запятую)");
-    private final TextField addIpv4 = new TextField("Добавить IPv4 (через запятую)");
-    private final TextField addIpv6 = new TextField("Добавить IPv6 (через запятую)");
-    private final TextField removeIpv4 = new TextField("Снять IPv4 (через запятую)");
-    private final TextField removeIpv6 = new TextField("Снять IPv6 (через запятую)");
+    private final TextField ipv4 = new TextField("IPv4-адреса");
+    private final TextField ipv6 = new TextField("IPv6-адреса");
+    private final TextField addIpv4 = new TextField("Добавить IPv4");
+    private final TextField addIpv6 = new TextField("Добавить IPv6");
+    private final TextField removeIpv4 = new TextField("Снять IPv4");
+    private final TextField removeIpv6 = new TextField("Снять IPv6");
     private final TextField newName = new TextField("Новое имя хоста");
 
     HostForm(Runnable changed) {
         configureResponsive();
         for (TextField field : fields()) {
+            Ui.requirement(field, false);
             field.setValueChangeMode(ValueChangeMode.EAGER);
             field.addValueChangeListener(event -> changed.run());
         }
-        ipv4.setPlaceholder("192.0.2.1");
-        ipv6.setPlaceholder("2001:db8::1");
+        FormExamples.hint(ipv4, FormExamples.IPV4);
+        FormExamples.hint(ipv6, FormExamples.IPV6);
+        FormExamples.hint(addIpv4, FormExamples.SECOND_IPV4);
+        FormExamples.hint(addIpv6, FormExamples.SECOND_IPV6);
+        removeIpv4.setPlaceholder(FormExamples.IPV4);
+        removeIpv6.setPlaceholder(FormExamples.IPV6);
+        newName.setPlaceholder(FormExamples.SECOND_HOST);
+        add(Ui.section("IP-адреса"), 2);
         add(ipv4, ipv6, addIpv4, addIpv6, removeIpv4, removeIpv6);
         add(newName, 2);
+        ipv4.setHelperText("Несколько адресов — через запятую");
+        ipv6.setHelperText("Несколько адресов — через запятую");
         configure("");
     }
 
@@ -47,19 +56,19 @@ final class HostForm extends FormLayout {
 
     /** Whether host:update changes anything besides statuses. */
     boolean hasChanges() {
-        return updateFields().stream().anyMatch(field -> !field.isEmpty());
+        return updateFields().stream().anyMatch(field -> !FormExamples.empty(field));
     }
 
     /** Field values in the keys EppConnectionService.prepare expects. */
     Map<String, String> values() {
         Map<String, String> values = new HashMap<>();
-        values.put("hostIpv4", ipv4.getValue());
-        values.put("hostIpv6", ipv6.getValue());
-        values.put("hostAddIpv4", addIpv4.getValue());
-        values.put("hostAddIpv6", addIpv6.getValue());
-        values.put("hostRemoveIpv4", removeIpv4.getValue());
-        values.put("hostRemoveIpv6", removeIpv6.getValue());
-        values.put("hostNewName", newName.getValue());
+        values.put("hostIpv4", FormExamples.value(ipv4));
+        values.put("hostIpv6", FormExamples.value(ipv6));
+        values.put("hostAddIpv4", FormExamples.value(addIpv4));
+        values.put("hostAddIpv6", FormExamples.value(addIpv6));
+        values.put("hostRemoveIpv4", FormExamples.value(removeIpv4));
+        values.put("hostRemoveIpv6", FormExamples.value(removeIpv6));
+        values.put("hostNewName", FormExamples.value(newName));
         return values;
     }
 

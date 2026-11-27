@@ -10,8 +10,8 @@ import kz.newt.eppclient.response.DomainInfoResult;
  * @param profileId EPP profile used to validate and encode the command
  * @param name domain name to query
  * @param hosts which name server and subordinate host data to return; {@code ALL} when null
- * @param authInfo domain authorization information; lets a non-sponsoring registrar read full data,
- *     empty when not sent
+ * @param authInfo domain authorization information permitting a non-sponsoring registrar to read
+ *     full data, empty when not sent
  */
 @EppOperation("domain:info")
 public record DomainInfo(ProfileId profileId, String name, Hosts hosts, String authInfo)

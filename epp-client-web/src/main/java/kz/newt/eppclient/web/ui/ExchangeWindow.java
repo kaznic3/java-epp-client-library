@@ -13,8 +13,8 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * One exchange of the journal in a window that can be moved and resized: the outcome, the request
- * and the response, each on its own tab. Long XML reads better here than in the narrow journal.
+ * Movable, resizable dialog for one journal entry. The operation result, request and response are
+ * displayed on separate tabs with space for full XML documents.
  */
 final class ExchangeWindow extends Dialog {
     private final TabSheet tabs = new TabSheet();

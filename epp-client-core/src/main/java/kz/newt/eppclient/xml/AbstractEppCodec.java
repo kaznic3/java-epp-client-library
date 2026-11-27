@@ -1,5 +1,6 @@
 package kz.newt.eppclient.xml;
 
+import static kz.newt.eppclient.xml.EppResponseValues.messageQueue;
 import static kz.newt.eppclient.xml.EppResponseValues.pollObjectXml;
 import static kz.newt.eppclient.xml.EppResponseValues.requiredInstant;
 import static kz.newt.eppclient.xml.EppResponseValues.results;
@@ -128,7 +129,11 @@ public abstract class AbstractEppCodec implements EppCodec {
             @SuppressWarnings("unchecked")
             R typed = (R) data;
             return new EppReply<>(
-                    result, typed, XmlRedactor.redact(xml), results.subList(1, results.size()));
+                    result,
+                    typed,
+                    XmlRedactor.redact(xml),
+                    results.subList(1, results.size()),
+                    messageQueue(response));
         } catch (EppClientException exception) {
             throw exception;
         } catch (RuntimeException exception) {
@@ -145,7 +150,8 @@ public abstract class AbstractEppCodec implements EppCodec {
                 results.getFirst(),
                 null,
                 XmlRedactor.redact(xml),
-                results.subList(1, results.size()));
+                results.subList(1, results.size()),
+                messageQueue(response));
     }
 
     /**
@@ -244,7 +250,9 @@ public abstract class AbstractEppCodec implements EppCodec {
     }
 
     /**
-     * Typed payload of a poll message; profiles add registry notices and fall back to super.
+     * Typed payload of a poll message; profiles add registry notices and fall back to super. A
+     * failure here only drops the typed payload: the message ID and raw object XML stay in the
+     * {@link PollResult}, so the message can still be read and acknowledged.
      *
      * @param response unmarshalled poll response containing the message queue payload
      * @return decoded typed payload, or {@code null} when the message has no supported data
@@ -258,15 +266,35 @@ public abstract class AbstractEppCodec implements EppCodec {
         if (contactTransfer != null) return ObjectResponseDecoder.transfer(contactTransfer);
         var pending = value(response.resData, DomainWire.PanData.class);
         if (pending != null && pending.name != null) {
-            String flag = text(pending.name.result).trim();
-            return new PendingActionResult(
-                    text(pending.name.value).trim(),
-                    flag.equals("1") || flag.equals("true"),
-                    pending.transaction == null ? "" : text(pending.transaction.clTRID),
-                    pending.transaction == null ? "" : text(pending.transaction.svTRID),
-                    instant(pending.date));
+            return pendingAction(
+                    pending.name.value,
+                    pending.name.result,
+                    pending.transaction == null ? null : pending.transaction.clTRID,
+                    pending.transaction == null ? null : pending.transaction.svTRID,
+                    pending.date);
+        }
+        var contactPending = value(response.resData, ContactWire.PanData.class);
+        if (contactPending != null && contactPending.id != null) {
+            return pendingAction(
+                    contactPending.id.value,
+                    contactPending.id.result,
+                    contactPending.transaction == null ? null : contactPending.transaction.clTRID,
+                    contactPending.transaction == null ? null : contactPending.transaction.svTRID,
+                    contactPending.date);
         }
         return null;
+    }
+
+    /** RFC 5731/5733 panData; paResult is an XML boolean. */
+    private static PendingActionResult pendingAction(
+            String name, String result, String clientTrid, String serverTrid, String date) {
+        String flag = text(result).trim();
+        return new PendingActionResult(
+                text(name).trim(),
+                flag.equals("1") || flag.equals("true"),
+                text(clientTrid).trim(),
+                text(serverTrid).trim(),
+                optionalInstant(date));
     }
 
     /**
@@ -320,6 +348,16 @@ public abstract class AbstractEppCodec implements EppCodec {
      */
     protected static Instant instant(String value) throws EppClientException {
         return EppResponseValues.instant(value);
+    }
+
+    /**
+     * Parses an informative timestamp, such as the date of a poll notice, without failing.
+     *
+     * @param value timestamp text returned by the registry
+     * @return parsed timestamp, or {@code null} when blank or malformed; the raw XML keeps it
+     */
+    protected static Instant optionalInstant(String value) {
+        return EppResponseValues.lenientInstant(value);
     }
 
     /**
@@ -481,6 +519,11 @@ public abstract class AbstractEppCodec implements EppCodec {
         };
     }
 
+    /**
+     * Decodes a poll reply tolerantly. Only a 1301 without a message ID is rejected, because such a
+     * message could never be acknowledged; a missing count, a malformed qDate or an unknown or
+     * malformed payload keep the message usable with whatever could be read.
+     */
     private PollResult pollResult(EppWire.Response response, int code, String xml)
             throws EppClientException {
         var queue = response.msgQ;
@@ -488,17 +531,20 @@ public abstract class AbstractEppCodec implements EppCodec {
             if (code == 1300 || code == 1000) return new PollResult(0, "", "", null, "", null);
             throw new EppClientException("Poll response has no msgQ");
         }
-        if (queue.count == null || queue.count < 0)
-            throw new EppClientException("Missing or invalid poll count");
-        if (code == 1301 && (queue.count == 0 || text(queue.id).isBlank()))
-            throw new EppClientException("Pending poll message has no count or ID");
+        String id = text(queue.id).trim();
+        if (code == 1301 && id.isEmpty())
+            throw new EppClientException("Pending poll message has no ID");
+        int count = queue.count == null ? 0 : Math.max(0, queue.count);
+        Object data = null;
+        if (code == 1301) {
+            try {
+                data = pollData(response);
+            } catch (EppClientException | RuntimeException malformed) {
+                // The payload stays readable in rawObjectXml; the message can still be acked.
+            }
+        }
         return new PollResult(
-                queue.count,
-                text(queue.id),
-                text(queue.msg),
-                instant(queue.qDate),
-                pollObjectXml(xml),
-                code == 1301 ? pollData(response) : null);
+                count, id, text(queue.msg), optionalInstant(queue.qDate), pollObjectXml(xml), data);
     }
 
     /**

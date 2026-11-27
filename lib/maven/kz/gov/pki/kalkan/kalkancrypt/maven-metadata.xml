@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<metadata>
+  <groupId>kz.gov.pki.kalkan</groupId>
+  <artifactId>kalkancrypt</artifactId>
+  <versioning>
+    <release>0.7.6-certified</release>
+    <versions>
+      <version>0.7.6-certified</version>
+    </versions>
+    <lastUpdated>20261126122338</lastUpdated>
+  </versioning>
+</metadata>

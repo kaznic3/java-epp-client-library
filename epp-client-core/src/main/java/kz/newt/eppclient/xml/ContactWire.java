@@ -517,6 +517,61 @@ public final class ContactWire {
         public String actionDueAt;
     }
 
+    /** RFC 5733 3.3 pending action notification, delivered through the poll queue. */
+    @XmlRootElement(name = "panData", namespace = CONTACT)
+    @XmlAccessorType(XmlAccessType.FIELD)
+    @XmlType(
+            name = "contactPendingActionData",
+            namespace = CONTACT,
+            propOrder = {"id", "transaction", "date"})
+    public static final class PanData {
+        /** Creates an empty payload for JAXB field binding. */
+        public PanData() {}
+
+        /** Contact identifier with the success flag of the pending action. */
+        @XmlElement(name = "id", namespace = CONTACT)
+        public PanId id;
+
+        /** Transaction identifiers of the original pending command. */
+        @XmlElement(name = "paTRID", namespace = CONTACT)
+        public PanTransaction transaction;
+
+        /** Pending action completion timestamp in its original XML form. */
+        @XmlElement(name = "paDate", namespace = CONTACT)
+        public String date;
+    }
+
+    /** Contact identifier with the success flag of a completed pending action. */
+    @XmlAccessorType(XmlAccessType.FIELD)
+    @XmlType(name = "contactPanId", namespace = CONTACT)
+    public static final class PanId {
+        /** Creates an empty payload for JAXB field binding. */
+        public PanId() {}
+
+        /** Pending action success XML boolean in its original lexical form. */
+        @XmlAttribute(name = "paResult")
+        public String result;
+
+        /** Contact identifier associated with the pending action result. */
+        @XmlValue public String value;
+    }
+
+    /** Client and server transaction identifiers for the original pending command. */
+    @XmlAccessorType(XmlAccessType.FIELD)
+    @XmlType(name = "contactPanTransaction", namespace = CONTACT)
+    public static final class PanTransaction {
+        /** Creates an empty payload for JAXB field binding. */
+        public PanTransaction() {}
+
+        /** Client transaction identifier from the EPP namespace. */
+        @XmlElement(namespace = EppWire.EPP)
+        public String clTRID;
+
+        /** Server transaction identifier from the EPP namespace. */
+        @XmlElement(namespace = EppWire.EPP)
+        public String svTRID;
+    }
+
     static List<Class<?>> types() {
         return List.of(
                 CreateRequest.class,
@@ -528,6 +583,7 @@ public final class ContactWire {
                 CheckData.class,
                 UpdateRequest.class,
                 TransferRequest.class,
-                TransferData.class);
+                TransferData.class,
+                PanData.class);
     }
 }

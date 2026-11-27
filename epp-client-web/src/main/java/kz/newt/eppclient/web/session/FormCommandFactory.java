@@ -64,7 +64,7 @@ final class FormCommandFactory {
                     expiration = LocalDate.parse(selectedFields.get("currentExpiration"));
                 } catch (RuntimeException exception) {
                     throw new IllegalArgumentException(
-                            "Укажите текущую дату exDate в формате YYYY-MM-DD", exception);
+                            "Требуется текущая дата exDate в формате YYYY-MM-DD", exception);
                 }
                 int years = positiveYears(selectedFields.get("years"));
                 yield active.prepare(
@@ -179,7 +179,7 @@ final class FormCommandFactory {
                                 .extension(signature)
                                 .build());
             }
-            default -> throw new IllegalArgumentException("Команда ещё не доступна в форме");
+            default -> throw new IllegalArgumentException("Команда не поддерживается формой");
         };
     }
 
@@ -206,9 +206,14 @@ final class FormCommandFactory {
     }
 
     private static void requireSeparateUnlock(List<String> add, List<String> remove) {
+        // The same status in both lists is a contradiction the server rejects with a 2xxx code.
+        for (String code : add)
+            if (remove.contains(code))
+                throw new IllegalArgumentException(
+                        "Статус " + code + " указан одновременно для добавления и снятия");
         if (remove.contains("clientUpdateProhibited") && (!add.isEmpty() || remove.size() > 1))
             throw new IllegalArgumentException(
-                    "Снимите clientUpdateProhibited отдельной командой, затем изменяйте остальные статусы");
+                    "Снятие clientUpdateProhibited выполняется отдельной командой до изменения остальных статусов");
     }
 
     private static HostCreate hostCreate(
@@ -233,7 +238,7 @@ final class FormCommandFactory {
                         || !fields.getOrDefault("hostRemoveIpv6", "").isBlank()
                         || !fields.getOrDefault("hostNewName", "").isBlank()))
             throw new IllegalArgumentException(
-                    "Снимите clientUpdateProhibited отдельной командой перед изменением хоста");
+                    "Снятие clientUpdateProhibited выполняется отдельной командой до изменения хоста");
         var builder = client.commands().hostUpdate().name(name);
         for (String address : commaSeparated(fields.get("hostAddIpv4")))
             builder.addAddress(address, "v4");
@@ -254,7 +259,7 @@ final class FormCommandFactory {
         try {
             return Integer.parseInt(value);
         } catch (NumberFormatException exception) {
-            throw new IllegalArgumentException("Укажите число лет от 1 до 99", exception);
+            throw new IllegalArgumentException("Требуется число лет от 1 до 99", exception);
         }
     }
 }

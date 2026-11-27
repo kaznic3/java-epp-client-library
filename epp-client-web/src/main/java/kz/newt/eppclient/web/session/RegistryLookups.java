@@ -5,9 +5,11 @@ import java.net.URI;
 import java.time.Duration;
 import kz.newt.eppclient.EppClient;
 import kz.newt.eppclient.EppWireExchange;
+import kz.newt.eppclient.command.DomainNames;
 import kz.newt.eppclient.kaznic.v2026.RegistrantIdentityDocument;
 import kz.newt.eppclient.response.ContactInfoResult;
 import kz.newt.eppclient.response.DomainInfoResult;
+import kz.newt.rdap.PublicDomainLookup;
 import kz.newt.rdap.RdapClient;
 import kz.newt.rdap.RdapSummary;
 
@@ -38,10 +40,7 @@ final class RegistryLookups {
 
     static EppConnectionService.RdapLookupResult rdap(String type, String query, String baseUrl)
             throws IOException, InterruptedException {
-        RdapClient rdap =
-                new RdapClient(
-                        baseUrl == null || baseUrl.isBlank() ? null : URI.create(baseUrl.trim()),
-                        Duration.ofSeconds(15));
+        RdapClient rdap = new RdapClient(serviceBase(type, query, baseUrl), Duration.ofSeconds(15));
         RdapClient.Response response =
                 switch (type) {
                     case "domain" -> rdap.domain(query);
@@ -53,6 +52,28 @@ final class RegistryLookups {
                 };
         return new EppConnectionService.RdapLookupResult(
                 response, RdapSummary.lines(response.json()));
+    }
+
+    /**
+     * The RDAP service to ask: the typed address, otherwise the KazNIC RDAP for names in .kz and
+     * .қаз (the IANA bootstrap does not list these zones), otherwise null for the IANA bootstrap.
+     */
+    static URI serviceBase(String type, String query, String baseUrl) {
+        if (baseUrl != null && !baseUrl.isBlank()) return URI.create(baseUrl.trim());
+        return ("domain".equals(type) || "nameserver".equals(type)) && kaznicName(query)
+                ? PublicDomainLookup.KAZNIC_BASE
+                : null;
+    }
+
+    /** True for a valid name under .kz or .қаз (xn--80ao21a). */
+    static boolean kaznicName(String query) {
+        if (query == null || query.isBlank()) return false;
+        try {
+            String name = DomainNames.normalize(query, "domain name");
+            return DomainNames.isWithin(name, "kz") || DomainNames.isWithin(name, "xn--80ao21a");
+        } catch (IllegalArgumentException invalid) {
+            return false;
+        }
     }
 
     private static void requireData(EppWireExchange<?> exchange, String command) {

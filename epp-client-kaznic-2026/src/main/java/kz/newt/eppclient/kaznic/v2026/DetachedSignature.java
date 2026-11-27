@@ -10,9 +10,9 @@ import java.util.Base64;
 import java.util.HexFormat;
 
 /**
- * Handling of the detached CMS signature produced outside the client (NCALayer, the НУЦ РК SDK or
- * another tool holding the signer's certificate). GOST signing itself is not done here: the JDK has
- * no GOST 34.10 provider and the registrant's key never belongs on the registrar's side.
+ * Reads and normalizes detached CMS signatures produced by an external signing application, such as
+ * NCALayer or the НУЦ РК SDK. Signature generation remains external because the JDK has no GOST
+ * 34.10 provider and the registrar application does not hold the registrant's private key.
  */
 public final class DetachedSignature {
     /** Largest accepted CMS signature, 1 MiB. */
@@ -36,7 +36,8 @@ public final class DetachedSignature {
             throw new IOException("CMS signature file exceeds 1 MiB");
         byte[] bytes;
         try (var input = Files.newInputStream(file)) {
-            // Recheck during the read: the file may have grown after Files.size().
+            // The size limit also applies during reading because the file may grow after
+            // Files.size().
             bytes = input.readNBytes(MAX_FILE_BYTES + 1);
         }
         if (bytes.length > MAX_FILE_BYTES)
@@ -92,7 +93,19 @@ public final class DetachedSignature {
     }
 
     /**
-     * Computes the SHA-256 digest in the form domain:info returns as signatureHash.
+     * Computes signatureHash the way domain:info reports it: SHA-256 of the canonical Base64 text
+     * of the signature (ASCII), not of the decoded DER bytes. Verified against testepp.nic.kz.
+     *
+     * @param base64Cms signature in Base64, possibly with whitespace
+     * @return lower-case hexadecimal digest
+     * @throws IllegalArgumentException if the value is not Base64 of a DER structure
+     */
+    public static String signatureHash(String base64Cms) {
+        return sha256Hex(normalizeBase64(base64Cms).getBytes(StandardCharsets.US_ASCII));
+    }
+
+    /**
+     * Computes a SHA-256 digest as lower-case hexadecimal text.
      *
      * @param value bytes to hash
      * @return lower-case hexadecimal digest

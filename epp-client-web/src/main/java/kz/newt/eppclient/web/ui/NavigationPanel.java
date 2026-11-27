@@ -38,7 +38,7 @@ final class NavigationPanel extends SideNav {
         addItem(item);
     }
 
-    /** Shows the last result of a group next to its name, like a chat's last message time. */
+    /** Displays the latest operation result beside the command group name. */
     void mark(String group, String value) {
         NavItem item = groups.get(group);
         if (item != null) item.setMeta(value);

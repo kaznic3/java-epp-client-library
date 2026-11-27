@@ -5,7 +5,7 @@ import kz.newt.eppclient.command.DomainInfo;
 import kz.newt.eppclient.command.TransferAction;
 import kz.newt.eppclient.kaznic.v2026.DigitalSignature;
 
-/** Command choices, labels and send rules, independent of a Vaadin form instance. */
+/** Operation catalog, interface labels and submission rules independent of Vaadin form state. */
 final class CommandCatalog {
     private CommandCatalog() {}
 
@@ -15,17 +15,17 @@ final class CommandCatalog {
             case "contact" -> "Контакты";
             case "host" -> "Хосты";
             case "poll" -> "Очередь poll";
-            case "account" -> "Аккаунт";
+            case "account" -> "Учётная запись";
             case "tools" -> "Инструменты";
             case "session" -> "Сеанс";
             default -> "Домены";
         };
     }
 
-    /** What an operation tab does, shown as its tooltip. */
+    /** Operation descriptions displayed in tab tooltips. */
     static String operationDescription(String operation) {
         return switch (operation) {
-            case "check" -> "Проверить, свободны ли имена";
+            case "check" -> "Проверка доступности имён и идентификаторов";
             case "info" -> "Получить данные из реестра";
             case "create" -> "Создать объект";
             case "update" -> "Изменить данные объекта";
@@ -35,7 +35,7 @@ final class CommandCatalog {
             case "restore" -> "Восстановить удалённый домен (RGP)";
             case "delete" -> "Удалить объект";
             case "req" -> "Прочитать первое сообщение очереди";
-            case "ack" -> "Подтвердить и убрать сообщение из очереди";
+            case "ack" -> "Подтвердить получение и удалить сообщение из очереди";
             case "translit" -> "Транслитерация по таблицам KazNIC";
             case "sign-doc" -> "Документ для подписи регистранта";
             case "sign-send" -> "Отправить подпись подтверждения личности";
@@ -62,12 +62,34 @@ final class CommandCatalog {
         return command.endsWith(":delete");
     }
 
+    /** Consequences shown in the send confirmation of a registry-changing command. */
+    static String confirmationText(String command) {
+        return switch (command) {
+            case "domain:delete" ->
+                    "Домен переходит в период восстановления (redemptionPeriod) и исключается из"
+                            + " DNS. Вернуть его можно только командой restore (RGP) до окончания"
+                            + " периода восстановления; после него домен освобождается.";
+            case "contact:delete" ->
+                    "Удаление контакта необратимо. Если контакт указан в каком-либо домене,"
+                            + " сервер отклонит команду с кодом 2305.";
+            case "host:delete" ->
+                    "Удаление хоста необратимо. Если хост используется как NS какого-либо"
+                            + " домена, сервер отклонит команду с кодом 2305.";
+            case "poll:ack" ->
+                    "Сообщение будет удалено из очереди. Повторно прочитать его через req будет"
+                            + " нельзя.";
+            default ->
+                    "Операция изменяет данные реестра. Подтверждение относится к текущему"
+                            + " XML-запросу.";
+        };
+    }
+
     static String describe(TransferAction action) {
         return switch (action) {
             case QUERY -> "Состояние текущего переноса";
-            case REQUEST -> "Запросить перенос к себе, нужен authInfo";
-            case CANCEL -> "Отозвать свой запрос";
-            case APPROVE -> "Отдать объект запросившему регистратору";
+            case REQUEST -> "Запросить перенос к текущему регистратору; требуется authInfo";
+            case CANCEL -> "Отозвать запрос текущего регистратора";
+            case APPROVE -> "Подтвердить перенос к запрашивающему регистратору";
             case REJECT -> "Отклонить запрос другого регистратора";
         };
     }
@@ -85,8 +107,8 @@ final class CommandCatalog {
         return switch (type) {
             case "domain" -> "Домен по имени";
             case "nameserver" -> "Сервер имён по имени";
-            case "entity" -> "Контакт или регистратор по handle";
-            case "domains" -> "Поиск доменов, нужен base URL";
+            case "entity" -> "Контакт или регистратор по идентификатору handle";
+            case "domains" -> "Поиск доменов; требуется адрес RDAP-сервера";
             case "help" -> "Справка RDAP-сервера";
             default -> "";
         };
@@ -116,18 +138,18 @@ final class CommandCatalog {
                 switch (group) {
                     case "contact" -> "ID контакта";
                     case "host" -> "Имя хоста";
-                    case "poll" -> "ID сообщения для ack";
+                    case "poll" -> "ID сообщения";
                     default -> "Имя домена";
                 };
-        return "check".equals(operation) ? label + " (можно несколько через запятую)" : label;
+        return label;
     }
 
     static String identifierPlaceholder(String group) {
         return switch (group) {
-            case "contact" -> "CONTACT123";
-            case "host" -> "ns1.example.kz";
-            case "poll" -> "12345";
-            default -> "example.kz";
+            case "contact" -> FormExamples.CONTACT_ID;
+            case "host" -> FormExamples.HOST;
+            case "poll" -> FormExamples.MESSAGE_ID;
+            default -> FormExamples.DOMAIN;
         };
     }
 
@@ -137,11 +159,11 @@ final class CommandCatalog {
             case "tools:sign-doc" -> "Создать документ";
             case "tools:rdap" -> "Выполнить RDAP";
             case "session:passwd" -> "Сменить пароль";
-            default -> "OK";
+            default -> "Отправить запрос";
         };
     }
 
-    /** Commands whose request view is not an EPP command the XML view could resend as is. */
+    /** Identifies requests supported by the EPP XML resubmission view. */
     static boolean xmlCommand(String command) {
         return switch (command) {
             case "tools:translit",
@@ -154,7 +176,7 @@ final class CommandCatalog {
         };
     }
 
-    /** Every command that changes registry data asks first; reads go straight out. */
+    /** Requires confirmation for registry mutations and submits read operations directly. */
     static boolean needsConfirmation(String command, TransferAction transfer) {
         return switch (command) {
             case "poll:ack",
@@ -204,36 +226,45 @@ final class CommandCatalog {
 
     static String hintFor(String command) {
         return switch (command) {
+            case "domain:create" -> "Владелец — ID контакта, который уже существует в реестре.";
+            case "domain:update" ->
+                    "Изменения применяются к выбранному домену. Перед отправкой требуется проверка полей с образцами.";
+            case "contact:create" ->
+                    "Создание контакта требует проверки имени, адреса и электронной почты.";
+            case "contact:update" ->
+                    "Команда содержит изменения контакта; новый адрес требует указания улицы и города.";
             case "domain:status" ->
-                    "Только client-статусы. clientUpdateProhibited снимайте отдельной командой; clientHold отключает домен от DNS.";
+                    "Изменению подлежат только клиентские статусы. Снятие clientUpdateProhibited выполняется отдельной командой; clientHold приостанавливает делегирование домена. «Загрузить текущие статусы» оставляет в списках только применимые значения.";
             case "contact:status" ->
-                    "Только client-статусы. clientUpdateProhibited снимайте отдельной командой.";
+                    "Изменению подлежат только клиентские статусы. Снятие clientUpdateProhibited выполняется отдельной командой. «Загрузить текущие статусы» оставляет в списках только применимые значения.";
             case "domain:renew" ->
-                    "exDate возьмите из domain info. Сервер проверяет эту дату перед продлением.";
+                    "Продление требует текущей даты окончания регистрации из domain:info.";
             case "domain:transfer" ->
-                    "Для request нужен authInfo. Период 0 означает без добавления лет.";
-            case "contact:transfer" -> "Для request нужен authInfo контакта.";
-            case "domain:delete" -> "Удаление домена требует отдельного подтверждения.";
+                    "Операция request требует authInfo домена. Период 0 означает перенос без продления регистрации.";
+            case "contact:transfer" -> "Операция request требует authInfo контакта.";
+            case "domain:delete" ->
+                    "Удаление домена требует отдельного подтверждения. Удалённый домен"
+                            + " восстанавливается только командой restore (RGP).";
             case "contact:delete", "host:delete" ->
-                    "Удаление объекта требует отдельного подтверждения.";
-            case "host:create" ->
-                    "Для дочернего хоста внутри домена обычно нужны IP-адреса. Для внешнего хоста они могут не требоваться.";
+                    "Удаление объекта необратимо и требует отдельного подтверждения. Связанный"
+                            + " с доменами объект не удаляется (код 2305).";
+            case "host:create" -> "Создание дочернего хоста требует IP-адресов его сервера.";
             case "host:update" ->
-                    "Укажите только изменения. clientUpdateProhibited снимайте отдельной командой.";
+                    "Команда содержит только изменяемые параметры. Снятие clientUpdateProhibited выполняется отдельной командой.";
             case "poll:ack" ->
-                    "ACK удаляет сообщение из очереди. Сначала прочитайте его через req.";
+                    "Операция ack подтверждает получение и удаляет сообщение из очереди. Содержимое сообщения доступно через req до подтверждения.";
             case "tools:translit" ->
                     "Локальный расчёт по таблицам KazNIC. Текст не отправляется на EPP-сервер.";
             case "tools:sign-send" ->
-                    "Отправляет detached CMS/CAdES-T подпись подтверждения личности через kz-law-ext. Перед отправкой проверьте домен, роль подписанта и XML.";
+                    "Требуется подпись CMS/CAdES-T для выбранного домена и подписанта: подписание в NCALayer (метку времени ГОСТ 2015 клиент добавляет сам) или готовый CMS-файл.";
             case "tools:sign-doc" ->
-                    "Читает domain:info и registrant contact:info, затем создаёт точный UTF-8 документ для detached подписи. Реестр не изменяется.";
+                    "Документ для подписи формируется по данным домена и его владельца из реестра.";
             case "tools:rdap" ->
-                    "Публичный HTTPS RDAP. Для entity, domains и help укажите base URL; domain и nameserver могут использовать IANA bootstrap.";
+                    "Типы entity, domains и help требуют адреса RDAP-сервера; domain и nameserver поддерживают определение сервера через IANA.";
             case "session:hello" ->
                     "Проверяет доступность сервера и показывает его текущее приветствие.";
             case "session:passwd" ->
-                    "Пароль меняется только при входе (login с newPW): текущий сеанс завершится, клиент войдёт заново. После кода 1000 новый пароль записывается в файл аккаунта. В XML пароли скрыты, clTRID при отправке будет новым.";
+                    "Смена пароля завершает текущий сеанс и устанавливает новый. После успешного входа пароль сохраняется в локальном файле учётных данных.";
             default -> "";
         };
     }

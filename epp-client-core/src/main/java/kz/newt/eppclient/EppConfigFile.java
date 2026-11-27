@@ -2,29 +2,17 @@ package kz.newt.eppclient;
 
 import java.io.IOException;
 import java.io.Reader;
-import java.io.StringReader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.time.Duration;
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Properties;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 import kz.newt.eppclient.profile.ProfilePreference;
 
-/** Loads the existing local properties format without exposing credentials in diagnostics. */
+/** Loads local connection settings without exposing credentials in diagnostics. */
 public final class EppConfigFile {
-    private static final String PASSWORD_KEY = "credentials.password";
-    private static final List<String> TLS_SERVER_KEYS =
-            List.of("server.tls", "server.allowPlaintextForOte");
-    private static final Pattern PASSWORD_LINE =
-            Pattern.compile(
-                    "([ \\t\\f]*credentials\\.password)([ \\t\\f]*[=:][ \\t\\f]*|[ \\t\\f]+|$)");
-
     private final Path source;
     private final EppClientConfig client;
     private final Properties properties;
@@ -36,10 +24,9 @@ public final class EppConfigFile {
     }
 
     /**
-     * Loads a combined properties file, or a manifest whose files.account, files.profile and
-     * optional files.tls and files.demoinfo entries point to separate files.
+     * Loads a server profile with namespaced credentials from secrets.properties.
      *
-     * @param source properties file or manifest; relative manifest paths resolve against it
+     * @param source server profile
      * @return loaded configuration
      * @throws IOException if a file cannot be read
      * @throws IllegalArgumentException if a required key is missing or a value is invalid
@@ -47,58 +34,58 @@ public final class EppConfigFile {
     public static EppConfigFile load(Path source) throws IOException {
         Path normalized = source.toAbsolutePath().normalize();
         Properties properties = read(normalized);
-        if (properties.containsKey("files.account")) {
-            return load(
-                    component(normalized, properties, "account"),
-                    component(normalized, properties, "profile"),
-                    optionalComponent(normalized, properties, "tls"),
-                    optionalComponent(normalized, properties, "demoinfo"));
+        for (String key : properties.stringPropertyNames()) {
+            if (isSecret(key))
+                throw new IllegalArgumentException(
+                        "Profile credentials must be stored in secrets.properties");
+        }
+        Path secrets = secretsFile(normalized);
+        if (Files.isRegularFile(secrets)) {
+            Properties values = read(secrets);
+            String prefix = secretPrefix(normalized);
+            for (String key : values.stringPropertyNames()) {
+                if (key.startsWith(prefix) && isSecret(key.substring(prefix.length())))
+                    properties.setProperty(key.substring(prefix.length()), values.getProperty(key));
+            }
         }
         return new EppConfigFile(
-                normalized, client(properties, normalized.getParent()), properties);
+                normalized, parseClient(properties, normalized.getParent()), properties);
     }
 
     /**
-     * Combines an account file, a profile file and optional TLS and demoinfo files into one
-     * configuration. Each file owns its keys, so a defaults file cannot replace account
-     * credentials. TLS and demoinfo are optional; store paths are relative to the TLS file. The
-     * account file is the source, so a password change rewrites only that file. Without an account
-     * the credentials stay empty and the profile is the source.
+     * Builds a configuration from settings that already include the credentials, for example a
+     * single-file desktop profile that keeps login and password next to the server settings.
      *
-     * @param account file with credentials.* keys, or null
-     * @param profile non-null file with server.* and rdap.* keys
-     * @param tls file with tls.* keys and the TLS server switches, or null
-     * @param demoinfo file with demo.* form defaults, or null
-     * @return combined configuration
-     * @throws IOException if a file cannot be read
+     * <p>{@link #load(Path)} requires separate credential storage; this factory supports a single
+     * configuration file per account.
+     *
+     * @param source file the settings came from; relative TLS store paths resolve against its
+     *     directory
+     * @param properties server.*, tls.* and credentials.* settings
+     * @return validated configuration
      * @throws IllegalArgumentException if a required key is missing or a value is invalid
      */
-    public static EppConfigFile load(Path account, Path profile, Path tls, Path demoinfo)
-            throws IOException {
-        Path profileFile = profile.toAbsolutePath().normalize();
-        Path accountFile = account == null ? profileFile : account.toAbsolutePath().normalize();
-        Properties combined = new Properties();
-        if (account != null) merge(combined, read(accountFile), "credentials.");
-        Properties server = read(profileFile);
-        for (String key : server.stringPropertyNames()) {
-            if ((key.startsWith("server.") && !TLS_SERVER_KEYS.contains(key))
-                    || key.startsWith("rdap.")) combined.setProperty(key, server.getProperty(key));
-        }
-        Path tlsBase = accountFile.getParent();
-        if (tls != null) {
-            Path tlsFile = tls.toAbsolutePath().normalize();
-            Properties security = read(tlsFile);
-            merge(combined, security, "tls.");
-            for (String key : TLS_SERVER_KEYS) {
-                if (security.containsKey(key)) combined.setProperty(key, security.getProperty(key));
-            }
-            tlsBase = tlsFile.getParent();
-        }
-        if (demoinfo != null) merge(combined, read(demoinfo.toAbsolutePath().normalize()), "demo.");
-        return new EppConfigFile(accountFile, client(combined, tlsBase), combined);
+    public static EppConfigFile of(Path source, Properties properties) {
+        Path normalized = source.toAbsolutePath().normalize();
+        Properties copy = new Properties();
+        copy.putAll(properties);
+        return new EppConfigFile(normalized, parseClient(copy, normalized.getParent()), copy);
     }
 
-    private static EppClientConfig client(Properties properties, Path tlsBase) {
+    /**
+     * Parses connection settings already held in memory, for example a browser-uploaded properties
+     * file. The input is not modified or written to disk. Relative key/trust store paths resolve
+     * against {@code tlsBase}; credentials and store passwords must be kept out of diagnostics.
+     *
+     * @param properties combined server.*, credentials.* and optional tls.* settings
+     * @param tlsBase directory used to resolve relative TLS store paths
+     * @return validated client configuration
+     * @throws IllegalArgumentException if a required key is missing or a value is invalid
+     * @throws NullPointerException if properties or tlsBase is null
+     */
+    public static EppClientConfig parseClient(Properties properties, Path tlsBase) {
+        java.util.Objects.requireNonNull(properties, "properties");
+        java.util.Objects.requireNonNull(tlsBase, "tlsBase");
         EppClientConfig.TlsConfig tls =
                 new EppClientConfig.TlsConfig(
                         path(tlsBase, properties.getProperty("tls.keyStore")),
@@ -142,34 +129,8 @@ public final class EppConfigFile {
     }
 
     /**
-     * Resolves a files.&lt;part&gt; entry of a manifest against the manifest directory.
-     *
-     * @param manifest manifest file
-     * @param properties properties read from the manifest
-     * @param part component name such as account or profile
-     * @return normalized component path
-     * @throws IllegalArgumentException if the entry is missing
-     */
-    public static Path component(Path manifest, Properties properties, String part) {
-        return path(
-                manifest.toAbsolutePath().normalize().getParent(),
-                required(properties, "files." + part));
-    }
-
-    private static Path optionalComponent(Path manifest, Properties properties, String part) {
-        return properties.getProperty("files." + part, "").isBlank()
-                ? null
-                : component(manifest, properties, part);
-    }
-
-    private static void merge(Properties target, Properties source, String prefix) {
-        for (String key : source.stringPropertyNames()) {
-            if (key.startsWith(prefix)) target.setProperty(key, source.getProperty(key));
-        }
-    }
-
-    /**
-     * Returns the file a password change rewrites: the account file, or the loaded file.
+     * Returns the server profile identifying the connection; passwords are saved in
+     * secrets.properties.
      *
      * @return normalized absolute path
      */
@@ -187,9 +148,9 @@ public final class EppConfigFile {
     }
 
     /**
-     * Returns a copy so callers cannot alter the loaded settings of this connection.
+     * Returns a defensive copy of the loaded connection settings.
      *
-     * @return copy of the merged properties, including credentials; keep it out of logs
+     * @return copy of the merged properties, including credentials; unsuitable for diagnostic logs
      */
     public Properties properties() {
         Properties copy = new Properties();
@@ -208,123 +169,115 @@ public final class EppConfigFile {
     }
 
     /**
-     * Stores the new password after the registry accepted it. Only the value of the active
-     * credentials.password entry changes; comments, other entries and line endings stay as they
-     * are. The rewritten text must load back with the new password and otherwise identical
-     * properties before it atomically replaces the file.
+     * Identifies credentials and other sensitive settings.
      *
-     * @param source account file, or a manifest whose files.account entry is followed
-     * @param newPassword nonempty password accepted by the registry
-     * @throws IllegalArgumentException if newPassword is null or empty
-     * @throws IllegalStateException if the file has no password entry or cannot be rewritten safely
-     * @throws IOException if reading or replacing the file fails
+     * @param key setting name
+     * @return true for credentials and other secret values
      */
-    public static void replacePassword(Path source, String newPassword) throws IOException {
-        if (newPassword == null || newPassword.isEmpty())
-            throw new IllegalArgumentException("New password is required");
-        Path normalized = source.toAbsolutePath().normalize();
-        Properties manifest = read(normalized);
-        if (manifest.containsKey("files.account"))
-            normalized = component(normalized, manifest, "account");
-        String text = Files.readString(normalized, StandardCharsets.UTF_8);
-        Properties expected = new Properties();
-        expected.load(new StringReader(text));
-        if (!expected.containsKey(PASSWORD_KEY))
-            throw new IllegalStateException(PASSWORD_KEY + " is missing in " + normalized);
-        expected.setProperty(PASSWORD_KEY, newPassword);
+    public static boolean isSecret(String key) {
+        String lower = key.toLowerCase(java.util.Locale.ROOT);
+        return lower.startsWith("credentials.")
+                || lower.contains("password")
+                || lower.contains("secret")
+                || lower.endsWith("token")
+                || lower.endsWith("apikey")
+                || lower.endsWith("authinfo");
+    }
 
-        String rewritten = withPassword(text, newPassword);
-        Properties actual = new Properties();
-        actual.load(new StringReader(rewritten));
-        if (!expected.equals(actual))
-            throw new IllegalStateException("Cannot rewrite " + PASSWORD_KEY + " safely");
+    /**
+     * Resolves the installation's secrets file from a server profile path.
+     *
+     * @param profile server profile
+     * @return normalized absolute path to secrets.properties
+     */
+    public static Path secretsFile(Path profile) {
+        Path parent = profile.toAbsolutePath().normalize().getParent();
+        return (parent.getFileName().toString().equals("profiles") ? parent.getParent() : parent)
+                .resolve("secrets.properties");
+    }
 
-        Path temporary = Files.createTempFile(normalized.getParent(), ".epp-config-", ".tmp");
+    /**
+     * Derives the secret-key namespace from the server profile filename.
+     *
+     * @param profile server profile
+     * @return prefix in the form {@code profile.<profile-name>.}
+     */
+    public static String secretPrefix(Path profile) {
+        return "profile."
+                + profile.getFileName().toString().replaceFirst("(?i)\\.properties$", "")
+                + ".";
+    }
+
+    /**
+     * Updates one profile's secrets while preserving other profiles' saved values.
+     *
+     * @param profile server profile
+     * @param updates secret values for this profile
+     * @throws IOException if the secrets file cannot be saved
+     */
+    public static synchronized void updateSecrets(Path profile, Properties updates)
+            throws IOException {
+        Path file = secretsFile(profile);
+        Properties values = Files.isRegularFile(file) ? read(file) : new Properties();
+        String prefix = secretPrefix(profile);
+        for (String key : updates.stringPropertyNames()) {
+            if (!isSecret(key)) throw new IllegalArgumentException("Not a secret setting: " + key);
+            values.setProperty(prefix + key, updates.getProperty(key));
+        }
+        write(file, values);
+    }
+
+    /**
+     * Saves local settings as UTF-8 properties through a temporary file. Replacement is atomic when
+     * supported by the filesystem; otherwise, a regular replacement move is used.
+     *
+     * @param file destination file
+     * @param values settings to persist
+     * @throws IOException if writing, replacement or temporary-file cleanup fails
+     */
+    public static void write(Path file, Properties values) throws IOException {
+        Files.createDirectories(file.toAbsolutePath().getParent());
+        Path temporary =
+                Files.createTempFile(file.toAbsolutePath().getParent(), ".settings-", ".tmp");
         try {
-            Files.writeString(temporary, rewritten, StandardCharsets.UTF_8);
+            try (java.io.Writer writer =
+                    Files.newBufferedWriter(temporary, StandardCharsets.UTF_8)) {
+                values.store(writer, "KazNIC EPP local settings");
+            }
             try {
                 Files.move(
                         temporary,
-                        normalized,
+                        file,
                         StandardCopyOption.ATOMIC_MOVE,
                         StandardCopyOption.REPLACE_EXISTING);
             } catch (AtomicMoveNotSupportedException exception) {
-                Files.move(temporary, normalized, StandardCopyOption.REPLACE_EXISTING);
+                Files.move(temporary, file, StandardCopyOption.REPLACE_EXISTING);
             }
         } finally {
             Files.deleteIfExists(temporary);
         }
     }
 
-    /** Replaces the value of the last active credentials.password line, as Properties reads it. */
-    private static String withPassword(String text, String newPassword) {
-        List<int[]> lines = new ArrayList<>();
-        for (int start = 0; start < text.length(); ) {
-            int end = start;
-            while (end < text.length() && text.charAt(end) != '\n' && text.charAt(end) != '\r')
-                end++;
-            int next = end;
-            if (next < text.length() && text.charAt(next) == '\r') next++;
-            if (next < text.length() && text.charAt(next) == '\n') next++;
-            lines.add(new int[] {start, end});
-            start = next;
-        }
-        int target = -1;
-        boolean continuation = false;
-        boolean targetContinues = false;
-        for (int index = 0; index < lines.size(); index++) {
-            String line = text.substring(lines.get(index)[0], lines.get(index)[1]);
-            String content = line.stripLeading();
-            boolean comment = !continuation && (content.startsWith("#") || content.startsWith("!"));
-            boolean continues = !comment && endsWithOddBackslashes(line);
-            if (!continuation && !comment && PASSWORD_LINE.matcher(line).lookingAt()) {
-                target = index;
-                targetContinues = continues;
-            }
-            continuation = continues;
-        }
-        if (target < 0) throw new IllegalStateException(PASSWORD_KEY + " line not found");
-        if (targetContinues)
-            throw new IllegalStateException(
-                    PASSWORD_KEY + " spans several lines; update it manually");
-        int[] bounds = lines.get(target);
-        Matcher matcher = PASSWORD_LINE.matcher(text.substring(bounds[0], bounds[1]));
-        matcher.lookingAt();
-        String separator = matcher.group(2).isEmpty() ? "=" : matcher.group(2);
-        return text.substring(0, bounds[0])
-                + matcher.group(1)
-                + separator
-                + escapeValue(newPassword)
-                + text.substring(bounds[1]);
-    }
-
-    private static boolean endsWithOddBackslashes(String line) {
-        int count = 0;
-        for (int index = line.length() - 1; index >= 0 && line.charAt(index) == '\\'; index--)
-            count++;
-        return count % 2 == 1;
-    }
-
-    /** Properties value escaping: keeps leading spaces, backslashes and non-ASCII intact. */
-    private static String escapeValue(String value) {
-        StringBuilder escaped = new StringBuilder();
-        for (int index = 0; index < value.length(); index++) {
-            char c = value.charAt(index);
-            switch (c) {
-                case '\\' -> escaped.append("\\\\");
-                case '\t' -> escaped.append("\\t");
-                case '\n' -> escaped.append("\\n");
-                case '\r' -> escaped.append("\\r");
-                case '\f' -> escaped.append("\\f");
-                case ' ' -> escaped.append(index == 0 ? "\\ " : " ");
-                case '#', '!', '=', ':' -> escaped.append('\\').append(c);
-                default -> {
-                    if (c < 0x20 || c > 0x7e) escaped.append(String.format("\\u%04X", (int) c));
-                    else escaped.append(c);
-                }
-            }
-        }
-        return escaped.toString();
+    /**
+     * Saves a registry-accepted password only in secrets.properties.
+     *
+     * @param source active server profile
+     * @param newPassword password accepted by the registry
+     * @throws IOException if the secrets file cannot be read or updated
+     * @throws IllegalArgumentException if the new password is null or empty
+     * @throws IllegalStateException if the profile has no saved password
+     */
+    public static synchronized void replacePassword(Path source, String newPassword)
+            throws IOException {
+        if (newPassword == null || newPassword.isEmpty())
+            throw new IllegalArgumentException("New password is required");
+        Path file = secretsFile(source);
+        Properties values = read(file);
+        String key = secretPrefix(source) + "credentials.password";
+        if (!values.containsKey(key))
+            throw new IllegalStateException("Saved profile password is missing");
+        values.setProperty(key, newPassword);
+        write(file, values);
     }
 
     private static String required(Properties properties, String key) {

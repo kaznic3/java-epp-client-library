@@ -12,7 +12,7 @@ import kz.newt.eppclient.xml.EppWire;
 /**
  * JAXB model of KazNIC account-1.0. The request example of the document uses {@code
  * urn:ietf:params:xml:ns:account-1.0} while the greeting and the response use the {@code
- * urn:kaznic} URI. Keep the request and response namespaces distinct as in the registry example.
+ * urn:kaznic} URI. Request and response namespaces remain distinct to match the registry example.
  */
 public final class AccountWire {
     /** Namespace of the account:info request, as in the registry example. */

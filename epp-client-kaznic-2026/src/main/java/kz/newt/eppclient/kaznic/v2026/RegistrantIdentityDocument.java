@@ -17,9 +17,9 @@ import kz.newt.eppclient.response.DomainInfoResult;
  * break at the end) with a detached CAdES-T signature; the registry rebuilds the same text from the
  * domain and registrant data and verifies the signature against it.
  *
- * <p>The template is the "эталонный шаблон" of section 4 of the specification. Its reference
- * example in section 5 differs in two places (the Russian title ends with "РЕГИСТРАНТА" and one
- * blank line holds two spaces); the template wins, because the server rebuilds the text from it.
+ * <p>The normative template is specified in section 4. The reference example in section 5 differs
+ * in two places: the Russian title ends with "РЕГИСТРАНТА", and one blank line contains two spaces.
+ * The implementation follows the normative template used by the server to reconstruct the text.
  *
  * @param domainName domain name, lower-cased
  * @param domainCreationTime domain crDate exactly as the server returned it

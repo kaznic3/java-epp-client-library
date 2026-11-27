@@ -17,10 +17,9 @@ import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
 
 /**
- * Ends the desktop app like a window-based program: from the exit button, or shortly after the last
- * browser window closes. A closing page reports itself with a beacon; a window that vanished
- * without one (crashed browser, killed tab) is dropped once its Vaadin heartbeat goes silent. The
- * grace period covers a page reload, which closes and reopens the window within seconds.
+ * Terminates the desktop application on explicit exit or after the last browser window closes. Page
+ * closure is reported by a beacon; missing beacons are handled by the Vaadin heartbeat timeout. A
+ * grace period prevents termination during page reloads.
  */
 @Component
 public final class ApplicationShutdown {
@@ -56,8 +55,8 @@ public final class ApplicationShutdown {
     }
 
     /**
-     * {@code windowId} is the Vaadin UI id; {@code lastHeartbeat} reports when the window was last
-     * heard from. Open and close may repeat for the same window.
+     * {@code windowId} identifies the Vaadin UI; {@code lastHeartbeat} records its latest
+     * heartbeat. Open and close notifications may repeat for the same window.
      */
     public synchronized void windowOpened(String windowId, LongSupplier lastHeartbeat) {
         openWindows.put(windowId, lastHeartbeat);
@@ -99,7 +98,7 @@ public final class ApplicationShutdown {
         }
     }
 
-    /** Logs out of EPP, stops Spring and ends the process; later calls do nothing. */
+    /** Logs out of EPP, stops Spring and terminates the process; repeated calls have no effect. */
     public void exit() {
         if (!exiting.compareAndSet(false, true)) return;
         connections

@@ -29,7 +29,13 @@ public final class EppPreparedRequest<R> {
         return xml;
     }
 
-    EppCommand<R> command() {
+    /**
+     * Returns the immutable typed command for application preflight checks and response routing.
+     * Reading it does not claim or send this prepared request.
+     *
+     * @return command whose serialized XML was fixed at preparation time
+     */
+    public EppCommand<R> command() {
         return command;
     }
 

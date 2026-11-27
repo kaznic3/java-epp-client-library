@@ -12,8 +12,8 @@ import java.time.Duration;
 import javax.swing.JOptionPane;
 
 /**
- * Keeps one running copy of the app. A second launch asks the running copy to open its window again
- * instead of failing on the busy port, which the Windows launcher would only report as "Failed to
+ * Coordinates a single application instance. A repeated launch requests window activation from the
+ * running instance, avoiding an HTTP port conflict reported by the Windows launcher as "Failed to
  * launch JVM".
  */
 public final class SingleInstance {
@@ -22,9 +22,9 @@ public final class SingleInstance {
     private static final int DEFAULT_PORT = 8080;
 
     public enum Result {
-        /** Nothing listens on the port: start normally. */
+        /** The HTTP port is available for application startup. */
         FREE,
-        /** The running app opened its window again: this launch has nothing left to do. */
+        /** The existing application instance activated its browser window. */
         REOPENED,
         /** Another program holds the port. */
         PORT_BUSY
@@ -54,13 +54,15 @@ public final class SingleInstance {
         }
     }
 
-    /** Explains a foreign program on the port in a dialog when a desktop is available. */
+    /**
+     * Reports a conflicting process on the HTTP port; displays a dialog in desktop environments.
+     */
     public static void reportBusyPort(String[] args) {
         String message =
                 "Порт "
                         + port(args)
-                        + " занят другой программой, поэтому EPP Client не может запуститься.\n"
-                        + "Закройте эту программу или запустите клиент с параметром"
+                        + " занят другим приложением. Запуск EPP Client невозможен.\n"
+                        + "Для запуска требуется освобождение порта или параметр"
                         + " --server.port=<другой порт>.";
         System.err.println(message);
         if (!GraphicsEnvironment.isHeadless())

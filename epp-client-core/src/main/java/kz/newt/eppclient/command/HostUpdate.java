@@ -54,7 +54,7 @@ public record HostUpdate(
             throw new IllegalArgumentException("host:update has no changes");
     }
 
-    /** Accumulates host changes; the last newName call wins. */
+    /** Accumulates host changes; the last newName call determines the replacement name. */
     public static final class Builder {
         private final ProfileId profileId;
         private String name, newName;

@@ -12,9 +12,8 @@ import kz.newt.eppclient.command.DomainNames;
 
 /**
  * RDAP client: RFC 7480 HTTP usage (GET, {@code Accept: application/rdap+json}, redirects
- * followed), RFC 7482 query paths and RFC 7484 bootstrap when no base URL is configured. It lets a
- * registrar check what the registry publishes after an EPP change, for example the domain status or
- * a contact's disclosure.
+ * followed), RFC 7482 query paths and RFC 7484 bootstrap when no base URL is configured. Published
+ * data includes domain status and contact disclosure information available after EPP changes.
  */
 public final class RdapClient {
     /** Media type sent in the Accept header. */
@@ -39,9 +38,26 @@ public final class RdapClient {
      * @throws IllegalArgumentException if baseUrl is not an HTTPS URL
      */
     public RdapClient(URI baseUrl, Duration timeout) {
+        this(baseUrl, timeout, false);
+    }
+
+    /**
+     * Creates a client with an optional same-origin policy for public gateways.
+     *
+     * @param baseUrl explicit HTTPS service root; required for restricted mode
+     * @param timeout positive timeout; a total redirect deadline in restricted mode
+     * @param sameOriginOnly reject redirects to another HTTPS origin
+     * @throws IllegalArgumentException if the URL or timeout is invalid
+     * @throws NullPointerException if timeout is null
+     */
+    public RdapClient(URI baseUrl, Duration timeout, boolean sameOriginOnly) {
         Objects.requireNonNull(timeout, "timeout");
+        if (timeout.isZero() || timeout.isNegative() || timeout.compareTo(Duration.ofDays(1)) > 0)
+            throw new IllegalArgumentException("Timeout must be positive and at most one day");
         this.baseUrl = baseUrl == null ? null : RdapUris.serviceBase(baseUrl);
-        transport = new RdapHttp(timeout);
+        if (sameOriginOnly && this.baseUrl == null)
+            throw new IllegalArgumentException("Restricted lookup requires an explicit base URL");
+        transport = new RdapHttp(timeout, sameOriginOnly ? this.baseUrl : null);
     }
 
     /**
@@ -54,7 +70,7 @@ public final class RdapClient {
      */
     public record Response(URI uri, int status, Object json, String body) {
         /**
-         * Tells whether the server returned the requested object.
+         * Indicates whether the server returned the requested object.
          *
          * @return true for HTTP 200
          */

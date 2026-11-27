@@ -20,6 +20,7 @@ import kz.newt.eppclient.xml.ContactWire;
 import kz.newt.eppclient.xml.DomainWire;
 import kz.newt.eppclient.xml.EppWire;
 import kz.newt.eppclient.xml.HostWire;
+import kz.newt.eppclient.xml.RgpWire;
 import kz.newt.eppclient.xml.SecureXml;
 import org.sqlite.SQLiteConfig;
 import org.w3c.dom.Element;
@@ -59,15 +60,24 @@ public final class ObjectHistory {
         }
     }
 
+    /**
+     * Stored by name in a TEXT column, so new constants need no schema change. Constants must not
+     * be renamed or removed: existing rows refer to them.
+     */
     public enum Action {
         CREATE("Создание"),
         UPDATE("Обновление"),
         DELETE("Удаление"),
-        TRANSFER_QUERY("Трансфер: статус"),
-        TRANSFER_REQUEST("Трансфер: запрос"),
-        TRANSFER_CANCEL("Трансфер: отмена"),
-        TRANSFER_APPROVE("Трансфер: подтверждение"),
-        TRANSFER_REJECT("Трансфер: отклонение");
+        RENEW("Продление"),
+        /** RFC 3915 domain:update carrying rgp:restore op="request". */
+        RESTORE_REQUEST("Восстановление: запрос"),
+        /** RFC 3915 domain:update carrying rgp:restore op="report". */
+        RESTORE_REPORT("Восстановление: отчёт"),
+        TRANSFER_QUERY("Перенос: статус"),
+        TRANSFER_REQUEST("Перенос: запрос"),
+        TRANSFER_CANCEL("Перенос: отмена"),
+        TRANSFER_APPROVE("Перенос: подтверждение"),
+        TRANSFER_REJECT("Перенос: отклонение");
 
         private final String label;
 
@@ -126,7 +136,7 @@ public final class ObjectHistory {
         legacyFile = database.resolveSibling("object-history.properties");
     }
 
-    /** Starts a fresh SQL history; legacy summaries are deliberately not imported. */
+    /** Initializes SQL history without importing summaries from previous storage formats. */
     public synchronized void initialize() throws IOException {
         if (initialized) return;
         Files.createDirectories(database.getParent());
@@ -159,7 +169,7 @@ public final class ObjectHistory {
                                     + " (host, port, profile, login, object_type, identifier)");
                     sql.executeUpdate("PRAGMA user_version = 1");
                 }
-                // Validate all expected columns before removing the old file, including on reopen.
+                // Column validation precedes removal of the previous file and also runs on reopen.
                 try (ResultSet ignored =
                         sql.executeQuery(
                                 "SELECT "
@@ -369,7 +379,8 @@ public final class ObjectHistory {
             ManualXmlInspector.inspect(xml);
             Element command =
                     child(SecureXml.parse(xml).getDocumentElement(), EppWire.EPP, "command");
-            for (String name : List.of("create", "update", "delete", "transfer")) {
+            // poll (including ack) is a message queue operation, not an object operation.
+            for (String name : List.of("create", "update", "delete", "renew", "transfer")) {
                 Element wrapper = child(command, EppWire.EPP, name);
                 if (wrapper == null) continue;
                 // Only one object payload is supported, including for handwritten XML.
@@ -397,6 +408,13 @@ public final class ObjectHistory {
                                     default -> null;
                                 };
                         if (action == null) return null;
+                    } else if (name.equals("renew")) {
+                        // RFC 5731 defines renew for domains only.
+                        if (type != Type.DOMAIN) return null;
+                        action = Action.RENEW;
+                    } else if (name.equals("update") && type == Type.DOMAIN) {
+                        action = restoreAction(command);
+                        if (action == null) action = Action.UPDATE;
                     } else action = Action.valueOf(name.toUpperCase(Locale.ROOT));
                     Element id = child(object, type.namespace, type.identifier);
                     if (id == null || id.getTextContent().isBlank()) return null;
@@ -407,6 +425,19 @@ public final class ObjectHistory {
             // Unrecognized XML cannot turn an EPP success into a failure.
         }
         return null;
+    }
+
+    /** Returns the RGP restore carried in the command extension, or null for a plain update. */
+    private static Action restoreAction(Element command) {
+        Element update =
+                child(child(command, EppWire.EPP, "extension"), RgpWire.NAMESPACE, "update");
+        Element restore = child(update, RgpWire.NAMESPACE, "restore");
+        if (restore == null) return null;
+        return switch (restore.getAttribute("op")) {
+            case "request" -> Action.RESTORE_REQUEST;
+            case "report" -> Action.RESTORE_REPORT;
+            default -> null;
+        };
     }
 
     private static Instant creationDate(String xml, Type type, Instant fallback) {

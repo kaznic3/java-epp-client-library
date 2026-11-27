@@ -1,6 +1,5 @@
 package kz.newt.eppclient.kaznic.v2026;
 
-import java.util.Base64;
 import java.util.Objects;
 import kz.newt.eppclient.command.CommandExtension;
 
@@ -96,12 +95,13 @@ public record DigitalSignature(
     }
 
     /**
-     * SHA-256 of the CMS bytes as hex; domain:info returns it as signatureHash.
+     * SHA-256 of the Base64 text of the signature as hex, the value domain:info returns as
+     * signatureHash.
      *
      * @return lower-case hexadecimal digest
      */
     public String sha256() {
-        return DetachedSignature.sha256Hex(Base64.getDecoder().decode(base64Cms));
+        return DetachedSignature.signatureHash(base64Cms);
     }
 
     @Override

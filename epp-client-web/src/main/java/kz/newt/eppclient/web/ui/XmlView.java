@@ -3,6 +3,8 @@ package kz.newt.eppclient.web.ui;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
+import com.vaadin.flow.component.html.Anchor;
+import com.vaadin.flow.component.html.AttachmentType;
 import com.vaadin.flow.component.html.H4;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.icon.VaadinIcon;
@@ -14,9 +16,9 @@ import kz.newt.eppclient.EppClient;
 import org.xml.sax.SAXParseException;
 
 /**
- * Manual request XML under the command form: a formatted preview that an unchanged send routes to
- * the original prepared form request, while manual edits go out as displayed. The exchange history
- * it feeds is placed separately, as the right column, through {@link #journal()}.
+ * XML request editor below the command form. An unchanged preview submits the original prepared
+ * request; manually edited XML is submitted as displayed. The exchange journal is exposed through
+ * {@link #journal()} for placement in a separate column.
  */
 final class XmlView extends VerticalLayout {
     private final XmlCodeEditor editor = new XmlCodeEditor("");
@@ -62,7 +64,9 @@ final class XmlView extends VerticalLayout {
         editor.onFormat(this::formatRequest);
         editor.setAccessibleName("Текст запроса");
         H4 heading = new H4("XML-запрос");
+        heading.addClassName("epp-pane-title");
         HorizontalLayout header = new HorizontalLayout(heading, formatXml, toggleXml);
+        header.addClassName("epp-pane-header");
         header.setWidthFull();
         header.setPadding(true);
         header.setWrap(true);
@@ -73,7 +77,7 @@ final class XmlView extends VerticalLayout {
         editor.setMaxLength(EppClient.MAX_REQUEST_XML_BYTES);
         editor.addValueChangeListener(event -> refresh());
         note.getElement().setAttribute("aria-live", "polite");
-        send.addThemeVariants(ButtonVariant.PRIMARY);
+        // Not primary: the form's «Отправить запрос» is the one main action of the screen.
         send.setIcon(VaadinIcon.PAPERPLANE.create());
         send.getElement().setAttribute("aria-label", "Отправить XML");
         send.addClickListener(event -> onSend.run());
@@ -92,20 +96,26 @@ final class XmlView extends VerticalLayout {
         Scroller history = Ui.scroller(log);
         history.setSizeFull();
         history.setMinHeight("0");
-        Button clear = new Button("Очистить", VaadinIcon.TRASH.create(), event -> log.clear());
+        // Icon only: with a text label the header wrapped onto a second row in a 1440 px window.
+        Button clear = new Button(VaadinIcon.TRASH.create(), event -> log.clear());
         clear.addThemeVariants(ButtonVariant.TERTIARY);
-        clear.setTooltipText("Убрать записи журнала с этой страницы");
+        clear.setTooltipText("Очистить журнал текущей страницы");
+        clear.setAriaLabel("Очистить журнал");
         Button savedHistory = new Button("История", VaadinIcon.CLOCK.create());
         savedHistory.addThemeVariants(ButtonVariant.TERTIARY);
-        savedHistory.setTooltipText("История действий этого сервера и аккаунта");
+        savedHistory.setTooltipText("История операций для текущего сервера и учётной записи");
         savedHistory.setEnabled(onHistory != null);
         savedHistory.addClickListener(
                 event -> {
                     if (onHistory != null) onHistory.run();
                 });
         H4 historyTitle = new H4("Журнал обмена");
-        HorizontalLayout historyHeader = new HorizontalLayout(historyTitle, savedHistory, clear);
-        historyHeader.setWrap(true);
+        historyTitle.addClassName("epp-pane-title");
+        HorizontalLayout historyHeader =
+                new HorizontalLayout(
+                        historyTitle, log.count(), savedHistory, exportJournal(log), clear);
+        historyHeader.addClassName("journal-header");
+        historyHeader.addClassName("epp-pane-header");
         historyHeader.setWidthFull();
         historyHeader.setPadding(true);
         historyHeader.setAlignItems(Alignment.CENTER);
@@ -115,8 +125,19 @@ final class XmlView extends VerticalLayout {
         journal.setMinWidth("20rem");
         journal.setPadding(false);
         journal.setSpacing(false);
-        journal.add(historyHeader, history);
+        journal.add(historyHeader, log.filters(), history);
         journal.expand(history);
+    }
+
+    /** Icon button that downloads the journal as a ZIP with one file per exchange. */
+    static Anchor exportJournal(ExchangeLog log) {
+        Button button = new Button(VaadinIcon.DOWNLOAD.create());
+        button.addThemeVariants(ButtonVariant.TERTIARY);
+        button.setTooltipText("Выгрузить журнал в ZIP: XML запросов и ответов, секреты скрыты");
+        button.setAriaLabel("Выгрузить журнал");
+        Anchor download = new Anchor(log.exportHandler(), AttachmentType.DOWNLOAD, "");
+        download.add(button);
+        return download;
     }
 
     /** The exchange history with its own scroll; the workbench shows it as the right column. */
@@ -124,7 +145,7 @@ final class XmlView extends VerticalLayout {
         return journal;
     }
 
-    /** Told after «Скрыть XML» or «Показать XML», so the form can take or return the space. */
+    /** Notifies the form layout when the XML panel changes visibility. */
     void onExpandedChange(Consumer<Boolean> listener) {
         onExpandedChange = listener;
     }
@@ -156,7 +177,7 @@ final class XmlView extends VerticalLayout {
         return log;
     }
 
-    /** Programmatic content; the baseline tells form XML apart from a manual edit. */
+    /** Sets programmatic content and records the baseline used to detect manual XML edits. */
     void setRequest(String xml, boolean sent) {
         baseline = XmlFormatting.forDisplay(xml);
         baselineSent = sent;
@@ -201,7 +222,8 @@ final class XmlView extends VerticalLayout {
         String value = editor.getValue();
         try {
             if (value.length() > EppClient.MAX_REQUEST_XML_BYTES)
-                throw new IllegalArgumentException("XML-запрос слишком большой");
+                throw new IllegalArgumentException(
+                        "Размер XML-запроса превышает допустимый предел");
             String formatted = XmlFormatting.format(value);
             if (formatted.length() > EppClient.MAX_REQUEST_XML_BYTES)
                 throw new IllegalArgumentException("XML с отступами превышает допустимый размер");
@@ -233,15 +255,16 @@ final class XmlView extends VerticalLayout {
         note.getElement().removeAttribute("role");
         Ui.alert(note, false);
         if (!xmlCommand) {
-            note.setText("Просмотр запроса. Отправка — кнопкой формы.");
+            note.setText("Предварительный просмотр запроса. Отправка выполняется из формы.");
         } else if (edited && !value.isBlank()) {
-            note.setText("Изменено вручную. Будет отправлен XML из редактора.");
+            note.setText("XML изменён вручную. При отправке используется содержимое редактора.");
         } else if (baselineSent) {
-            note.setText("Отправлено. Для нового запроса измените форму или XML.");
+            note.setText(
+                    "Запрос отправлен. Новый запрос формируется после изменения формы или XML.");
         } else if (!value.isBlank()) {
-            note.setText("XML формы · отступы в 4 пробела · Tab — отступ, Esc затем Tab — выход.");
+            note.setText("XML формы. Tab — отступ; Esc, затем Tab — выйти из редактора.");
         } else {
-            note.setText("Заполните форму или вставьте свой XML.");
+            note.setText("Запрос формируется из данных формы или XML в редакторе.");
         }
         send.setEnabled(
                 !busy

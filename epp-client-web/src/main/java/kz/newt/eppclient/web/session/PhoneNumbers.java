@@ -4,13 +4,13 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Phone numbers as people write them, turned into the EPP form {@code +CC.NUMBER} (RFC 5733
- * e164StringType). A Kazakhstan number needs no special care: 8 701 123 45 67, +7 701 123 45 67, 7
- * 701 123 45 67 and 701 123 45 67 all become +7.7011234567. Another country keeps its code apart,
- * e.g. +996 555 123456, because country codes differ in length.
+ * Normalizes telephone numbers to EPP {@code +CC.NUMBER} form (RFC 5733 e164StringType). Kazakhstan
+ * formats 8 701 123 45 67, +7 701 123 45 67, 7 701 123 45 67 and 701 123 45 67 normalize to
+ * +7.7011234567. Other country codes require a separating space, e.g. +996 555 123456, because
+ * their lengths vary.
  */
 public final class PhoneNumbers {
-    /** A number in the way the form suggests to type it. */
+    /** Example telephone number displayed by the form. */
     public static final String EXAMPLE = "8 701 123 45 67";
 
     private static final Pattern EPP = Pattern.compile("\\+(\\d{1,3})\\.(\\d{1,14})");
@@ -29,9 +29,10 @@ public final class PhoneNumbers {
     }
 
     /**
-     * The EPP value of what was typed, or an empty string for a blank field.
+     * Returns the EPP representation of the input, or an empty string for a blank field.
      *
-     * @throws IllegalArgumentException with a lower-case Russian explanation of what to fix
+     * @throws IllegalArgumentException if parsing fails; the message describes the required format
+     *     in lower-case Russian text
      */
     public static String toEpp(String input) {
         String text = input == null ? "" : input.strip();
@@ -57,13 +58,13 @@ public final class PhoneNumbers {
             return checked(separated.group(1), separated.group(2).replaceAll("\\D", ""));
         if (plus && first != '7' && first != ' ')
             throw new IllegalArgumentException(
-                    "отделите код страны пробелом, например +996 555 123456");
-        throw new IllegalArgumentException("нужно 10 цифр после 8 или +7, например " + EXAMPLE);
+                    "код страны отделяется пробелом, например +996 555 123456");
+        throw new IllegalArgumentException("требуется 10 цифр после 8 или +7, например " + EXAMPLE);
     }
 
     /**
-     * The number in the form people read: +7 701 123 45 67 or +996 555123456. Text that is not a
-     * readable number comes back unchanged, so a typing mistake stays visible.
+     * Formats a telephone number for display, e.g. +7 701 123 45 67 or +996 555123456. Unrecognized
+     * input is preserved so validation errors remain visible in the form.
      */
     public static String display(String input) {
         String epp;
@@ -90,7 +91,7 @@ public final class PhoneNumbers {
     /** +7 numbers have exactly ten digits; E.164 allows 15 digits with the country code. */
     private static String checked(String country, String number) {
         if ("7".equals(country) && number.length() != 10)
-            throw new IllegalArgumentException("после +7 нужно 10 цифр, например " + EXAMPLE);
+            throw new IllegalArgumentException("после +7 требуется 10 цифр, например " + EXAMPLE);
         if (country.charAt(0) == '0' || number.length() < 4)
             throw new IllegalArgumentException("номер слишком короткий");
         if (country.length() + number.length() > 15)

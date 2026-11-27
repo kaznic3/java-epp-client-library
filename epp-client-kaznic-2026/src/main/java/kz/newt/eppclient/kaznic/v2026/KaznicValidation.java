@@ -46,6 +46,8 @@ public final class KaznicValidation {
             case ContactUpdate update -> contactUpdate(update);
             case DomainCreate create -> {
                 zone(create.name());
+                KaznicDelegation.validate(
+                        KaznicDelegation.names(create.nameservers(), create.hostAttributes()));
                 if (create.registrant().isEmpty())
                     throw new IllegalArgumentException(
                             "KazNIC requires a registrant for domain:create");
