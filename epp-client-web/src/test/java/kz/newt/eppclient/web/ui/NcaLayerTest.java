@@ -22,6 +22,8 @@ class NcaLayerTest {
         assertTrue(script.contains("encapsulate: false"));
         assertTrue(script.contains("decode: true"));
         assertTrue(script.contains("wss://127.0.0.1:13579/"));
+        // NCALayer answers with a PEM block; the script strips the armor before returning.
+        assertTrue(script.contains("BEGIN|END"));
         // NCALayer would stamp under a policy the registry rejects; the client stamps itself.
         assertFalse(script.contains("tsaProfile:"));
     }

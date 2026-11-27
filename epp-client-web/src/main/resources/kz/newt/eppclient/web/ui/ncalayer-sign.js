@@ -66,6 +66,12 @@ return new Promise((resolve, reject) => {
         let result = response.body.result;
         if (result && Array.isArray(result.signatures)) result = result.signatures;
         if (Array.isArray(result)) result = result[0];
+        // NCALayer answers with a PEM block; the client wants plain Base64.
+        if (typeof result === 'string') {
+            result = result
+                .replace(/-----(BEGIN|END) [A-Z0-9 ]+-----/g, '')
+                .replace(/\s+/g, '');
+        }
         if (typeof result !== 'string' || result.length === 0) {
             finish(reject, new Error('error:empty result'));
             return;

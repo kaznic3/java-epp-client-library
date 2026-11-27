@@ -150,7 +150,13 @@ public final class CadesTimestamp {
     static Result apply(String base64Cms, Transport transport) throws IOException {
         byte[] der;
         try {
-            der = Base64.getDecoder().decode(base64Cms.replaceAll("\\s", ""));
+            // NCALayer returns the CMS as a PEM block; whitespace and armors are removed first.
+            der =
+                    Base64.getDecoder()
+                            .decode(
+                                    base64Cms
+                                            .replaceAll("-----(BEGIN|END) [A-Z0-9 ]+-----", "")
+                                            .replaceAll("\\s", ""));
         } catch (IllegalArgumentException exception) {
             throw new IllegalArgumentException("Подпись не в формате Base64", exception);
         }

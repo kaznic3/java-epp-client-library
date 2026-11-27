@@ -157,6 +157,27 @@ class CadesTimestampTest {
                 tstInfo(timestamps(second).getFirst()).getMessageImprint().getHashedMessage());
     }
 
+    /**
+     * NCALayer answers basics.sign with a PEM block; the client must accept it like plain Base64.
+     */
+    @Test
+    void acceptsThePemBlockNcaLayerReturns() throws Exception {
+        String cms = cms(List.of(signatureBytes(8)), null, true);
+        String pem =
+                "-----BEGIN CMS-----\r\n"
+                        + cms.replaceAll("(.{64})", "$1\r\n")
+                        + "\r\n-----END CMS-----\r\n";
+        List<TimeStampReq> requests = new ArrayList<>();
+
+        CadesTimestamp.Result result =
+                CadesTimestamp.apply(pem, request -> tsa(request, requests, null, null));
+
+        assertEquals(1, requests.size());
+        SignedData before = signedData(cms);
+        SignedData after = signedData(result.base64Cms());
+        assertArrayEquals(encode(before.getCertificates()), encode(after.getCertificates()));
+    }
+
     @Test
     void replacesAnRsaTimestampAndKeepsOtherUnsignedAttributes() throws Exception {
         DERObjectIdentifier other = new DERObjectIdentifier("1.2.3.4.5");
