@@ -61,7 +61,7 @@
 .\mvnw.cmd -B -ntp "-DskipTests" -Psecurity-audit verify dependency-check:aggregate
 ```
 
-Отчёт: `target\security\dependency-check-report.html`; сборка завершается ошибкой при уязвимости с CVSS 7 и выше. В GitLab CI эта проверка выполняется по расписанию и для тегов, а сборка и тесты — для каждого коммита.
+Отчёт: `target\security\dependency-check-report.html`; сборка завершается ошибкой при уязвимости с CVSS 7 и выше. В CI эта проверка выполняется по расписанию и для тегов, а сборка и тесты — для каждого коммита.
 
 ## Настройка конфигурации
 
