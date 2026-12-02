@@ -30,7 +30,7 @@
                 <artifactId>maven-jar-plugin</artifactId>
                 <configuration>
                     <archive><manifestEntries>
-                        <Automatic-Module-Name>kz.newt.eppclient</Automatic-Module-Name>
+                        <Automatic-Module-Name>kz.nic.eppclient</Automatic-Module-Name>
                     </manifestEntries></archive>
                 </configuration>
             </plugin>

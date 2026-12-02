@@ -115,7 +115,7 @@
                          Automatic-Module-Name does not turn the core docs into a named module. -->
                     <legacyMode>true</legacyMode>
                     <!-- The socket transport is public only for the session classes. -->
-                    <excludePackageNames>kz.newt.eppclient.internal</excludePackageNames>
+                    <excludePackageNames>kz.nic.eppclient.internal</excludePackageNames>
                     <bottom>${project.name} ${project.version}</bottom>
                 </configuration>
             </plugin>
@@ -141,6 +141,9 @@
                 <artifactId>spotless-maven-plugin</artifactId>
                 <version>${spotless.version}</version>
                 <configuration>
+                    <!-- Sources use LF; without this Spotless falls back to the platform
+                         default (CRLF on Windows) when the tree is not a git checkout. -->
+                    <lineEndings>UNIX</lineEndings>
                     <java>
                         <googleJavaFormat>
                             <version>${google.java.format.version}</version>
