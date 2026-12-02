@@ -17,7 +17,7 @@
     <properties>
         <spring-boot.version>4.1.1</spring-boot.version>
         <vaadin.version>25.3.2</vaadin.version>
-        <tomcat.version>11.0.27</tomcat.version>
+        <tomcat.version>11.0.29</tomcat.version>
         <jackson.version>3.1.8</jackson.version>
         <!-- NCA RK KalkanCrypt (certified build) from the SDK: GOST 34.11-2015 and CMS/TSP ASN.1
              for the CAdES-T timestamp. Not in Maven Central; kept in lib/maven of this repository. -->
