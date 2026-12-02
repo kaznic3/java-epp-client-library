@@ -18,7 +18,7 @@ import kz.newt.eppclient.command.ResidenceDetails;
  * @param voice Contact voice telephone number.
  * @param fax Contact fax number.
  * @param email Contact email address.
- * @param residenceDetails KazNIC residence details, when returned.
+ * @param residenceDetails KZ residence details, when returned.
  * @param statuses Statuses currently assigned to the contact.
  * @param sponsoringClientId Identifier of the sponsoring registrar.
  */
@@ -60,7 +60,7 @@ public record ContactInfoResult(
      * @param voice voice telephone number
      * @param fax fax number
      * @param email email address
-     * @param residenceDetails KazNIC residence details, when returned
+     * @param residenceDetails KZ residence details, when returned
      */
     public ContactInfoResult(
             String id,

@@ -126,7 +126,7 @@ final class DomainMutationForm extends FormLayout {
         loadNameservers.addClickListener(event -> onLoadNameservers.run());
         loadNameservers.setTooltipText("Получить domain:info перед изменением NS");
         nameservers.setHelperText(
-                "Делегирование требует двух различных NS. Регистрация без NS требует уточнения у KazNIC.");
+                "Делегирование требует двух различных NS. Регистрация без NS требует уточнения у реестра.");
         FormExamples.hint(hostAttributes, FormExamples.HOST_ATTRIBUTES);
         srvStreet.setHelperText("Адрес размещения оборудования сайта, обслуживающего домен.");
         FormExamples.hint(nameservers, FormExamples.NAMESERVERS);

@@ -80,7 +80,7 @@ class AccountStoreTest {
                 "profiles/profile1.properties",
                 "server.host=" + PRODUCTION_HOST,
                 "server.port=700",
-                "server.profile=kaznic:2026");
+                "server.profile=kz:2026");
         write(
                 "secrets.properties",
                 "profile.profile1.credentials.login=registrar-b",
@@ -168,7 +168,7 @@ class AccountStoreTest {
 
     private static Properties account(String login, String password, String host) {
         Properties values = new Properties();
-        values.setProperty("server.profile", "kaznic:2026");
+        values.setProperty("server.profile", "kz:2026");
         return AccountStore.configure(values, login, password, host, 700);
     }
 

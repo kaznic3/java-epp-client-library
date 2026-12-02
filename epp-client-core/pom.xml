@@ -10,7 +10,7 @@
         <relativePath>../pom.xml</relativePath>
     </parent>
     <artifactId>epp-client-core</artifactId>
-    <name>KazNIC EPP Client Core</name>
+    <name>EPP Client Core</name>
 
     <dependencies>
         <dependency>

@@ -28,7 +28,7 @@ public record ProfilePreference(ProfileId pinned) {
     }
 
     /**
-     * Parses the server.profile setting: a label such as v1 for the kaznic family, or an exact
+     * Parses the server.profile setting: a label such as v1 for the kz family, or an exact
      * family:version identifier.
      *
      * @param value configured text
@@ -38,11 +38,11 @@ public record ProfilePreference(ProfileId pinned) {
     public static ProfilePreference parse(String value) {
         if (value == null || value.isBlank() || "auto".equalsIgnoreCase(value.trim())) {
             throw new IllegalArgumentException(
-                    "server.profile is required: use v1 or an exact ID such as kaznic:2026");
+                    "server.profile is required: use v1 or an exact ID such as kz:2026");
         }
         String requested = value.trim();
         if (requested.matches("(?i)v[1-9][0-9]*")) {
-            return pinned(new ProfileId("kaznic", requested.toLowerCase(java.util.Locale.ROOT)));
+            return pinned(new ProfileId("kz", requested.toLowerCase(java.util.Locale.ROOT)));
         }
         return pinned(ProfileId.parse(requested));
     }

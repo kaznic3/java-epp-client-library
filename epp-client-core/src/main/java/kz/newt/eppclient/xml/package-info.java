@@ -4,7 +4,7 @@
  * kz.newt.eppclient.xml.AbstractEppCodec}, hardened parsing and redaction of secrets in diagnostic
  * XML.
  *
- * <p>The wire model declares explicit namespace prefixes for compatibility with the KazNIC XML
+ * <p>The wire model declares explicit namespace prefixes for compatibility with the registry XML
  * dispatcher. An automatically assigned prefix such as {@code ns2} can cause result code 2400
  * without a detailed error description.
  */

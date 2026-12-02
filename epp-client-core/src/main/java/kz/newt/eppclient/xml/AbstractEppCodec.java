@@ -165,7 +165,7 @@ public abstract class AbstractEppCodec implements EppCodec {
     }
 
     /**
-     * Extracts KazNIC residence details from unmarshalled response extensions.
+     * Extracts KZ residence details from unmarshalled response extensions.
      *
      * @param extensionValues JAXB values in the response extension block
      * @return residence details, or {@code null} when absent

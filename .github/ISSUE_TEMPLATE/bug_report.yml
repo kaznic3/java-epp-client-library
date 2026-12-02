@@ -1,0 +1,67 @@
+name: Сообщение об ошибке
+description: Поведение приложения или библиотеки не соответствует документации
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Сообщение не должно содержать паролей, `authInfo`, ключей, ИИН/БИН, номеров документов, содержимого подписей и файлов из `private-input/`.
+
+        Сведения об уязвимостях передаются не через issue, а по `SECURITY.md` (вкладка **Security → Report a vulnerability**). Типовые ошибки описаны в `docs/user-guide.md`, раздел «Диагностика».
+  - type: input
+    id: version
+    attributes:
+      label: Версия
+      description: Номер релиза или хеш коммита
+    validations:
+      required: true
+  - type: dropdown
+    id: component
+    attributes:
+      label: Компонент
+      options:
+        - Приложение (KZ-EPP.exe)
+        - Приложение (jar)
+        - epp-client-core
+        - epp-client-kz-2026
+        - epp-client-rdap
+        - Сборка и упаковка
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Окружение
+      description: Версия ОС; для jar — версия Java; для подписи — версия NCALayer
+  - type: dropdown
+    id: server
+    attributes:
+      label: EPP-сервер
+      options:
+        - Тестовый (testepp.nic.kz)
+        - Рабочий
+        - Не используется
+  - type: textarea
+    id: steps
+    attributes:
+      label: Шаги воспроизведения
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Ожидаемый результат
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Фактический результат
+      description: Код и текст ответа реестра или текст ошибки
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Журнал обмена или вывод KZ-EPP-Debug.exe
+      render: text

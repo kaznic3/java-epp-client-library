@@ -12,7 +12,7 @@ import java.util.HashMap;
 import java.util.Map;
 import kz.newt.eppclient.web.session.PhoneNumbers;
 
-/** Contact create/update fields in titled sections, including KazNIC residence details. */
+/** Contact create/update fields in titled sections, including KZ residence details. */
 final class ContactMutationForm extends FormLayout {
     private final Runnable changed;
     private final TextField name = new TextField("ФИО");

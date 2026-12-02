@@ -21,7 +21,7 @@ public record ProfileId(String family, String version) {
     }
 
     /**
-     * Parses the family:version form used in configuration, such as kaznic:2026.
+     * Parses the family:version form used in configuration, such as kz:2026.
      *
      * @param value identifier text with exactly one colon
      * @return parsed identifier

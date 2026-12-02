@@ -9,15 +9,15 @@ import org.junit.jupiter.api.Test;
 
 class RdapServiceBaseTest {
     @Test
-    void kazakhstanNamesGoToTheKaznicRdapWhenNoAddressIsTyped() {
+    void kazakhstanNamesGoToTheKzRdapWhenNoAddressIsTyped() {
         assertEquals(
-                PublicDomainLookup.KAZNIC_BASE,
+                PublicDomainLookup.KZ_BASE,
                 RegistryLookups.serviceBase("domain", "edu-verify-2611.edu.kz", ""));
         assertEquals(
-                PublicDomainLookup.KAZNIC_BASE,
+                PublicDomainLookup.KZ_BASE,
                 RegistryLookups.serviceBase("domain", "пример.қаз", null));
         assertEquals(
-                PublicDomainLookup.KAZNIC_BASE,
+                PublicDomainLookup.KZ_BASE,
                 RegistryLookups.serviceBase("nameserver", "ns1.nic.kz", "  "));
     }
 

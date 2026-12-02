@@ -5,8 +5,8 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
-import kz.newt.eppclient.kaznic.v2026.DetachedSignature;
-import kz.newt.eppclient.kaznic.v2026.DigitalSignature;
+import kz.newt.eppclient.kz.v2026.DetachedSignature;
+import kz.newt.eppclient.kz.v2026.DigitalSignature;
 import org.junit.jupiter.api.Test;
 
 class SignatureHashTest {

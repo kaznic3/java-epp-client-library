@@ -12,8 +12,8 @@ import com.vaadin.flow.server.streams.UploadHandler;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.BooleanSupplier;
-import kz.newt.eppclient.kaznic.v2026.DetachedSignature;
-import kz.newt.eppclient.kaznic.v2026.DigitalSignature;
+import kz.newt.eppclient.kz.v2026.DetachedSignature;
+import kz.newt.eppclient.kz.v2026.DigitalSignature;
 
 /**
  * Owns the signer selection and the current CMS: either one in-memory upload or a signature made in

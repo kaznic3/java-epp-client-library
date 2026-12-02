@@ -9,7 +9,7 @@ import kz.newt.eppclient.EppMessageQueue;
 import kz.newt.eppclient.EppReply;
 import kz.newt.eppclient.EppWireDecodeException;
 import kz.newt.eppclient.EppWireExchange;
-import kz.newt.eppclient.kaznic.v2026.RegistryNotice;
+import kz.newt.eppclient.kz.v2026.RegistryNotice;
 import kz.newt.eppclient.response.PendingActionResult;
 import kz.newt.eppclient.response.PollResult;
 import kz.newt.eppclient.response.TransferResult;

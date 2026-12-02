@@ -242,7 +242,7 @@ public final class EppConfigFile {
         try {
             try (java.io.Writer writer =
                     Files.newBufferedWriter(temporary, StandardCharsets.UTF_8)) {
-                values.store(writer, "KazNIC EPP local settings");
+                values.store(writer, "EPP client local settings");
             }
             try {
                 Files.move(

@@ -10,7 +10,7 @@
         <relativePath>../pom.xml</relativePath>
     </parent>
     <artifactId>epp-client-rdap</artifactId>
-    <name>KazNIC RDAP Client</name>
+    <name>RDAP Client</name>
     <description>RDAP lookup client (RFC 7480-7484) used to check registration data published after EPP changes.</description>
     <dependencies>
         <dependency>

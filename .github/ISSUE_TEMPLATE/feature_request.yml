@@ -1,0 +1,20 @@
+name: Предложение
+description: Новая функция, команда EPP или изменение интерфейса
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Задача
+      description: Требуемая функция и ограничение текущей реализации
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Предлагаемое решение
+  - type: textarea
+    id: reference
+    attributes:
+      label: Основание
+      description: RFC, раздел документации реестра, пример XML запроса или ответа без секретов

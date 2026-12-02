@@ -25,7 +25,7 @@ public record DomainLookupResult(
         UNAVAILABLE,
         /** HTTP 200 did not contain a valid matching domain record. */
         INVALID_RESPONSE,
-        /** Input is not one domain in the configured KazNIC zones. */
+        /** Input is not one domain in the configured .KZ zones. */
         INVALID_QUERY
     }
 }

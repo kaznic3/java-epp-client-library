@@ -1,0 +1,24 @@
+version: 2
+updates:
+  - package-ecosystem: maven
+    directory: "/"
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 10
+    ignore:
+      # Certified NCA RK build from lib/maven; updated by hand, see lib/README.md.
+      - dependency-name: "kz.gov.pki.kalkan:kalkancrypt"
+    groups:
+      vaadin:
+        patterns: ["com.vaadin*"]
+      spring:
+        patterns: ["org.springframework*"]
+      maven-plugins:
+        patterns: ["org.apache.maven.plugins*", "org.codehaus.mojo*", "com.diffplug.spotless*", "org.owasp*"]
+
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: weekly
+      day: monday

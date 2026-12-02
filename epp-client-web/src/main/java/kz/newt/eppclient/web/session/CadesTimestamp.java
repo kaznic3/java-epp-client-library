@@ -46,7 +46,7 @@ import kz.gov.pki.kalkan.tsp.TimeStampReq;
 import kz.gov.pki.kalkan.tsp.TimeStampResp;
 
 /**
- * Turns a detached CMS (CAdES-BES), such as NCALayer produces, into CAdES-T accepted by the KazNIC
+ * Turns a detached CMS (CAdES-BES), such as NCALayer produces, into CAdES-T accepted by the
  * registry: the signature value of every signer is hashed with GOST 34.11-2015-512, an RFC 3161
  * timestamp under TSA policy 1.2.398.3.3.2.6.4 (TSA GOST 2015) is requested and stored as the
  * unsigned attribute id-aa-signatureTimeStampToken. An existing timestamp is replaced.
@@ -65,7 +65,7 @@ public final class CadesTimestamp {
     /** TSA policy of the NCA RK GOST 34.10-2015 timestamp service. */
     public static final String GOST2015_POLICY = "1.2.398.3.3.2.6.4";
 
-    /** NCA RK test timestamp service, used with the OT&E registry. */
+    /** NCA RK test timestamp service, used with the OT&amp;E registry. */
     public static final URI TEST_TSA = URI.create("http://test.pki.gov.kz/tsp/");
 
     /** NCA RK production timestamp service. */
@@ -105,8 +105,8 @@ public final class CadesTimestamp {
     private CadesTimestamp() {}
 
     /**
-     * Picks the timestamp service that matches the EPP server: the NCA test service for the OT&E
-     * registry, the production service otherwise.
+     * Picks the timestamp service that matches the EPP server: the NCA test service for the
+     * OT&amp;E registry, the production service otherwise.
      *
      * @param eppHost host name of the connected EPP server, may be null
      * @return TSA address
@@ -119,7 +119,7 @@ public final class CadesTimestamp {
     }
 
     /**
-     * Whether the EPP server is the OT&E registry, where NCA test certificates are used.
+     * Whether the EPP server is the OT&amp;E registry, where NCA test certificates are used.
      *
      * @param eppHost host name of the connected EPP server, may be null
      * @return true when {@link #serviceFor} returns the test service

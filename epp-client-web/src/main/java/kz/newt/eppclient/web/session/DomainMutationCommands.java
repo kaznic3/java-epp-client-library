@@ -19,8 +19,8 @@ import kz.newt.eppclient.command.KeyData;
 import kz.newt.eppclient.command.RgpRestore;
 import kz.newt.eppclient.command.SecDnsCreate;
 import kz.newt.eppclient.command.SecDnsUpdate;
-import kz.newt.eppclient.kaznic.v2026.RegistrationPurpose;
-import kz.newt.eppclient.kaznic.v2026.ServerLocation;
+import kz.newt.eppclient.kz.v2026.RegistrationPurpose;
+import kz.newt.eppclient.kz.v2026.ServerLocation;
 
 /** Converts the domain form into the existing typed EPP commands and extensions. */
 final class DomainMutationCommands {

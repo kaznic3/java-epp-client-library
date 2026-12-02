@@ -1,0 +1,48 @@
+# OWASP dependency-check against NVD (profile security-audit in pom.xml). The NVD download is slow,
+# so it runs weekly and on demand. NVD_API_KEY is a repository secret; without it the update is
+# throttled. The NVD database is cached between runs.
+name: Security audit
+
+on:
+  schedule:
+    - cron: "0 3 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  dependency-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "25"
+          cache: maven
+
+      - name: Restore NVD database
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository/org/owasp/dependency-check-data
+          key: nvd-${{ github.run_id }}
+          restore-keys: nvd-
+
+      - name: Dependency check
+        env:
+          NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
+        run: |
+          test -n "$NVD_API_KEY" || echo "::warning::NVD_API_KEY is not set; the NVD update will be slow"
+          sh ./mvnw -B -ntp -DskipTests -Psecurity-audit verify dependency-check:aggregate
+
+      - name: Upload report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dependency-check-report
+          path: target/security/
+          retention-days: 30
+          if-no-files-found: ignore
