@@ -24,18 +24,18 @@
         <maven.compiler.release>25</maven.compiler.release>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <jaxb.version>4.0.8</jaxb.version>
-        <compiler.version>3.15.0</compiler.version>
-        <enforcer.version>3.6.2</enforcer.version>
-        <jar.version>3.4.2</jar.version>
-        <dependency.version>3.8.1</dependency.version>
-        <source.version>3.3.1</source.version>
+        <compiler.version>3.16.0</compiler.version>
+        <enforcer.version>3.7.0</enforcer.version>
+        <jar.version>3.5.1</jar.version>
+        <dependency.version>3.11.0</dependency.version>
+        <source.version>3.4.0</source.version>
         <!-- Same JUnit and Surefire versions as the Spring Boot BOM of epp-client-web. -->
         <junit.version>6.0.3</junit.version>
-        <surefire.version>3.5.6</surefire.version>
-        <spotless.version>2.44.5</spotless.version>
+        <surefire.version>3.6.1</surefire.version>
+        <spotless.version>3.12.0</spotless.version>
         <google.java.format.version>1.28.0</google.java.format.version>
         <!-- 13.0.0 has a confirmed NVD update regression without an API key (upstream #8715). -->
-        <dependency-check.version>12.2.2</dependency-check.version>
+        <dependency-check.version>13.0.0</dependency-check.version>
     </properties>
 
     <dependencyManagement>
