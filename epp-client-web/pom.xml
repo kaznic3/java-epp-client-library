@@ -33,7 +33,7 @@
     </properties>
 
     <repositories>
-        <!-- File repository in the source tree with the NCA RK provider only; see lib/README.md. -->
+        <!-- File repository in the source tree with the NCA RK provider only; see README.md, section 7. -->
         <repository>
             <id>kalkan-local</id>
             <url>${project.baseUri}../lib/maven</url>
