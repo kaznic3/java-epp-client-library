@@ -248,7 +248,7 @@ public final class AccountStore {
             Properties base, String login, String password, String host, int port) {
         Properties values = new Properties();
         if (base != null) values.putAll(forHost(base, host));
-        else values.setProperty("server.profile", "kaznic:2026");
+        else values.setProperty("server.profile", "kz:2026");
         values.remove("login.auto");
         values.setProperty("server.host", host.trim());
         values.setProperty("server.port", Integer.toString(port));
@@ -257,7 +257,7 @@ public final class AccountStore {
         return values;
     }
 
-    /** TLS on, or plaintext as the KazNIC test server requires. */
+    /** TLS on, or plaintext as the registry test server requires. */
     public static void tls(Properties values, boolean enabled) {
         values.setProperty("server.tls", Boolean.toString(enabled));
         values.setProperty("server.allowPlaintextForOte", Boolean.toString(!enabled));

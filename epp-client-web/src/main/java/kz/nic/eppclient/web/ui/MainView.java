@@ -226,8 +226,7 @@ public final class MainView extends AppLayout implements HasUrlParameter<String>
 
     private static HorizontalLayout brand() {
         Icon logo = VaadinIcon.CODE.create();
-        VerticalLayout name =
-                new VerticalLayout(new H4("EPP Client"), new Span("KazNIC · EPP 1.0"));
+        VerticalLayout name = new VerticalLayout(new H4("EPP Client"), new Span(".KZ · EPP 1.0"));
         name.setPadding(false);
         name.setSpacing(false);
         HorizontalLayout brand = new HorizontalLayout(logo, name);

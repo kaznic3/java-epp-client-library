@@ -3,19 +3,19 @@
 
 Клиент EPP для регистраторов доменов .KZ и .ҚАЗ: Java-библиотека и настольное приложение на её основе. Приложение (Spring Boot + Vaadin) открывается в браузере на `127.0.0.1`, а EPP-соединение с реестром устанавливает само.
 
-| Модуль | Назначение |
-|---|---|
-| `epp-client-core` | библиотека EPP: транспорт RFC 5734, команды и ответы RFC 5730–5733, DNSSEC (RFC 5910), RGP |
-| `epp-client-kaznic-2026` | профиль реестра KazNIC `kaznic:2026` (метка `v1`): расширения и правила реестра |
-| `epp-client-rdap` | RDAP-клиент для публичного поиска доменов |
-| `epp-client-web` | настольное приложение и сборка Windows-exe |
+| Модуль                  | Назначение                                                                                 |
+| ----------------------- | ------------------------------------------------------------------------------------------ |
+| `epp-client-core`       | библиотека EPP: транспорт RFC 5734, команды и ответы RFC 5730–5733, DNSSEC (RFC 5910), RGP |
+| `epp-client-profile-kz` | профиль реестра .KZ `kz:2026` (метка `v1`): расширения и правила реестра                   |
+| `epp-client-rdap`       | RDAP-клиент для публичного поиска доменов                                                  |
+| `epp-client-web`        | настольное приложение и сборка Windows-exe                                                 |
 
 ## 1. Установка на ПК
 
-**Пользователю** нужен только архив `KazNIC-EPP.zip` (как его собрать — в разделе 2). Распакуйте его и запустите `KazNIC-EPP.exe`. Java устанавливать не нужно: JRE уже лежит в `runtime\`. Файлы внутри каталога не перемещайте. Проверка целостности архива:
+**Пользователю** нужен только архив `EPP-Client.zip` (как его собрать — в разделе 2). Распакуйте его и запустите `EPP-Client.exe`. Java устанавливать не нужно: JRE уже лежит в `runtime\`. Файлы внутри каталога не перемещайте. Проверка целостности архива:
 
 ```powershell
-(Get-FileHash .\KazNIC-EPP.zip -Algorithm SHA256).Hash   # должно совпасть с KazNIC-EPP.zip.sha256
+(Get-FileHash .\EPP-Client.zip -Algorithm SHA256).Hash   # должно совпасть с EPP-Client.zip.sha256
 ```
 
 **Разработчику** нужны:
@@ -35,7 +35,7 @@ java -version   # 25.x
 Команды выполняются в PowerShell из корня репозитория. Параметры `-D…` пишите в кавычках.
 
 ```powershell
-# jar приложения + 55 модульных тестов + проверка форматирования (Spotless)
+# jar приложения + 59 модульных тестов + проверка форматирования (Spotless)
 .\mvnw.cmd -B -ntp -pl epp-client-web -am verify
 ```
 
@@ -49,24 +49,24 @@ java -version   # 25.x
 Результат в `epp-client-web\target\windows-image\`:
 
 ```
-KazNIC-EPP\
-├── KazNIC-EPP.exe                         приложение
-├── KazNIC-EPP-Debug.exe                   то же с окном консоли (журнал для диагностики)
+EPP-Client\
+├── EPP-Client.exe                         приложение
+├── EPP-Client-Debug.exe                   то же с окном консоли (журнал для диагностики)
 ├── app\, runtime\                         jar и встроенная JRE
 └── private-input\profiles\testepp.properties   шаблон тестового сервера
-KazNIC-EPP.zip, KazNIC-EPP.zip.sha256      архив релиза (≈83 МБ) и его контрольная сумма
+EPP-Client.zip, EPP-Client.zip.sha256      архив релиза (≈83 МБ) и его контрольная сумма
 ```
 
 В exe встраивается JRE того JDK, которым запущен Maven. Если он старше `25.0.2`, сборка останавливается; порог меняется параметром `"-Dwindows.minJdk=<версия>"`.
 
 ```powershell
-# библиотека (core, kaznic-2026, rdap) в локальный репозиторий ~\.m2 — для подключения в свои проекты
-.\mvnw.cmd -B -ntp -pl epp-client-kaznic-2026,epp-client-rdap -am install "-DskipTests"
+# библиотека (core, profile-kz, rdap) в локальный репозиторий ~\.m2 — для подключения в свои проекты
+.\mvnw.cmd -B -ntp -pl epp-client-profile-kz,epp-client-rdap -am install "-DskipTests"
 ```
 
 ## 3. Запуск
 
-**exe.** `KazNIC-EPP.exe` стартует за пару секунд и открывает браузер с интерфейсом (`http://127.0.0.1:8080`). Ссылка содержит одноразовый токен; без него сервер отвечает 403. Повторный запуск не создаёт второй экземпляр, а снова открывает окно. В диспетчере задач у exe два процесса: лаунчер и JVM.
+**exe.** `EPP-Client.exe` стартует за пару секунд и открывает браузер с интерфейсом (`http://127.0.0.1:8080`). Ссылка содержит одноразовый токен; без него сервер отвечает 403. Повторный запуск не создаёт второй экземпляр, а снова открывает окно. В диспетчере задач у exe два процесса: лаунчер и JVM.
 
 **jar.**
 
@@ -74,7 +74,7 @@ KazNIC-EPP.zip, KazNIC-EPP.zip.sha256      архив релиза (≈83 МБ) 
 java --enable-native-access=ALL-UNNAMED -jar .\epp-client-web\target\epp-client-web-0.1.6.jar
 ```
 
-- Если порт 8080 занят: `--server.port=8081` (в конце команды jar или после `KazNIC-EPP.exe`).
+- Если порт 8080 занят: `--server.port=8081` (в конце команды jar или после `EPP-Client.exe`).
 - Каталог настроек для jar: `"-Depp.configDirectory=<путь>"` перед `-jar`. Без него берётся `.\private-input` от рабочего каталога, если его нет — существующий `..\private-input`, а если нет обоих, создаётся `.\private-input`.
 
 **Завершение:** кнопка выключения в карточке сеанса (слева внизу) или «Завершить сеанс» на форме входа. При закрытии журнал обмена очищается, поэтому в окне подтверждения есть ссылка «Выгрузить журнал обмена (ZIP)». Если закрыть последнее окно браузера, приложение завершится само (в проверке — примерно через 3 минуты).
@@ -105,7 +105,7 @@ private-input\
 | Хосты | check, info, create, update, delete |
 | Очередь poll | req, ack |
 | Учётная запись | info: баланс, кредитный лимит, заблокированная сумма |
-| Инструменты | translit (транслитерация KazNIC), sign-doc и sign-send (подпись подтверждения личности регистранта: NCALayer или готовый CMS-файл), rdap |
+| Инструменты | translit (транслитерация по таблицам реестра), sign-doc и sign-send (подпись подтверждения личности регистранта: NCALayer или готовый CMS-файл), rdap |
 | Сеанс | hello, passwd (смена пароля EPP) |
 
 Пример сеанса из журнала (локальный тестовый EPP-сервер; ответы реального реестра будут другими):
@@ -126,12 +126,12 @@ poll:ack     · 101                      1000 OK   после окна «Соо�
 ```xml
 <dependency>
     <groupId>kz.nic</groupId>
-    <artifactId>epp-client-kaznic-2026</artifactId>
+    <artifactId>epp-client-profile-kz</artifactId>
     <version>0.1.6</version>
 </dependency>
 ```
 
-Профиль KazNIC находится автоматически (`ServiceLoader`), если этот модуль есть в classpath. Для публичного поиска добавьте `epp-client-rdap` той же версии. Логин и пароль примеры берут из переменных окружения:
+Профиль .KZ находится автоматически (`ServiceLoader`), если этот модуль есть в classpath. Для публичного поиска добавьте `epp-client-rdap` той же версии. Логин и пароль примеры берут из переменных окружения:
 
 ```powershell
 $env:EPP_LOGIN = "<логин>"; $env:EPP_PASSWORD = "<пароль>"
@@ -154,9 +154,9 @@ public class CheckAndInfo {
         EppClientConfig config = EppClientConfig.builder()
                 .host(System.getenv().getOrDefault("EPP_HOST", "testepp.nic.kz"))
                 .port(Integer.parseInt(System.getenv().getOrDefault("EPP_PORT", "3121")))
-                .tls(false).allowPlaintextForOte(true)   // тестовый сервер KazNIC работает без TLS
+                .tls(false).allowPlaintextForOte(true)   // тестовый сервер реестра работает без TLS
                 .credentials(System.getenv("EPP_LOGIN"), System.getenv("EPP_PASSWORD"))
-                .profile(ProfilePreference.parse("v1"))  // профиль KazNIC (kaznic:2026)
+                .profile(ProfilePreference.parse("v1"))  // профиль .KZ (kz:2026)
                 .build();
 
         // open(): соединение, greeting и выбор профиля; вход — отдельный шаг
@@ -192,14 +192,14 @@ public class CheckAndInfo {
 Вывод на локальном тестовом EPP-сервере (`EPP_HOST=127.0.0.1`, `EPP_PORT=7700`):
 
 ```
-Сервер: Local mock EPP server, профиль kaznic:2026
+Сервер: Local mock EPP server, профиль kz:2026
 nic.kz — занят: In use
 my-new-site.kz — свободен
 nic.kz: статусы [ok], NS [ns1.nic.kz, ns2.nic.kz], до 2027-01-01T00:00:00Z
 my-new-site.kz: 2303 Object does not exist
 ```
 
-С `testepp.nic.kz:3121` первая строка будет `Сервер: KazNIC Registry EPP server, профиль kaznic:2026`.
+С `testepp.nic.kz:3121` первая строка будет `Сервер: KazNIC Registry EPP server, профиль kz:2026` (название сервера присылает сам реестр).
 
 ### Пример 2. Разбор очереди сообщений (poll)
 
@@ -265,11 +265,11 @@ ack: 1000 Command completed successfully
 
 ### Советы
 
-- **Профиль задаётся явно:** `ProfilePreference.parse("v1")` или `"kaznic:2026"`. Без него `open()` ещё до подключения бросает `IllegalArgumentException: Explicit server.profile is required before connecting`.
+- **Профиль задаётся явно:** `ProfilePreference.parse("v1")` или `"kz:2026"`; прежний ID `kaznic:2026` из сохранённых учётных записей читается как `kz:2026`. Без него `open()` ещё до подключения бросает `IllegalArgumentException: Explicit server.profile is required before connecting`.
 - **TLS.** По умолчанию TLS включён, порт — 700. Для сервера без TLS нужны оба вызова, `tls(false)` и `allowPlaintextForOte(true)`, иначе `build()` бросит исключение. Подключение по TLS к серверу без TLS заканчивается ошибкой `SSLException: Unsupported or unrecognized SSL message`.
 - **Жизненный цикл:** `open()` читает greeting и ничего не отправляет (`CONNECTED`) → `login()` (`AUTHENTICATED`) → `logout()` (`CLOSED`). `execute()` до входа бросает `IllegalStateException`. `close()` закрывает сокет без logout, поэтому используйте try-with-resources и вызывайте `logout()` явно.
 - **Отказ реестра — не исключение.** Проверяйте `reply.isSuccess()` и `reply.result().code()` (например, 2303 «Object does not exist»). Исключения означают ошибку ввода, сети или разбора ответа. О сообщениях в очереди сервер может сообщить в ответе на любую команду: смотрите `reply.messageQueue()`.
-- **Проверка до отправки.** `epp.preview(command)` возвращает XML запроса, ничего не отправляя; пароли в нём заменены на `***`. Правила KazNIC проверяются до отправки: только зоны .kz и .ҚАЗ (`Domain example.com is outside the KazNIC zones…`), латиница в данных контакта (с подсказкой: `Иван Петров` → `suggested: Ivan Petrov`), registrant обязателен для `domain:create`. Кириллические имена переводятся в A-label: `пример.қаз` → `xn--e1afmkfd.xn--80ao21a`.
+- **Проверка до отправки.** `epp.preview(command)` возвращает XML запроса, ничего не отправляя; пароли в нём заменены на `***`. Правила реестра проверяются до отправки: только зоны .kz и .ҚАЗ (`Domain example.com is outside the registry zones .kz and .қаз`), латиница в данных контакта (с подсказкой: `Иван Петров` → `suggested: Ivan Petrov`), registrant обязателен для `domain:create`. Кириллические имена переводятся в A-label: `пример.қаз` → `xn--e1afmkfd.xn--80ao21a`.
 - **Одна сессия — один поток:** `EppClient` не потокобезопасен.
 - **Без автоповторов:** после сетевой ошибки сессия закрывается, а изменяющая команда не повторяется — её результат на сервере неизвестен. Перед повтором проверьте объект командой `info`.
 - **Обновили код — повторите `install`.** Иначе другой проект соберётся со старыми jar из `~\.m2`: при проверке там лежала 0.1.6 со старым пакетом `kz.newt.eppclient`.
@@ -282,9 +282,9 @@ ack: 1000 Command completed successfully
 | `Unsupported or unrecognized SSL message` | сервер работает без TLS (как `testepp.nic.kz:3121`): снимите флажок «TLS-соединение» или используйте `tls(false)` + `allowPlaintextForOte(true)` |
 | «Порт 8080 занят другим приложением…» | запустите с `--server.port=8081` |
 | `http://127.0.0.1:8080` в браузере отвечает «Open this application with the local launcher.» | открывайте окно через exe или jar: нужен адрес с одноразовым токеном |
-| exe не запускается или окно не открывается | запустите `KazNIC-EPP-Debug.exe`: журнал будет в консоли |
+| exe не запускается или окно не открывается | запустите `EPP-Client-Debug.exe`: журнал будет в консоли |
 | сборка exe: «The build JDK … is older than the required 25.0.2» | обновите JDK 25 или осознанно задайте `"-Dwindows.minJdk=<версия>"` |
-| в своём проекте не находятся классы `kz.nic.eppclient…` | повторите `install` из раздела 2 |
+| в своём проекте не находятся классы `kz.nic.eppclient…` | повторите `install` из раздела 2; зависимость — `epp-client-profile-kz` (до переименования — `epp-client-kaznic-2026`) |
 
 ## 7. Локальный Maven-репозиторий `lib/maven` (KalkanCrypt)
 
@@ -312,10 +312,10 @@ $repo = (Resolve-Path .).Path -replace '\\','/'
 
 ## Как проверялся этот документ
 
-03.12.2026, Windows 11 x64, JDK 25.0.4, версия 0.1.6:
+03.12.2026, Windows 11 x64, JDK 25.0.4, версия 0.1.6 (после переименования профиля в `epp-client-profile-kz` / `kz:2026`):
 
-- `verify` — BUILD SUCCESS, 55 тестов без ошибок; `windows-package` собрал exe, zip и `.sha256`;
-- jar и exe запускались: вход, `domain:check`, `domain:info`, `poll req`/`ack`, журнал, закрытие — на локальном тестовом EPP-сервере (имитация реестра на `127.0.0.1`); RDAP-поиск — на `rdap.nic.kz`; greeting `testepp.nic.kz:3121` без TLS прочитан, профиль `kaznic:2026` выбран;
+- `clean verify` — BUILD SUCCESS, 59 тестов без ошибок; Javadoc собирается без предупреждений; `windows-package` собрал `EPP-Client.exe`, zip и `.sha256`;
+- jar и exe запускались: вход, `domain:check`, `domain:info`, `poll req`/`ack`, журнал, закрытие — на локальном тестовом EPP-сервере (имитация реестра на `127.0.0.1`); учётная запись со старым ID `kaznic:2026` импортирована и вошла; RDAP-поиск — на `rdap.nic.kz`; greeting `testepp.nic.kz:3121` без TLS прочитан, профиль `kz:2026` выбран;
 - примеры из раздела 5 собраны отдельным Maven-проектом с зависимостью выше и выполнены; вывод приведён как есть.
 
-Не проверялись: вход в реальный реестр (нужны учётные данные регистратора), `spotless:apply`, обновление KalkanCrypt, OWASP-аудит.
+Не проверялись: вход в реальный реестр (нужны учётные данные регистратора), обновление KalkanCrypt, OWASP-аудит.

@@ -143,7 +143,7 @@ final class LoginScreen extends VerticalLayout {
         fields.setSpacing(false);
         fields.addClassName("login-fields");
         // The intro separates the title from the first field; .login-intro sets its spacing.
-        Span intro = new Span("EPP 1.0 / TLS · реестр KazNIC");
+        Span intro = new Span("EPP 1.0 / TLS · реестр .KZ");
         intro.addClassName("login-intro");
         exit.addThemeVariants(ButtonVariant.TERTIARY);
         exit.addClassName("login-exit");

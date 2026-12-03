@@ -32,8 +32,8 @@ final class EppResponseValues {
 
     /**
      * Reads RFC 5730 {@code <value>} and {@code <extValue>} elements of one result. Both the
-     * standard wrapper and the KazNIC form with an element directly inside {@code extValue} are
-     * supported. Sensitive values are redacted before the codec returns diagnostic text.
+     * standard wrapper and the .KZ registry form with an element directly inside {@code extValue}
+     * are supported. Sensitive values are redacted before the codec returns diagnostic text.
      */
     private static List<EppExtendedError> extendedErrors(List<Object> resultChildren) {
         List<EppExtendedError> errors = new ArrayList<>();

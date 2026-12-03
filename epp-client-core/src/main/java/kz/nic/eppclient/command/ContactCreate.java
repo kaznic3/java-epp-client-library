@@ -8,9 +8,9 @@ import kz.nic.eppclient.response.ContactCreateResult;
 /**
  * RFC 5733 contact:create. The {@code int} postal data comes from the flat builder fields; an
  * optional {@code loc} form can be added with {@link Builder#localPostalInfo(PostalInfo)}. RFC 5733
- * requires {@code name}; registries that classify legal entities by {@code org} (KazNIC) may accept
- * an organization without a personal name, so this class demands at least one of the two and leaves
- * the stricter rule to the profile's validation.
+ * requires {@code name}; registries that classify legal entities by {@code org} (the .KZ registry)
+ * may accept an organization without a personal name, so this class demands at least one of the two
+ * and leaves the stricter rule to the profile's validation.
  */
 @EppOperation("contact:create")
 public final class ContactCreate implements EppCommand<ContactCreateResult> {
@@ -203,7 +203,7 @@ public final class ContactCreate implements EppCommand<ContactCreateResult> {
     }
 
     /**
-     * Returns KazNIC residence details when they were supplied.
+     * Returns .KZ registry residence details when they were supplied.
      *
      * @return residence details, or {@code null} when omitted
      */
@@ -417,7 +417,7 @@ public final class ContactCreate implements EppCommand<ContactCreateResult> {
         }
 
         /**
-         * Sets KazNIC residence details for profile validation and encoding.
+         * Sets .KZ registry residence details for profile validation and encoding.
          *
          * @param value residence details
          * @return this builder

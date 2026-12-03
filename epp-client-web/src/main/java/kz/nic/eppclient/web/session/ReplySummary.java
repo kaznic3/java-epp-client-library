@@ -6,9 +6,9 @@ import kz.nic.eppclient.EppMessageQueue;
 import kz.nic.eppclient.EppResult;
 import kz.nic.eppclient.EppWireExchange;
 import kz.nic.eppclient.EppWireGreeting;
-import kz.nic.eppclient.kaznic.v2026.AccountInfoResult;
-import kz.nic.eppclient.kaznic.v2026.RegistryNotice;
-import kz.nic.eppclient.kaznic.v2026.ServerLocation;
+import kz.nic.eppclient.profile.kz.AccountInfoResult;
+import kz.nic.eppclient.profile.kz.RegistryNotice;
+import kz.nic.eppclient.profile.kz.ServerLocation;
 import kz.nic.eppclient.response.CheckResult;
 import kz.nic.eppclient.response.ContactCreateResult;
 import kz.nic.eppclient.response.ContactInfoResult;
@@ -85,7 +85,7 @@ public final class ReplySummary {
             case 2305 ->
                     "Есть связанные объекты: контакт указан в доменах или хост используется как"
                             + " NS. Сначала отвяжите их (domain:update), затем повторите команду.";
-            case 2306 -> "Нарушение политики реестра: значение не допускается правилами KazNIC.";
+            case 2306 -> "Нарушение политики реестра: значение не допускается правилами реестра.";
             case 2308 ->
                     "Данные не прошли проверку политики реестра (адрес, документ, NS и т. п.).";
             case 2400 ->

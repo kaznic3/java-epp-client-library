@@ -11,7 +11,7 @@
     </parent>
 
     <artifactId>epp-client-web</artifactId>
-    <name>KazNIC EPP Web Client</name>
+    <name>EPP Client Web</name>
     <description>Local Spring Boot and Vaadin desktop application over the EPP client.</description>
 
     <properties>
@@ -102,7 +102,7 @@
         </dependency>
         <dependency>
             <groupId>${project.groupId}</groupId>
-            <artifactId>epp-client-kaznic-2026</artifactId>
+            <artifactId>epp-client-profile-kz</artifactId>
             <version>${project.version}</version>
         </dependency>
         <dependency>

@@ -6,7 +6,7 @@ import java.time.Duration;
 import kz.nic.eppclient.EppClient;
 import kz.nic.eppclient.EppWireExchange;
 import kz.nic.eppclient.command.DomainNames;
-import kz.nic.eppclient.kaznic.v2026.RegistrantIdentityDocument;
+import kz.nic.eppclient.profile.kz.RegistrantIdentityDocument;
 import kz.nic.eppclient.response.ContactInfoResult;
 import kz.nic.eppclient.response.DomainInfoResult;
 import kz.nic.rdap.PublicDomainLookup;
@@ -55,18 +55,18 @@ final class RegistryLookups {
     }
 
     /**
-     * The RDAP service to ask: the typed address, otherwise the KazNIC RDAP for names in .kz and
+     * The RDAP service to ask: the typed address, otherwise the registry RDAP for names in .kz and
      * .қаз (the IANA bootstrap does not list these zones), otherwise null for the IANA bootstrap.
      */
     static URI serviceBase(String type, String query, String baseUrl) {
         if (baseUrl != null && !baseUrl.isBlank()) return URI.create(baseUrl.trim());
-        return ("domain".equals(type) || "nameserver".equals(type)) && kaznicName(query)
-                ? PublicDomainLookup.KAZNIC_BASE
+        return ("domain".equals(type) || "nameserver".equals(type)) && kzName(query)
+                ? PublicDomainLookup.DEFAULT_BASE
                 : null;
     }
 
     /** True for a valid name under .kz or .қаз (xn--80ao21a). */
-    static boolean kaznicName(String query) {
+    static boolean kzName(String query) {
         if (query == null || query.isBlank()) return false;
         try {
             String name = DomainNames.normalize(query, "domain name");

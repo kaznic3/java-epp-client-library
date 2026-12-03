@@ -33,8 +33,8 @@ import java.util.function.BooleanSupplier;
 import java.util.stream.Collectors;
 import kz.nic.eppclient.command.DomainInfo;
 import kz.nic.eppclient.command.TransferAction;
-import kz.nic.eppclient.kaznic.v2026.AccountInfo;
-import kz.nic.eppclient.kaznic.v2026.Transliterator;
+import kz.nic.eppclient.profile.kz.AccountInfo;
+import kz.nic.eppclient.profile.kz.Transliterator;
 import kz.nic.eppclient.web.session.EppConnectionService;
 import kz.nic.eppclient.web.session.SessionHandles;
 

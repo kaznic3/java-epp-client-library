@@ -34,10 +34,10 @@ import kz.nic.eppclient.command.EppCommand;
 import kz.nic.eppclient.command.Poll;
 import kz.nic.eppclient.command.RgpRestore;
 import kz.nic.eppclient.command.TransferAction;
-import kz.nic.eppclient.kaznic.v2026.AccountInfo;
-import kz.nic.eppclient.kaznic.v2026.AccountInfoResult;
-import kz.nic.eppclient.kaznic.v2026.KaznicCommandFactory;
-import kz.nic.eppclient.kaznic.v2026.RegistrantIdentityDocument;
+import kz.nic.eppclient.profile.kz.AccountInfo;
+import kz.nic.eppclient.profile.kz.AccountInfoResult;
+import kz.nic.eppclient.profile.kz.KzCommandFactory;
+import kz.nic.eppclient.profile.kz.RegistrantIdentityDocument;
 import kz.nic.eppclient.response.ContactInfoResult;
 import kz.nic.eppclient.response.DomainInfoResult;
 import kz.nic.eppclient.response.PollResult;
@@ -414,8 +414,8 @@ public final class EppConnectionService {
 
     /**
      * Logs in with the visible fields, keeping TLS and other settings from {@code base} (see {@link
-     * AccountStore#baseFor}). Without it, uses KazNIC 2026, TLS and the system stores. Connection
-     * parameters are not persisted by this operation.
+     * AccountStore#baseFor}). Without it, uses the .KZ profile, TLS and the system stores.
+     * Connection parameters are not persisted by this operation.
      */
     public CompletableFuture<Status> connectTyped(
             String login, String password, Properties base, AddressOverride address) {
@@ -598,7 +598,7 @@ public final class EppConnectionService {
                     EppPreparedRequest<?> prepared =
                             FormCommandFactory.prepare(
                                     active, group, operation, identifier, selectedFields);
-                    if (kaznic(active)
+                    if (kzProfile(active)
                             && prepared.command()
                                     instanceof kz.nic.eppclient.command.DomainUpdate update
                             && DomainNsState.changes(update))
@@ -619,7 +619,7 @@ public final class EppConnectionService {
                 () -> {
                     EppClient active = liveClient(expectedSession);
                     var command = prepared.command();
-                    if (kaznic(active)
+                    if (kzProfile(active)
                             && command instanceof kz.nic.eppclient.command.DomainUpdate update
                             && DomainNsState.changes(update))
                         nameserverState.requireCurrent(active, nsGuards.remove(prepared));
@@ -653,7 +653,7 @@ public final class EppConnectionService {
         DomainNsState.Guard guard = nsGuards.get(prepared);
         zero |= guard != null && guard.result().isEmpty();
         return zero
-                ? "Предупреждение: итоговый набор NS пуст. Допустимость этого сценария требует уточнения KazNIC."
+                ? "Предупреждение: итоговый набор NS пуст. Допустимость этого сценария требует уточнения у реестра."
                 : "";
     }
 
@@ -677,13 +677,13 @@ public final class EppConnectionService {
                 });
     }
 
-    private static boolean kaznic(EppClient active) {
-        return active.commands() instanceof kz.nic.eppclient.kaznic.v2026.KaznicCommandFactory;
+    private static boolean kzProfile(EppClient active) {
+        return active.commands() instanceof kz.nic.eppclient.profile.kz.KzCommandFactory;
     }
 
     private void rememberNameservers(
             EppClient active, EppCommand<?> command, EppWireExchange<?> exchange) {
-        if (kaznic(active)
+        if (kzProfile(active)
                 && command instanceof kz.nic.eppclient.command.DomainInfo info
                 && exchange.reply().isSuccess()
                 && exchange.reply().data()
@@ -719,7 +719,7 @@ public final class EppConnectionService {
     }
 
     /**
-     * RDAP service the workbench lookup will use: the typed address, the KazNIC RDAP for .kz and
+     * RDAP service the workbench lookup will use: the typed address, the registry RDAP for .kz and
      * .қаз names, or null for the IANA bootstrap.
      */
     public static java.net.URI rdapServiceBase(String type, String query, String baseUrl) {
@@ -763,7 +763,7 @@ public final class EppConnectionService {
                         rememberNameservers(active, responseType, exchange);
                         return exchange;
                     }
-                    if (kaznic(active))
+                    if (kzProfile(active))
                         nameserverState.validateXml(
                                 active, active.commands(), inspection.action(), xml);
                     if (inspection.action().startsWith("domain:")
@@ -1074,19 +1074,20 @@ public final class EppConnectionService {
         background(() -> refreshAccount(session));
     }
 
-    /** account:info for the header; only the KazNIC profile has it. */
+    /** account:info for the header; only the .KZ profile has it. */
     private void refreshAccount(Status session) throws IOException {
         EppClient active = client;
         if (status != session
                 || active == null
                 || active.state() != EppClient.State.AUTHENTICATED
-                || !(active.commands() instanceof KaznicCommandFactory)) return;
+                || !(active.commands() instanceof KzCommandFactory)) return;
         active = live(active, PROBE_NANOS);
-        if (!(active.commands() instanceof KaznicCommandFactory kaznic)) return;
+        if (!(active.commands() instanceof KzCommandFactory kzCommands)) return;
         EppWireExchange<AccountInfoResult> exchange =
                 active.executePrepared(
                         active.prepare(
-                                kaznic.accountInfo()
+                                kzCommands
+                                        .accountInfo()
                                         .item(AccountInfo.Item.BALANCE)
                                         .item(AccountInfo.Item.CREDIT_LIMIT)
                                         .item(AccountInfo.Item.LOCKED_AMOUNT)

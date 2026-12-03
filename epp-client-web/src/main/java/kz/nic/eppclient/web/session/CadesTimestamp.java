@@ -46,7 +46,7 @@ import kz.gov.pki.kalkan.tsp.TimeStampReq;
 import kz.gov.pki.kalkan.tsp.TimeStampResp;
 
 /**
- * Turns a detached CMS (CAdES-BES), such as NCALayer produces, into CAdES-T accepted by the KazNIC
+ * Turns a detached CMS (CAdES-BES), such as NCALayer produces, into CAdES-T accepted by the .KZ
  * registry: the signature value of every signer is hashed with GOST 34.11-2015-512, an RFC 3161
  * timestamp under TSA policy 1.2.398.3.3.2.6.4 (TSA GOST 2015) is requested and stored as the
  * unsigned attribute id-aa-signatureTimeStampToken. An existing timestamp is replaced.

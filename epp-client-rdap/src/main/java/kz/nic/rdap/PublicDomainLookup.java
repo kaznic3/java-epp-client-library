@@ -14,7 +14,7 @@ import kz.nic.eppclient.command.DomainNames;
 /** Exact public lookups in .KZ and .ҚАЗ using a configured HTTPS source and allowlisted fields. */
 public final class PublicDomainLookup {
     /** Default operator-configurable registry source. */
-    public static final URI KAZNIC_BASE = URI.create("https://rdap.nic.kz/");
+    public static final URI DEFAULT_BASE = URI.create("https://rdap.nic.kz/");
 
     /**
      * Transport seam for deterministic offline checks and alternative HTTP integration.

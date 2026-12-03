@@ -29,10 +29,10 @@ import java.util.zip.ZipOutputStream;
 
 /**
  * Builds a Windows app image from the assembled JAR using the current JDK, then the release archive
- * {@code KazNIC-EPP.zip} (with a {@code .sha256} file) next to the image.
+ * {@code EPP-Client.zip} (with a {@code .sha256} file) next to the image.
  */
 public final class WindowsPackage {
-    private static final String NAME = "KazNIC-EPP";
+    private static final String NAME = "EPP-Client";
 
     private WindowsPackage() {}
 
@@ -290,7 +290,7 @@ public final class WindowsPackage {
         }
     }
 
-    /** Writes the image as {@code KazNIC-EPP/...} entries and returns the archive's SHA-256. */
+    /** Writes the image as {@code EPP-Client/...} entries and returns the archive's SHA-256. */
     private static String zip(Path image, Path archive)
             throws IOException, NoSuchAlgorithmException {
         MessageDigest sha256 = MessageDigest.getInstance("SHA-256");

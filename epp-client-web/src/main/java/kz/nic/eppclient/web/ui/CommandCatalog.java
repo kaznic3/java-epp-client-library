@@ -3,7 +3,7 @@ package kz.nic.eppclient.web.ui;
 import java.util.List;
 import kz.nic.eppclient.command.DomainInfo;
 import kz.nic.eppclient.command.TransferAction;
-import kz.nic.eppclient.kaznic.v2026.DigitalSignature;
+import kz.nic.eppclient.profile.kz.DigitalSignature;
 
 /** Operation catalog, interface labels and submission rules independent of Vaadin form state. */
 final class CommandCatalog {
@@ -36,7 +36,7 @@ final class CommandCatalog {
             case "delete" -> "Удалить объект";
             case "req" -> "Прочитать первое сообщение очереди";
             case "ack" -> "Подтвердить получение и удалить сообщение из очереди";
-            case "translit" -> "Транслитерация по таблицам KazNIC";
+            case "translit" -> "Транслитерация по таблицам реестра";
             case "sign-doc" -> "Документ для подписи регистранта";
             case "sign-send" -> "Отправить подпись подтверждения личности";
             case "rdap" -> "Публичный RDAP-запрос";
@@ -254,7 +254,7 @@ final class CommandCatalog {
             case "poll:ack" ->
                     "Операция ack подтверждает получение и удаляет сообщение из очереди. Содержимое сообщения доступно через req до подтверждения.";
             case "tools:translit" ->
-                    "Локальный расчёт по таблицам KazNIC. Текст не отправляется на EPP-сервер.";
+                    "Локальный расчёт по таблицам реестра. Текст не отправляется на EPP-сервер.";
             case "tools:sign-send" ->
                     "Требуется подпись CMS/CAdES-T для выбранного домена и подписанта: подписание в NCALayer (метку времени ГОСТ 2015 клиент добавляет сам) или готовый CMS-файл.";
             case "tools:sign-doc" ->

@@ -20,7 +20,7 @@ import java.util.Optional;
  * @param createdAt Domain creation timestamp.
  * @param updatedAt Most recent domain update timestamp, when provided.
  * @param expiresAt Domain expiration timestamp, when provided.
- * @param legalInfo KazNIC legal information, when returned.
+ * @param legalInfo .KZ registry legal information, when returned.
  * @param createdAtText Original creation-time text returned by the registry.
  * @param secDns DNSSEC data returned for the domain.
  * @param rgpStatuses Redemption Grace Period statuses returned by the server.
@@ -77,7 +77,7 @@ public record DomainInfoResult(
      * @param createdAt Domain creation timestamp.
      * @param updatedAt Most recent domain update timestamp, when provided.
      * @param expiresAt Domain expiration timestamp, when provided.
-     * @param legalInfo KazNIC legal information, when returned.
+     * @param legalInfo .KZ registry legal information, when returned.
      * @param createdAtText Original creation-time text returned by the registry.
      * @param secDns DNSSEC data returned for the domain.
      * @param rgpStatuses Redemption Grace Period statuses returned by the server.
@@ -166,7 +166,8 @@ public record DomainInfoResult(
     public record Address(String value, String ipVersion) {}
 
     /**
-     * KazNIC kz-law-ext data; null when the selected profile or the server does not provide it.
+     * kz-law-ext data of the .KZ registry; null when the selected profile or the server does not
+     * provide it.
      *
      * @param registrationPurpose registration purpose recorded for the domain
      * @param signatures hashes and metadata for submitted registrant signatures

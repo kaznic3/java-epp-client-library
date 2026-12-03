@@ -14,10 +14,10 @@ import kz.nic.eppclient.command.DomainUpdate;
 import kz.nic.eppclient.command.HostCreate;
 import kz.nic.eppclient.command.HostUpdate;
 import kz.nic.eppclient.command.TransferAction;
-import kz.nic.eppclient.kaznic.v2026.AccountInfo;
-import kz.nic.eppclient.kaznic.v2026.DigitalSignature;
-import kz.nic.eppclient.kaznic.v2026.Kaznic2026Profile;
-import kz.nic.eppclient.kaznic.v2026.KaznicCommandFactory;
+import kz.nic.eppclient.profile.kz.AccountInfo;
+import kz.nic.eppclient.profile.kz.DigitalSignature;
+import kz.nic.eppclient.profile.kz.KzCommandFactory;
+import kz.nic.eppclient.profile.kz.KzProfile;
 import kz.nic.eppclient.xml.StandardExtensions;
 
 /** Converts form values to a prepared command on the already selected EPP client. */
@@ -152,17 +152,16 @@ final class FormCommandFactory {
             case "poll:ack" ->
                     active.prepare(active.commands().poll().acknowledge(identifier).build());
             case "account:info" -> {
-                if (!(active.commands() instanceof KaznicCommandFactory kaznic))
+                if (!(active.commands() instanceof KzCommandFactory kzCommands))
                     throw new UnsupportedOperationException(
                             "Этот профиль не поддерживает account:info");
-                var account = kaznic.accountInfo();
+                var account = kzCommands.accountInfo();
                 for (String item : commaSeparated(selectedFields.get("accountItems")))
                     account.item(AccountInfo.Item.valueOf(item));
                 yield active.prepare(account.build());
             }
             case "tools:sign-send" -> {
-                if (!Kaznic2026Profile.advertises(
-                        active.greeting(), Kaznic2026Profile.KZ_LAW_EXTENSION_2_ALIASES))
+                if (!KzProfile.advertises(active.greeting(), KzProfile.KZ_LAW_EXTENSION_2_ALIASES))
                     throw new UnsupportedOperationException(
                             "Сервер не объявляет kz-law-ext 2.0; отправка подписи недоступна");
                 DigitalSignature signature =

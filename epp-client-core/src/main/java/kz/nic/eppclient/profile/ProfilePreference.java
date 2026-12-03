@@ -6,6 +6,12 @@ package kz.nic.eppclient.profile;
  * @param pinned Profile explicitly selected by the application, or empty for automatic selection.
  */
 public record ProfilePreference(ProfileId pinned) {
+    /** Family of the version labels v1, v2 and so on: the .KZ registry profiles. */
+    static final String LABEL_FAMILY = "kz";
+
+    /** Former name of {@link #LABEL_FAMILY}, still found in saved accounts and old profiles. */
+    static final String LEGACY_FAMILY = "kaznic";
+
     /**
      * Creates the unpinned preference. Sessions refuse it; it remains for configuration defaults.
      *
@@ -28,8 +34,9 @@ public record ProfilePreference(ProfileId pinned) {
     }
 
     /**
-     * Parses the server.profile setting: a label such as v1 for the kaznic family, or an exact
-     * family:version identifier.
+     * Parses the server.profile setting: a label such as v1 for the kz family, or an exact
+     * family:version identifier. The former family name kaznic is read as kz, so saved accounts
+     * with kaznic:2026 keep working.
      *
      * @param value configured text
      * @return pinned preference
@@ -38,13 +45,17 @@ public record ProfilePreference(ProfileId pinned) {
     public static ProfilePreference parse(String value) {
         if (value == null || value.isBlank() || "auto".equalsIgnoreCase(value.trim())) {
             throw new IllegalArgumentException(
-                    "server.profile is required: use v1 or an exact ID such as kaznic:2026");
+                    "server.profile is required: use v1 or an exact ID such as kz:2026");
         }
         String requested = value.trim();
         if (requested.matches("(?i)v[1-9][0-9]*")) {
-            return pinned(new ProfileId("kaznic", requested.toLowerCase(java.util.Locale.ROOT)));
+            return pinned(
+                    new ProfileId(LABEL_FAMILY, requested.toLowerCase(java.util.Locale.ROOT)));
         }
-        return pinned(ProfileId.parse(requested));
+        ProfileId id = ProfileId.parse(requested);
+        if (LEGACY_FAMILY.equalsIgnoreCase(id.family()))
+            id = new ProfileId(LABEL_FAMILY, id.version());
+        return pinned(id);
     }
 
     /**

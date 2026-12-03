@@ -14,7 +14,7 @@ import kz.nic.eppclient.command.Disclose;
 import kz.nic.eppclient.command.EppCommandFactory;
 import kz.nic.eppclient.command.PostalInfo;
 import kz.nic.eppclient.command.ResidenceDetails;
-import kz.nic.eppclient.kaznic.v2026.Transliterator;
+import kz.nic.eppclient.profile.kz.Transliterator;
 
 /** Builds contact commands from the form without bypassing profile validation. */
 final class ContactMutationCommands {

@@ -9,12 +9,12 @@
     <version>0.1.6</version>
     <packaging>pom</packaging>
 
-    <name>KazNIC EPP Client</name>
-    <description>EPP client library, KazNIC profile and the local desktop application for registry servers.</description>
+    <name>EPP Client</name>
+    <description>EPP client library, .KZ registry profile and the local desktop application for registry servers.</description>
 
     <modules>
         <module>epp-client-core</module>
-        <module>epp-client-kaznic-2026</module>
+        <module>epp-client-profile-kz</module>
         <module>epp-client-rdap</module>
         <module>epp-client-web</module>
     </modules>

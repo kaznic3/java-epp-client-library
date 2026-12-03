@@ -40,7 +40,7 @@ import kz.nic.eppclient.EppPreparedRequest;
 import kz.nic.eppclient.EppWireDecodeException;
 import kz.nic.eppclient.EppWireExchange;
 import kz.nic.eppclient.EppWireGreeting;
-import kz.nic.eppclient.kaznic.v2026.DetachedSignature;
+import kz.nic.eppclient.profile.kz.DetachedSignature;
 import kz.nic.eppclient.response.ContactInfoResult;
 import kz.nic.eppclient.response.DomainInfoResult;
 import kz.nic.eppclient.response.HostInfoResult;

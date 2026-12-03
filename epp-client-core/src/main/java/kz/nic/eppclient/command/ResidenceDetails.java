@@ -6,8 +6,8 @@ package kz.nic.eppclient.command;
  * it is attached as a {@link CommandExtension}. Format rules belong to the profile.
  *
  * @param country Country code associated with the residence details.
- * @param externalIdType KazNIC external identity document type.
- * @param externalIdValue KazNIC external identity document value.
+ * @param externalIdType External identity document type of the .KZ registry.
+ * @param externalIdValue External identity document value of the .KZ registry.
  */
 public record ResidenceDetails(String country, String externalIdType, String externalIdValue)
         implements CommandExtension {

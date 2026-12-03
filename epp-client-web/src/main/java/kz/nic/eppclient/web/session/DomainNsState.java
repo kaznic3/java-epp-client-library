@@ -6,7 +6,7 @@ import java.util.Set;
 import kz.nic.eppclient.command.DomainInfo;
 import kz.nic.eppclient.command.DomainUpdate;
 import kz.nic.eppclient.command.EppCommandFactory;
-import kz.nic.eppclient.kaznic.v2026.KaznicDelegation;
+import kz.nic.eppclient.profile.kz.KzDelegation;
 import kz.nic.eppclient.response.DomainInfoResult;
 import kz.nic.eppclient.xml.DomainWire;
 import kz.nic.eppclient.xml.SecureXml;
@@ -38,7 +38,7 @@ final class DomainNsState {
                 request.name(),
                 java.util.Collections.unmodifiableSet(
                         new java.util.LinkedHashSet<>(
-                                KaznicDelegation.names(List.copyOf(names), List.of()))));
+                                KzDelegation.names(List.copyOf(names), List.of()))));
     }
 
     synchronized Guard guard(Object session, DomainUpdate update) {
@@ -49,7 +49,7 @@ final class DomainNsState {
             throw new IllegalStateException(
                     "Изменение NS требует предварительного domain:info с hosts=all или hosts=del для текущего домена.");
         return new Guard(
-                session, update.name(), current, KaznicDelegation.afterUpdate(current, update));
+                session, update.name(), current, KzDelegation.afterUpdate(current, update));
     }
 
     synchronized void requireCurrent(Object session, Guard guard) {
@@ -86,7 +86,7 @@ final class DomainNsState {
         Element operation = (Element) root.getElementsByTagNameNS(DomainWire.DOMAIN, local).item(0);
         if (operation == null) throw new IllegalArgumentException("Отсутствует команда домена");
         if ("create".equals(local)) {
-            KaznicDelegation.validate(ns(operation));
+            KzDelegation.validate(ns(operation));
             return;
         }
         String name =
