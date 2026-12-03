@@ -1,4 +1,4 @@
-# EPP Client для реестра .KZ 
+# EPP Client для реестра 
 
 
 Клиент EPP для регистраторов доменов .KZ и .ҚАЗ: Java-библиотека и настольное приложение на её основе. Приложение (Spring Boot + Vaadin) открывается в браузере на `127.0.0.1`, а EPP-соединение с реестром устанавливает само.
@@ -12,16 +12,16 @@
 
 ## 1. Установка на ПК
 
-**Пользователю** нужен только архив `EPP-Client.zip` (как его собрать — в разделе 2). Распакуйте его и запустите `EPP-Client.exe`. Java устанавливать не нужно: JRE уже лежит в `runtime\`. Файлы внутри каталога не перемещайте. Проверка целостности архива:
+Для использования нужен только архив `EPP-Client.zip` (как его собрать — в разделе 2). Распакуйте его и запустите `EPP-Client.exe`. Java устанавливать не нужно: JRE уже лежит в `runtime\`. Файлы внутри каталога не перемещать. Проверка целостности архива:
 
 ```powershell
 (Get-FileHash .\EPP-Client.zip -Algorithm SHA256).Hash   # должно совпасть с EPP-Client.zip.sha256
 ```
 
-**Разработчику** нужны:
-
-- Windows (проверено на Windows 11 x64; exe собирается только в Windows);
-- JDK 25 (проверено на 25.0.4; для сборки exe — не ниже 25.0.2);
+Для разработки нужны:
+	
+- JDK 25 не ниже 25.0.2;
+- Windows x64
 - Git и интернет при первой сборке: Maven Wrapper скачивает Maven 3.9.15, Maven — зависимости, плагин Vaadin — Node.js и npm-пакеты фронтенда. Устанавливать Maven не нужно.
 
 ```powershell
@@ -39,7 +39,7 @@ java -version   # 25.x
 .\mvnw.cmd -B -ntp -pl epp-client-web -am verify
 ```
 
-Результат: `epp-client-web\target\epp-client-web-0.1.6.jar` (≈48 МБ, версия записана в манифест). Тесты не обращаются к реестру: EPP-ответы им отдаёт локальный сервер на `127.0.0.1`. Пропустить тесты можно параметром `"-DskipTests"`, исправить форматирование — командой `.\mvnw.cmd spotless:apply`.
+Результат: `epp-client-web\target\epp-client-web-0.1.6.jar` Пропустить тесты можно параметром `"-DskipTests"`, исправить форматирование — командой `.\mvnw.cmd spotless:apply`.
 
 ```powershell
 # Windows-приложение: exe со встроенной JRE (jpackage) и архив релиза
@@ -47,15 +47,6 @@ java -version   # 25.x
 ```
 
 Результат в `epp-client-web\target\windows-image\`:
-
-```
-EPP-Client\
-├── EPP-Client.exe                         приложение
-├── EPP-Client-Debug.exe                   то же с окном консоли (журнал для диагностики)
-├── app\, runtime\                         jar и встроенная JRE
-└── private-input\profiles\testepp.properties   шаблон тестового сервера
-EPP-Client.zip, EPP-Client.zip.sha256      архив релиза (≈83 МБ) и его контрольная сумма
-```
 
 В exe встраивается JRE того JDK, которым запущен Maven. Если он старше `25.0.2`, сборка останавливается; порог меняется параметром `"-Dwindows.minJdk=<версия>"`.
 
@@ -304,18 +295,4 @@ $repo = (Resolve-Path .).Path -replace '\\','/'
 .\mvnw.cmd -B -ntp -N deploy:deploy-file "-Dfile=SDK 2.0/Java/provider/kalkancrypt-<версия>.jar" "-DgroupId=kz.gov.pki.kalkan" "-DartifactId=kalkancrypt" "-Dversion=<версия>" "-Dpackaging=jar" "-DgeneratePom=true" "-Durl=file:///$repo/lib/maven" "-DrepositoryId=kalkan-local"
 ```
 
-## 8. CI и безопасность
 
-- `.gitlab-ci.yml`: сборка jar и `verify` (тесты, Spotless, правила зависимостей) на каждый коммит. Проверка зависимостей OWASP dependency-check (профиль `security-audit`, ключ NVD в переменной `NVD_API_KEY`) запускается по расписанию и для тегов.
-- Интерфейс слушает только `127.0.0.1` и пускает лишь окно, открытое по одноразовой ссылке.
-- В журнале обмена, его выгрузке и предпросмотре XML пароли и authInfo заменяются на `***`; файлы настроек и ключи в Git не попадают (`.gitignore`).
-
-## Как проверялся этот документ
-
-03.12.2026, Windows 11 x64, JDK 25.0.4, версия 0.1.6 (после переименования профиля в `epp-client-profile-kz` / `kz:2026`):
-
-- `clean verify` — BUILD SUCCESS, 59 тестов без ошибок; Javadoc собирается без предупреждений; `windows-package` собрал `EPP-Client.exe`, zip и `.sha256`;
-- jar и exe запускались: вход, `domain:check`, `domain:info`, `poll req`/`ack`, журнал, закрытие — на локальном тестовом EPP-сервере (имитация реестра на `127.0.0.1`); учётная запись со старым ID `kaznic:2026` импортирована и вошла; RDAP-поиск — на `rdap.nic.kz`; greeting `testepp.nic.kz:3121` без TLS прочитан, профиль `kz:2026` выбран;
-- примеры из раздела 5 собраны отдельным Maven-проектом с зависимостью выше и выполнены; вывод приведён как есть.
-
-Не проверялись: вход в реальный реестр (нужны учётные данные регистратора), обновление KalkanCrypt, OWASP-аудит.
