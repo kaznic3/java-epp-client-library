@@ -11,7 +11,7 @@
 
 ## 1. Установка на ПК
 
-Для использования нужен только архив `EPP-Client.zip` (как его собрать — в разделе 2). Распакуйте его и запустите `EPP-Client.exe`. Java устанавливать не нужно: JRE уже лежит в `runtime\`. Файлы внутри каталога не перемещать. Проверка целостности архива:
+Для использования нужен только архив [`EPP-Client.zip`](https://github.com/kaznic3/java-epp-client-library/releases/download/v0.1.6/EPP-Client.zip) (как его собрать — в разделе 2). Распакуйте его и запустите `EPP-Client.exe`. Java устанавливать не нужно: JRE уже лежит в `runtime\`. Файлы внутри каталога не перемещать. Проверка целостности архива:
 
 ```powershell
 (Get-FileHash .\EPP-Client.zip -Algorithm SHA256).Hash   # должно совпасть с EPP-Client.zip.sha256
