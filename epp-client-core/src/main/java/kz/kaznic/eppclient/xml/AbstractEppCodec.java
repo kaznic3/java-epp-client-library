@@ -37,7 +37,6 @@ import kz.kaznic.eppclient.command.HostInfo;
 import kz.kaznic.eppclient.command.HostUpdate;
 import kz.kaznic.eppclient.command.Poll;
 import kz.kaznic.eppclient.command.ResidenceDetails;
-import kz.kaznic.eppclient.command.RgpRestore;
 import kz.kaznic.eppclient.command.SecDnsCreate;
 import kz.kaznic.eppclient.command.SecDnsUpdate;
 import kz.kaznic.eppclient.profile.EppGreeting;
@@ -51,8 +50,8 @@ import kz.kaznic.eppclient.response.PollResult;
 
 /**
  * Common JAXB codec for contact, domain, host and poll commands (RFC 5730-5733) and the standard
- * secDNS (RFC 5910) and RGP (RFC 3915) extensions. Profiles contribute registry extensions,
- * registry-only commands and namespace aliases through the protected hooks.
+ * secDNS (RFC 5910) extension. Profiles contribute registry extensions, registry-only commands and
+ * namespace aliases through the protected hooks.
  */
 public abstract class AbstractEppCodec implements EppCodec {
     private final Profile profile;
@@ -198,8 +197,8 @@ public abstract class AbstractEppCodec implements EppCodec {
 
     /**
      * JAXB elements for the registry extensions of one command. The core has already consumed the
-     * standard secDNS and RGP extensions; any value left over that the profile does not know must
-     * be rejected.
+     * standard secDNS extension; any value left over that the profile does not know must be
+     * rejected.
      *
      * @param command command whose extension block is being encoded
      * @param extensions profile-specific extension values not consumed by the core codec
@@ -387,13 +386,8 @@ public abstract class AbstractEppCodec implements EppCodec {
                     requireAdvertised(greeting, List.of(StandardExtensions.SEC_DNS), "secDNS-1.1");
                     elements.add(StandardCommandXml.secDnsUpdate(update));
                 }
-                case RgpRestore restore when command instanceof DomainUpdate -> {
-                    requireAdvertised(greeting, List.of(StandardExtensions.RGP), "rgp-1.0");
-                    elements.add(StandardCommandXml.rgpUpdate(restore));
-                }
                 case SecDnsCreate ignored -> throw misplaced(value, command);
                 case SecDnsUpdate ignored -> throw misplaced(value, command);
-                case RgpRestore ignored -> throw misplaced(value, command);
                 default -> remaining.add(value);
             }
         }

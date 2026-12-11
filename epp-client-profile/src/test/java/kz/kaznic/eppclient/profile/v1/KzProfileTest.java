@@ -158,7 +158,7 @@ class KzProfileTest {
     }
 
     @Test
-    void loginUsesOneAdvertisedUriPerExtensionThenSecDnsAndRgp() {
+    void loginUsesOneAdvertisedUriPerExtensionThenSecDns() {
         EppGreeting greeting =
                 greeting(
                         "http://www.nic.kz/contact-ext-1.0",
@@ -167,7 +167,7 @@ class KzProfileTest {
                         "http://nic.kz/kz-law-ext-2.0",
                         "http://nic.kz/srvloc-1.0",
                         AccountWire.REQUEST_NAMESPACE,
-                        StandardExtensions.RGP,
+                        StandardExtensions.SEC_DNS,
                         "urn:example:unknown-1.0");
 
         assertEquals(
@@ -176,7 +176,7 @@ class KzProfileTest {
                         "http://nic.kz/kz-law-ext-2.0",
                         "http://nic.kz/srvloc-1.0",
                         AccountWire.REQUEST_NAMESPACE,
-                        StandardExtensions.RGP),
+                        StandardExtensions.SEC_DNS),
                 PROFILE.loginExtensionUris(greeting));
     }
 

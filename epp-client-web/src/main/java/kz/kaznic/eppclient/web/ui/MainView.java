@@ -151,7 +151,7 @@ public final class MainView extends AppLayout implements HasUrlParameter<String>
 
     @Override
     public String getPageTitle() {
-        return CommandCatalog.title(group) + " · EPP Client";
+        return CommandCatalog.title(group) + " · EPP Клиент";
     }
 
     /** A journal parameter of another group switches groups the way a navigation link does. */
@@ -195,15 +195,14 @@ public final class MainView extends AppLayout implements HasUrlParameter<String>
     /** Bottom telemetry strip: connection, account and protocol, all in monospace. */
     private Div statusBar() {
         barAccount.addClassName("epp-statusbar-center");
-        Span protocol = new Span("EPP 1.0 · RFC 5730");
-        Div bar = new Div(barConnection, barAccount, protocol);
+        Div bar = new Div(barConnection, barAccount);
         bar.addClassName("epp-statusbar");
         return bar;
     }
 
     private static HorizontalLayout brand() {
         Icon logo = VaadinIcon.CODE.create();
-        VerticalLayout name = new VerticalLayout(new H4("EPP Client"), new Span(".KZ · EPP 1.0"));
+        VerticalLayout name = new VerticalLayout(new H4("EPP Клиент"));
         name.setPadding(false);
         name.setSpacing(false);
         HorizontalLayout brand = new HorizontalLayout(logo, name);
@@ -219,8 +218,10 @@ public final class MainView extends AppLayout implements HasUrlParameter<String>
                         "Сменить учётную запись", VaadinIcon.SIGN_OUT.create(), event -> logout());
         logout.addThemeVariants(ButtonVariant.TERTIARY);
         logout.setTooltipText("Завершить EPP-сеанс и открыть форму подключения");
-        Button exit = new Button(VaadinIcon.POWER_OFF.create(), event -> exit());
-        exit.addThemeVariants(ButtonVariant.TERTIARY);
+        Button exit =
+                new Button("Закрыть приложение", VaadinIcon.POWER_OFF.create(), event -> exit());
+        exit.addThemeVariants(ButtonVariant.TERTIARY, ButtonVariant.ERROR);
+        exit.getIcon().getElement().getStyle().set("width", "1.5rem").set("height", "1.5rem");
         exit.setTooltipText("Закрыть приложение");
         exit.setAriaLabel("Закрыть приложение");
         sessionCard.setHeaderPrefix(avatar);
@@ -336,7 +337,7 @@ public final class MainView extends AppLayout implements HasUrlParameter<String>
     }
 
     private void showTitle(boolean connected) {
-        title.setText(connected ? CommandCatalog.title(group) : "EPP Client");
+        title.setText(connected ? CommandCatalog.title(group) : "EPP Клиент");
     }
 
     private void connect(Supplier<CompletableFuture<EppConnectionService.Status>> attempt) {
@@ -400,7 +401,7 @@ public final class MainView extends AppLayout implements HasUrlParameter<String>
         closed.setVisible(true);
         drawerToggle.setVisible(false);
         setDrawerOpened(false);
-        title.setText("EPP Client");
+        title.setText("EPP Клиент");
         capsule("offline", "ПРОЦЕСС ЗАВЕРШЁН");
         barConnection.setText("○ OFFLINE");
         barAccount.setText("");

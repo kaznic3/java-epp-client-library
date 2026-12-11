@@ -213,23 +213,28 @@ vaadin-badge[theme~="error"] { --vaadin-badge-text-color: var(--epp-danger);
 .epp-balance { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .epp-balance[theme~="error"] { color: var(--epp-danger); font-weight: 700; }
 .login-screen { padding: 24px 16px; box-sizing: border-box; background: var(--epp-frame); }
-.login-card { width: 100%; max-width: 27rem; padding: 22px; border: 1px solid var(--epp-hairline-strong);
+.login-card { width: 100%; max-width: 60rem; padding: 22px; border: 1px solid var(--epp-hairline-strong);
   border-radius: 4px; background: var(--epp-canvas); box-shadow: none; box-sizing: border-box; margin-block: auto; }
-.login-card h2 { font-size: 18px; font-weight: 700; margin: 0; letter-spacing: -.01em; }
-.login-intro { margin: 4px 0 16px; color: var(--epp-muted); font: var(--epp-fs-mono)/1.4 var(--epp-font-mono); }
+.login-card h2 { font-size: 18px; font-weight: 700; margin: 0 0 16px; letter-spacing: -.01em; }
+.login-body { display: grid; grid-template-columns: minmax(21rem, 24rem) minmax(0, 1fr); gap: 20px; width: 100%; }
+.login-account-panel { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.login-accounts-title { font-size: var(--epp-fs-ui); font-weight: 600; color: var(--epp-muted); }
+.login-accounts { height: 15rem; overflow: auto; border: 1px solid var(--epp-hairline-strong); border-radius: 4px;
+  box-sizing: border-box; scrollbar-width: thin; }
+.login-form { min-width: 0; }
 .login-fields { gap: 12px; width: 100%; }
 .login-fields > * { width: 100%; }
 .login-address { display: grid; grid-template-columns: minmax(0, 1fr) 7rem; gap: 10px; }
 .login-address > * { min-width: 0; width: 100%; }
-.login-account-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.login-account-actions > * { margin: 0; min-width: 0; }
+.login-account-actions { display: grid; grid-template-columns: repeat(3, auto); gap: 6px; justify-content: stretch; }
+.login-account-actions > * { margin: 0; min-width: 0; white-space: nowrap; padding-inline: 8px; }
 .login-actions { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
 .login-actions vaadin-upload { margin: 0; padding: 0; border: 0; background: transparent; }
 .login-connect { width: 100%; margin-top: 8px; height: 34px; min-height: 34px; font-weight: 600; }
 .login-status:empty { display: none; }
-.login-exit { width: 100%; margin-top: 6px; height: 30px; min-height: 30px; color: var(--epp-muted);
-  font-size: var(--epp-fs-ui); }
-.login-exit:hover { color: var(--epp-danger); }
+.login-exit { width: 100%; margin-top: 6px; height: 36px; min-height: 36px; color: var(--epp-danger);
+  font-size: var(--epp-fs-ui); font-weight: 600; }
+.login-exit::part(prefix) { color: var(--epp-danger); }
 
 /* ---------- Exchange journal: a table of rows, Proxyman style ----------
  * Columns: status dot · № · time · command and object · result. The column strip and every row
@@ -324,6 +329,8 @@ vaadin-confirm-dialog > vaadin-button { white-space: nowrap; flex: none; width: 
   .command-form-footer { padding: .65rem .75rem; }
   .command-form-footer .command-form-note { flex-basis: 100%; }
   .login-card { padding: 1.35rem; }
+  .login-body { grid-template-columns: minmax(0, 1fr); }
+  .login-accounts { height: 9rem; }
   .login-screen { padding: 1rem .65rem; }
   .exchange-entry { padding: .7rem; }
 }

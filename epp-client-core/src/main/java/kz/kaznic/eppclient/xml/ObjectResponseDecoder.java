@@ -78,7 +78,6 @@ final class ObjectResponseDecoder {
             throw new EppClientException("Successful domain:info response has no domain:infData");
         }
         List<Object> extensions = extensionValues(response);
-        var rgp = value(response.extension, RgpWire.InfoData.class);
         return new DomainInfoResult(
                 text(info.name),
                 text(info.roid),
@@ -99,7 +98,6 @@ final class ObjectResponseDecoder {
                 legal.apply(extensions),
                 text(info.createdAt).trim(),
                 secDnsInfo(value(response.extension, SecDnsWire.InfoData.class)),
-                rgp == null ? List.of() : codes(rgp.statuses, status -> status.code),
                 profileData.apply(extensions),
                 info.ns == null
                         ? List.of()

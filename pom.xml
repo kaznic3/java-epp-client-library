@@ -9,7 +9,7 @@
     <version>1.0.0</version>
     <packaging>pom</packaging>
 
-    <name>EPP Client</name>
+    <name>java-epp-client</name>
     <description>EPP client library, .KZ registry profile and the local desktop application for registry servers.</description>
 
     <licenses>

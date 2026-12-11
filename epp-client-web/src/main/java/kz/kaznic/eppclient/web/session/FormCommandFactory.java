@@ -18,7 +18,6 @@ import kz.kaznic.eppclient.profile.v1.AccountInfo;
 import kz.kaznic.eppclient.profile.v1.CommandFactory;
 import kz.kaznic.eppclient.profile.v1.DigitalSignature;
 import kz.kaznic.eppclient.profile.v1.Profile;
-import kz.kaznic.eppclient.xml.StandardExtensions;
 
 /** Converts form values to a prepared command on the already selected EPP client. */
 final class FormCommandFactory {
@@ -94,14 +93,6 @@ final class FormCommandFactory {
             }
             case "domain:delete" ->
                     active.prepare(active.commands().domainDelete().name(identifier).build());
-            case "domain:restore" -> {
-                if (!active.greeting().extensionUris().contains(StandardExtensions.RGP))
-                    throw new UnsupportedOperationException(
-                            "Сервер не объявляет расширение rgp-1.0; восстановление недоступно");
-                yield active.prepare(
-                        DomainMutationCommands.restore(
-                                active.commands(), identifier, selectedFields));
-            }
             case "contact:check" -> {
                 var check = active.commands().contactCheck();
                 for (String id : commaSeparated(identifier)) check.id(id);

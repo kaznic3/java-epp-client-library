@@ -91,8 +91,6 @@ class KzCodecUnmarshalTest {
                                 + "<secDNS:digestType>2</secDNS:digestType><secDNS:digest>"
                                 + DIGEST
                                 + "</secDNS:digest></secDNS:dsData></secDNS:infData>"
-                                + "<rgp:infData xmlns:rgp=\"urn:ietf:params:xml:ns:rgp-1.0\">"
-                                + "<rgp:rgpStatus s=\"addPeriod\"/></rgp:infData>"
                                 + "</extension>");
 
         EppReply<DomainInfoResult> reply = decodeDomainInfo(xml);
@@ -119,7 +117,6 @@ class KzCodecUnmarshalTest {
                 info.extension(ServerLocation.class).orElseThrow());
         assertEquals(12345, info.secDns().dsData().getFirst().keyTag());
         assertEquals(DIGEST, info.secDns().dsData().getFirst().digest());
-        assertEquals(List.of("addPeriod"), info.rgpStatuses());
         assertFalse(reply.redactedXml().contains("0a1b2c3d"), reply.redactedXml());
     }
 

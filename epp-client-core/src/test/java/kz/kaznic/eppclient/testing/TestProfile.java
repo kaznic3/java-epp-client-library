@@ -41,14 +41,14 @@ public final class TestProfile implements Profile {
         return new TestProfile(version, List.of(incompatibilities));
     }
 
-    /** Greeting advertising domain, contact and host objects and the secDNS and RGP extensions. */
+    /** Greeting advertising domain, contact and host objects and the secDNS extension. */
     public static EppGreeting greeting() {
         return new EppGreeting(
                 "Test server",
                 Set.of("1.0"),
                 Set.of("en"),
                 Set.of(DomainWire.DOMAIN, ContactWire.CONTACT, HostWire.HOST),
-                Set.of(StandardExtensions.SEC_DNS, StandardExtensions.RGP));
+                Set.of(StandardExtensions.SEC_DNS));
     }
 
     @Override

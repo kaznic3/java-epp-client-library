@@ -327,9 +327,7 @@ class ResponseDecodingTest {
                                 + "<domain:crDate>2020-01-02T03:04:05Z</domain:crDate>"
                                 + "<domain:exDate>2027-01-02T03:04:05Z</domain:exDate>"
                                 + "<domain:authInfo><domain:pw>info-secret</domain:pw></domain:authInfo>"
-                                + "</domain:infData></resData>"
-                                + "<extension><rgp:infData xmlns:rgp=\"urn:ietf:params:xml:ns:rgp-1.0\">"
-                                + "<rgp:rgpStatus s=\"addPeriod\"/></rgp:infData></extension>");
+                                + "</domain:infData></resData>");
 
         EppReply<DomainInfoResult> reply = CODEC.unmarshal(xml, info, GREETING);
         DomainInfoResult data = reply.data();
@@ -343,7 +341,6 @@ class ResponseDecodingTest {
         assertEquals("registrar", data.sponsoringClientId());
         assertEquals(Instant.parse("2020-01-02T03:04:05Z"), data.createdAt());
         assertEquals(Instant.parse("2027-01-02T03:04:05Z"), data.expiresAt());
-        assertEquals(List.of("addPeriod"), data.rgpStatuses());
         assertFalse(reply.redactedXml().contains("info-secret"), reply.redactedXml());
     }
 

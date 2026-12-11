@@ -35,7 +35,6 @@ class DomainUpdateTest {
         named().removeStatus("clientUpdateProhibited").build();
         named().registrant("reg-002").build();
         named().authInfo("new-auth").build();
-        named().extension(RgpRestore.request()).build();
     }
 
     @Test

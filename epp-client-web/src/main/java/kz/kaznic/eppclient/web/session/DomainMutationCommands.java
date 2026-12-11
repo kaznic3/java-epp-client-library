@@ -4,8 +4,6 @@ import static kz.kaznic.eppclient.web.session.FormValues.list;
 import static kz.kaznic.eppclient.web.session.FormValues.number;
 import static kz.kaznic.eppclient.web.session.FormValues.required;
 
-import java.time.Instant;
-import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -16,7 +14,6 @@ import kz.kaznic.eppclient.command.DsData;
 import kz.kaznic.eppclient.command.EppCommandFactory;
 import kz.kaznic.eppclient.command.HostAddress;
 import kz.kaznic.eppclient.command.KeyData;
-import kz.kaznic.eppclient.command.RgpRestore;
 import kz.kaznic.eppclient.command.SecDnsCreate;
 import kz.kaznic.eppclient.command.SecDnsUpdate;
 import kz.kaznic.eppclient.profile.v1.RegistrationPurpose;
@@ -80,40 +77,6 @@ final class DomainMutationCommands {
         if (!authInfo.isBlank()) builder.authInfo(authInfo);
         addUpdateExtensions(builder, values);
         return builder.build();
-    }
-
-    static DomainUpdate restore(
-            EppCommandFactory factory, String name, Map<String, String> values) {
-        RgpRestore extension =
-                switch (values.getOrDefault("domainRestoreAction", "request")) {
-                    case "request" -> RgpRestore.request();
-                    case "report" -> RgpRestore.report(restoreReport(values));
-                    default -> throw new IllegalArgumentException("Неизвестное действие RGP");
-                };
-        return factory.domainUpdate().name(name).extension(extension).build();
-    }
-
-    private static RgpRestore.Report restoreReport(Map<String, String> values) {
-        String first =
-                required(values, "domainRestoreStatement1", "Требуется первое заявление RGP");
-        String second = values.getOrDefault("domainRestoreStatement2", "").trim();
-        return new RgpRestore.Report(
-                required(values, "domainRestorePreData", "Требуется preData"),
-                required(values, "domainRestorePostData", "Требуется postData"),
-                instant(values, "domainRestoreDeletedAt", "delTime"),
-                instant(values, "domainRestoreRestoredAt", "resTime"),
-                required(values, "domainRestoreReason", "Требуется resReason"),
-                second.isEmpty() ? List.of(first) : List.of(first, second),
-                values.getOrDefault("domainRestoreOther", ""));
-    }
-
-    private static Instant instant(Map<String, String> values, String key, String label) {
-        try {
-            return Instant.parse(required(values, key, "Требуется " + label));
-        } catch (DateTimeParseException exception) {
-            throw new IllegalArgumentException(
-                    label + ": требуется время в UTC, например 2026-10-23T10:00:00Z", exception);
-        }
     }
 
     private static void addCreateExtensions(

@@ -11,7 +11,7 @@
     </parent>
 
     <artifactId>epp-client-web</artifactId>
-    <name>EPP Client Web</name>
+    <name>java-epp-client-web</name>
     <description>Local Spring Boot and Vaadin desktop application over the EPP client.</description>
 
     <properties>
@@ -22,7 +22,7 @@
         <windows.package.directory>${project.build.directory}/windows-image</windows.package.directory>
         <!-- jpackage embeds the JDK that runs Maven; older patch releases are refused.
              Raise it with each quarterly JDK security update. -->
-        <windows.minJdk>25.0.4</windows.minJdk>
+        <windows.minJdk>25.0.1</windows.minJdk>
         <!-- Development modules left out of the embedded runtime (comma-separated). -->
         <windows.excludeModules>jdk.jdwp.agent,jdk.jdi,jdk.compiler,jdk.javadoc,jdk.jshell,jdk.jconsole,jdk.jdeps,jdk.jlink,jdk.jpackage,jdk.jartool,jdk.jstatd,jdk.hotspot.agent</windows.excludeModules>
         <!-- Boot and Vaadin manage overlapping dependencies;

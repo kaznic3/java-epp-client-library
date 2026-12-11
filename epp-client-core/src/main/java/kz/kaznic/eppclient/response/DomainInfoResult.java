@@ -23,7 +23,6 @@ import java.util.Optional;
  * @param legalInfo .KZ registry legal information, when returned.
  * @param createdAtText Original creation-time text returned by the registry.
  * @param secDns DNSSEC data returned for the domain.
- * @param rgpStatuses Redemption Grace Period statuses returned by the server.
  * @param extensions Profile-specific extension values returned with the domain.
  * @param nameServerAttributes Host attributes and addresses returned for the domain.
  */
@@ -42,7 +41,6 @@ public record DomainInfoResult(
         LegalInfo legalInfo,
         String createdAtText,
         SecDnsInfo secDns,
-        List<String> rgpStatuses,
         List<Object> extensions,
         List<NameServerAttribute> nameServerAttributes) {
     /**
@@ -57,7 +55,6 @@ public record DomainInfoResult(
         nameservers = nameservers == null ? List.of() : List.copyOf(nameservers);
         subordinateHosts = subordinateHosts == null ? List.of() : List.copyOf(subordinateHosts);
         createdAtText = createdAtText == null ? "" : createdAtText;
-        rgpStatuses = rgpStatuses == null ? List.of() : List.copyOf(rgpStatuses);
         extensions = extensions == null ? List.of() : List.copyOf(extensions);
         nameServerAttributes =
                 nameServerAttributes == null ? List.of() : List.copyOf(nameServerAttributes);
@@ -80,7 +77,6 @@ public record DomainInfoResult(
      * @param legalInfo .KZ registry legal information, when returned.
      * @param createdAtText Original creation-time text returned by the registry.
      * @param secDns DNSSEC data returned for the domain.
-     * @param rgpStatuses Redemption Grace Period statuses returned by the server.
      * @param extensions Profile-specific extension values returned with the domain.
      * @throws NullPointerException if a supplied list contains null
      */
@@ -99,7 +95,6 @@ public record DomainInfoResult(
             LegalInfo legalInfo,
             String createdAtText,
             SecDnsInfo secDns,
-            List<String> rgpStatuses,
             List<Object> extensions) {
         this(
                 name,
@@ -116,7 +111,6 @@ public record DomainInfoResult(
                 legalInfo,
                 createdAtText,
                 secDns,
-                rgpStatuses,
                 extensions,
                 List.of());
     }

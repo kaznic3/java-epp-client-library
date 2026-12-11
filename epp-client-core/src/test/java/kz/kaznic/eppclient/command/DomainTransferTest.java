@@ -102,41 +102,6 @@ class DomainTransferTest {
     }
 
     @Test
-    void rgpRestoreReportRules() {
-        var deleted = java.time.Instant.parse("2026-01-01T00:00:00Z");
-        var restored = java.time.Instant.parse("2026-01-02T00:00:00Z");
-        RgpRestore.Report report =
-                new RgpRestore.Report(
-                        "pre", "post", deleted, restored, "mistake", java.util.List.of("s1"), null);
-
-        assertEquals("", report.other());
-        assertEquals(RgpRestore.Operation.REPORT, RgpRestore.report(report).operation());
-        assertEquals("request", RgpRestore.request().operation().wire());
-        assertThrows(
-                IllegalArgumentException.class,
-                () -> new RgpRestore(RgpRestore.Operation.REQUEST, report));
-        assertThrows(
-                IllegalArgumentException.class,
-                () -> new RgpRestore(RgpRestore.Operation.REPORT, null));
-        assertThrows(
-                IllegalArgumentException.class,
-                () ->
-                        new RgpRestore.Report(
-                                "pre", "post", deleted, restored, "r", java.util.List.of(), null));
-        assertThrows(
-                IllegalArgumentException.class,
-                () ->
-                        new RgpRestore.Report(
-                                "pre",
-                                "post",
-                                deleted,
-                                restored,
-                                "r",
-                                java.util.List.of("1", "2", "3"),
-                                null));
-    }
-
-    @Test
     void factoryDeclaresTheOperationsItBuilds() {
         var factory = new DefaultEppCommandFactory(PROFILE, ContactRules.standard());
 

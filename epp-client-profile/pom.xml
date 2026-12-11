@@ -10,7 +10,7 @@
         <relativePath>../pom.xml</relativePath>
     </parent>
     <artifactId>epp-client-profile</artifactId>
-    <name>EPP Client Profile</name>
+    <name>java-epp-client-profile</name>
     <dependencies>
         <dependency>
             <groupId>${project.groupId}</groupId>

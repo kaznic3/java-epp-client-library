@@ -14,7 +14,7 @@ import java.math.BigDecimal;
 import kz.kaznic.eppclient.web.session.AccountStore;
 import kz.kaznic.eppclient.web.session.EppConnectionService;
 
-/** Configures automatic login for the saved server profile. */
+/** Session settings of the active account: registry message polling and balance warning. */
 final class LoginPreferencesDialog extends Dialog {
     LoginPreferencesDialog(EppConnectionService connections, Runnable onSaved) {
         setHeaderTitle("Настройки входа");
@@ -25,26 +25,10 @@ final class LoginPreferencesDialog extends Dialog {
         close.setAriaLabel("Закрыть окно");
         getHeader().add(close);
         AccountStore files = connections.accounts();
-        Checkbox auto = new Checkbox("Входить автоматически при запуске");
-        auto.getElement().setAttribute("data-required", "false");
         Span status = new Span();
         status.getElement().setAttribute("aria-live", "polite");
         AccountStore.Preferences saved = read(files, status);
-        boolean complete = saved.account() != null;
         FormLayout content = Ui.form();
-        content.add(
-                Ui.secondary(
-                        new Span(
-                                complete
-                                        ? "Настройка применяется при следующем запуске приложения."
-                                        : "Автоматический вход требует сохранённой учётной записи.")),
-                2);
-        if (complete) {
-            content.add(readOnly("Учётная запись", saved.account()), 2);
-        }
-        auto.setValue(saved.autoLogin());
-        auto.setEnabled(complete);
-        content.add(auto, 2);
         String account =
                 connections.activeAccount() != null ? connections.activeAccount() : saved.account();
         Checkbox polling = new Checkbox("Автоматически получать и подтверждать сообщения реестра");
@@ -106,7 +90,6 @@ final class LoginPreferencesDialog extends Dialog {
                                                     limit));
                                     connections.reloadSessionSettings();
                                 }
-                                files.savePreferences(saved.account(), auto.getValue());
                                 onSaved.run();
                                 close();
                             } catch (IOException | RuntimeException exception) {
@@ -121,19 +104,12 @@ final class LoginPreferencesDialog extends Dialog {
         getFooter().add(cancel, save);
     }
 
-    private static TextField readOnly(String label, String value) {
-        TextField field = new TextField(label);
-        field.setValue(value);
-        field.setReadOnly(true);
-        return field;
-    }
-
     private static AccountStore.Preferences read(AccountStore files, Span status) {
         try {
             return files.preferences();
         } catch (IOException | RuntimeException exception) {
             status.setText("Настройки не прочитаны: " + Workbench.message(exception));
-            return new AccountStore.Preferences(null, false);
+            return new AccountStore.Preferences(null);
         }
     }
 }

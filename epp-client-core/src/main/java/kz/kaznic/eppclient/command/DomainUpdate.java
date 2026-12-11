@@ -12,7 +12,7 @@ import kz.kaznic.eppclient.response.EmptyResult;
 
 /**
  * RFC 5731 domain:update. Only client statuses can be added or removed (see {@link StatusCodes}).
- * An update that carries only extension data (registry fields, secDNS, an RGP restore) is valid.
+ * An update that carries only extension data (registry fields, secDNS) is valid.
  *
  * @param profile EPP profile used to validate and encode the command.
  * @param name Domain name to update.

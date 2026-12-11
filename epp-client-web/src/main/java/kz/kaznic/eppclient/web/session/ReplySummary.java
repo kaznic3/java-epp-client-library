@@ -15,7 +15,6 @@ import kz.kaznic.eppclient.response.ContactInfoResult;
 import kz.kaznic.eppclient.response.CreatedResult;
 import kz.kaznic.eppclient.response.DomainInfoResult;
 import kz.kaznic.eppclient.response.DomainRenewResult;
-import kz.kaznic.eppclient.response.EmptyResult;
 import kz.kaznic.eppclient.response.HostInfoResult;
 import kz.kaznic.eppclient.response.PendingActionResult;
 import kz.kaznic.eppclient.response.PollResult;
@@ -181,8 +180,6 @@ public final class ReplySummary {
                         .append(", DNSKEY ")
                         .append(info.secDns().keyData().size())
                         .append('\n');
-            if (!info.rgpStatuses().isEmpty())
-                text.append("RGP: ").append(String.join(", ", info.rgpStatuses())).append('\n');
         } else if (data instanceof ContactInfoResult info) {
             text.append("Контакт: ").append(info.id()).append('\n');
             text.append("ROID: ").append(info.roid()).append('\n');
@@ -273,10 +270,6 @@ public final class ReplySummary {
                 text.append("Дата окончания: ").append(created.expiresAt()).append('\n');
         } else if (data instanceof TransferResult transfer) {
             appendTransfer(text, transfer);
-        } else if (data instanceof EmptyResult) {
-            // domain:update with rgp:restore answers with rgp:upData; other updates carry nothing.
-            var rgp = GenericXmlSummary.rgpUpdateStatuses(exchange.responseXml());
-            if (!rgp.isEmpty()) text.append("RGP: ").append(String.join(", ", rgp)).append('\n');
         } else if (data == null) {
             String generic = GenericXmlSummary.from(exchange.responseXml());
             if (!generic.isBlank()) text.append(generic).append('\n');

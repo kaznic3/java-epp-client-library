@@ -9,17 +9,19 @@ import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.H2;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.icon.VaadinIcon;
+import com.vaadin.flow.component.listbox.ListBox;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.progressbar.ProgressBar;
-import com.vaadin.flow.component.select.Select;
 import com.vaadin.flow.component.textfield.Autocomplete;
 import com.vaadin.flow.component.textfield.IntegerField;
 import com.vaadin.flow.component.textfield.PasswordField;
 import com.vaadin.flow.component.textfield.TextField;
+import com.vaadin.flow.data.renderer.ComponentRenderer;
 import java.io.IOException;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Properties;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
@@ -40,20 +42,25 @@ final class LoginScreen extends VerticalLayout {
     private final EppConnectionService connections;
     private final AccountStore accounts;
     private final Button openFolder = new Button(VaadinIcon.FOLDER_OPEN_O.create());
-    private final Button exit = new Button("Завершить сеанс", VaadinIcon.POWER_OFF.create());
+    private final Button exit = new Button("Закрыть приложение", VaadinIcon.POWER_OFF.create());
+    private final TextField accountName = new TextField("Имя учётной записи");
     private final TextField login = new TextField("Логин");
     private final PasswordField password = new PasswordField("Пароль");
-    private final Select<String> account = new Select<>();
+    private final ListBox<String> account = new ListBox<>();
     private final Button addAccount = new Button("Добавить", VaadinIcon.PLUS.create());
     private final Button deleteAccount = new Button("Удалить", VaadinIcon.TRASH.create());
+    private final Button saveAccount = new Button("Сохранить", VaadinIcon.CHECK.create());
     private final TextField host = new TextField("Сервер");
     private final IntegerField port = new IntegerField("Порт");
-    private final Checkbox autoLogin = new Checkbox("Входить автоматически");
+    private final Checkbox tls = new Checkbox("TLS-соединение");
     private final Button connectButton = new Button("Войти", VaadinIcon.SIGN_IN.create());
     private final Button refresh = new Button(VaadinIcon.REFRESH.create());
     private final ProgressBar progress = new ProgressBar();
     private final Span status = Ui.secondary(new Span());
     private boolean refreshing;
+
+    /** Display names of the saved accounts by login. */
+    private Map<String, String> names = Map.of();
 
     /** Login of the chosen account whose saved password applies while the field is empty. */
     private String savedLogin;
@@ -79,10 +86,22 @@ final class LoginScreen extends VerticalLayout {
         password.setPrefixComponent(VaadinIcon.LOCK.create());
         password.setAutocomplete(Autocomplete.OFF);
         password.addValueChangeListener(event -> showSavedPassword());
-        account.setLabel("Учётная запись");
         account.setWidthFull();
-        account.setEmptySelectionAllowed(true);
-        account.setEmptySelectionCaption("Не выбрана");
+        account.addClassName("login-accounts");
+        // A double click on an account logs in with it: the first click has already chosen it.
+        account.getElement()
+                .addEventListener(
+                        "dblclick",
+                        event -> {
+                            if (account.getValue() != null && connectButton.isEnabled())
+                                connect(onConnect);
+                        });
+        account.setRenderer(new ComponentRenderer<>(this::accountItem));
+        accountName.setWidthFull();
+        accountName.setPrefixComponent(VaadinIcon.TAG.create());
+        accountName.setAutocomplete(Autocomplete.OFF);
+        Ui.requirement(accountName, true);
+        account.getElement().setAttribute("aria-label", "Учётная запись");
         account.addValueChangeListener(
                 event -> {
                     deleteAccount.setEnabled(event.getValue() != null);
@@ -96,10 +115,13 @@ final class LoginScreen extends VerticalLayout {
         openFolder.setAriaLabel("Открыть папку настроек");
         openFolder.setTooltipText("Открыть папку с " + AccountStore.DATABASE + " в Проводнике");
         openFolder.addClickListener(event -> openSettingsFolder());
-        HorizontalLayout accountRow = new HorizontalLayout(account, refresh, openFolder);
-        accountRow.setWidthFull();
-        accountRow.setAlignItems(Alignment.END);
-        accountRow.expand(account);
+        Span accountTitle = new Span("Учётная запись");
+        accountTitle.addClassName("login-accounts-title");
+        HorizontalLayout accountHeader = new HorizontalLayout(accountTitle, refresh, openFolder);
+        accountHeader.setWidthFull();
+        accountHeader.setPadding(false);
+        accountHeader.setAlignItems(Alignment.CENTER);
+        accountHeader.expand(accountTitle);
 
         addAccount.setTooltipText("Добавить учётную запись");
         addAccount.addClickListener(event -> addAccount());
@@ -107,13 +129,15 @@ final class LoginScreen extends VerticalLayout {
         deleteAccount.setTooltipText("Удалить выбранную учётную запись");
         deleteAccount.setEnabled(false);
         deleteAccount.addClickListener(event -> deleteAccount());
-        Div accountActions = new Div(addAccount, deleteAccount);
+        saveAccount.setTooltipText("Сохранить введённые логин, пароль и сервер без входа");
+        saveAccount.addClickListener(event -> saveAccount());
+        Div accountActions = new Div(addAccount, deleteAccount, saveAccount);
         accountActions.addClassName("login-account-actions");
 
         host.setWidthFull();
         host.setPrefixComponent(VaadinIcon.SERVER.create());
 
-        port.setValue(EppClientConfig.DEFAULT_PORT);
+        port.setValue(AccountStore.DEFAULT_PORT);
         port.setMin(1);
         port.setMax(65535);
         port.setStepButtonsVisible(false);
@@ -123,8 +147,8 @@ final class LoginScreen extends VerticalLayout {
         address.addClassName("login-address");
         for (var field : new com.vaadin.flow.component.Component[] {login, password, host, port})
             Ui.requirement(field, true);
-        account.getElement().setAttribute("data-required", "false");
-        autoLogin.getElement().setAttribute("data-required", "false");
+        tls.getElement().setAttribute("data-required", "false");
+        tls.setTooltipText("Без TLS — только для тестового сервера (OT&E)");
 
         connectButton.addThemeVariants(ButtonVariant.PRIMARY);
         connectButton.setWidthFull();
@@ -139,36 +163,36 @@ final class LoginScreen extends VerticalLayout {
         status.getElement().setAttribute("role", "status");
         status.getElement().setAttribute("aria-live", "polite");
 
+        // Left: the list of saved accounts with its buttons; right: the form of the chosen one.
+        Div accountPanel = new Div(accountHeader, account, accountActions);
+        accountPanel.addClassName("login-account-panel");
         VerticalLayout fields =
-                new VerticalLayout(
-                        accountRow,
-                        accountActions,
-                        login,
-                        password,
-                        address,
-                        autoLogin,
-                        progress,
-                        status);
+                new VerticalLayout(accountName, login, password, address, tls, progress, status);
         fields.setPadding(false);
         fields.setSpacing(false);
         fields.addClassName("login-fields");
-        // The intro separates the title from the first field; .login-intro sets its spacing.
-        Span intro = new Span("EPP 1.0 / TLS · реестр .KZ");
-        intro.addClassName("login-intro");
-        exit.addThemeVariants(ButtonVariant.TERTIARY);
+        VerticalLayout form = new VerticalLayout(fields, connectButton, exit);
+        form.setPadding(false);
+        form.setSpacing(false);
+        form.addClassName("login-form");
+        Div body = new Div(accountPanel, form);
+        body.addClassName("login-body");
+        exit.addThemeVariants(ButtonVariant.TERTIARY, ButtonVariant.ERROR);
+        exit.getIcon().getElement().getStyle().set("width", "1.5rem").set("height", "1.5rem");
         exit.addClassName("login-exit");
         exit.setTooltipText("Закрыть приложение EPP Client");
         exit.addClickListener(event -> onExit.run());
-        VerticalLayout card =
-                new VerticalLayout(new H2("Вход в EPP"), intro, fields, connectButton, exit);
+        VerticalLayout card = new VerticalLayout(new H2("EPP Клиент - Менеджер сеансов"), body);
         card.addClassName("login-card");
         card.setSpacing(false);
         add(card);
         reloadPreferences();
     }
 
-    private void connect(
-            Consumer<Supplier<CompletableFuture<EppConnectionService.Status>>> onConnect) {
+    /** Marks the invalid fields; true when login, password, server and port are all usable. */
+    private boolean validateForm() {
+        accountName.setInvalid(accountName.getValue().isBlank());
+        accountName.setErrorMessage("Требуется имя учётной записи");
         login.setInvalid(login.getValue().isBlank());
         login.setErrorMessage("Требуется логин");
         password.setInvalid(password.isEmpty() && !savedPasswordApplies());
@@ -177,8 +201,73 @@ final class LoginScreen extends VerticalLayout {
         host.setErrorMessage("Требуется адрес сервера");
         port.setInvalid(port.getValue() == null || port.getValue() < 1 || port.getValue() > 65535);
         port.setErrorMessage("Допустимый диапазон порта: 1–65535");
-        if (login.isInvalid() || password.isInvalid() || host.isInvalid() || port.isInvalid())
-            return;
+        return !(accountName.isInvalid()
+                || login.isInvalid()
+                || password.isInvalid()
+                || host.isInvalid()
+                || port.isInvalid());
+    }
+
+    /**
+     * Server settings for the typed address with TLS as the checkbox says. Other TLS settings carry
+     * over only for the same server (see {@link AccountStore#forHost}).
+     */
+    private Properties formBase(Properties base, String server) {
+        Properties copy;
+        if (base == null) {
+            copy = new Properties();
+            copy.setProperty("server.profile", "v1");
+        } else {
+            copy = AccountStore.forHost(base, server);
+        }
+        copy.setProperty("server.host", server);
+        AccountStore.tls(copy, tls.getValue());
+        return copy;
+    }
+
+    /** Saves the form as an account without connecting; the same login is updated in place. */
+    private void saveAccount() {
+        if (!validateForm()) return;
+        String name = login.getValue().trim();
+        String server = host.getValue().trim();
+        try {
+            String selected = account.getValue();
+            EppClientConfig chosen = selected != null ? accounts.load(selected).client() : null;
+            String secret =
+                    chosen != null && savedPasswordApplies()
+                            ? chosen.password()
+                            : password.getValue();
+            if (secret.isEmpty()) {
+                password.setInvalid(true);
+                return;
+            }
+            String own = accounts.find(name);
+            Properties base =
+                    formBase(
+                            own != null
+                                    ? accounts.settings(own)
+                                    : accounts.baseFor(selected, server),
+                            server);
+            Properties values =
+                    AccountStore.configure(
+                            base, accountName.getValue(), name, secret, server, port.getValue());
+            String saved = accounts.save(values);
+            reselect(saved);
+            boolean plaintext = !AccountStore.tls(values);
+            showStatus(
+                    "Учётная запись "
+                            + saved
+                            + " сохранена"
+                            + (plaintext ? ". " + plaintextWarning(server) : ""),
+                    plaintext);
+        } catch (IOException | RuntimeException exception) {
+            showStatus("Не удалось сохранить: " + Workbench.message(exception), true);
+        }
+    }
+
+    private void connect(
+            Consumer<Supplier<CompletableFuture<EppConnectionService.Status>>> onConnect) {
+        if (!validateForm()) return;
 
         String name = login.getValue().trim();
         EppConnectionService.AddressOverride address =
@@ -197,13 +286,15 @@ final class LoginScreen extends VerticalLayout {
                 return;
             }
             // The chosen account, unchanged: log in with it, no questions.
-            if (chosen != null && matches(chosen, name, secret, address)) {
+            if (chosen != null && matches(chosen, name, secret, address, tls.getValue())) {
                 connectSaved(selected, onConnect);
                 return;
             }
             // The typed login is already saved with exactly these values (logins ignore case).
             String own = accounts.find(name);
-            if (own != null && matches(accounts.load(own).client(), name, secret, address)) {
+            if (own != null
+                    && matches(
+                            accounts.load(own).client(), name, secret, address, tls.getValue())) {
                 selectAccount(accounts.accounts(), own);
                 connectSaved(own, onConnect);
                 return;
@@ -212,9 +303,11 @@ final class LoginScreen extends VerticalLayout {
             // of this login, otherwise from the chosen account or another account or template for
             // the same server; TLS settings carry over only for the same server.
             Properties base =
-                    own != null
-                            ? accounts.settings(own)
-                            : accounts.baseFor(selected, address.host());
+                    formBase(
+                            own != null
+                                    ? accounts.settings(own)
+                                    : accounts.baseFor(selected, address.host()),
+                            address.host());
             confirmSave(own, base, own != null ? own : name, secret, address, onConnect);
         } catch (IOException | RuntimeException exception) {
             error(Workbench.message(exception));
@@ -225,7 +318,7 @@ final class LoginScreen extends VerticalLayout {
             String saved,
             Consumer<Supplier<CompletableFuture<EppConnectionService.Status>>> onConnect)
             throws IOException {
-        accounts.savePreferences(saved, autoLogin.getValue());
+        accounts.savePreferences(saved);
         onConnect.accept(
                 () -> connections.connect(saved, EppConnectionService.AddressOverride.NONE));
     }
@@ -263,6 +356,7 @@ final class LoginScreen extends VerticalLayout {
                                 accounts.save(
                                         AccountStore.configure(
                                                 base,
+                                                accountName.getValue(),
                                                 name,
                                                 secret,
                                                 address.host(),
@@ -349,9 +443,11 @@ final class LoginScreen extends VerticalLayout {
             EppClientConfig config,
             String login,
             String password,
-            EppConnectionService.AddressOverride address) {
+            EppConnectionService.AddressOverride address,
+            boolean tls) {
         // Logins and host names ignore case, as in accounts.sqlite and DNS.
-        return config.login().equalsIgnoreCase(login)
+        return config.tls() == tls
+                && config.login().equalsIgnoreCase(login)
                 && config.password().equals(password)
                 && config.host().equalsIgnoreCase(address.host())
                 && config.port() == address.port();
@@ -359,10 +455,13 @@ final class LoginScreen extends VerticalLayout {
 
     private void fillAccount() {
         savedLogin = null;
+        accountName.clear();
         login.clear();
         password.clear();
         host.clear();
-        port.setValue(EppClientConfig.DEFAULT_PORT);
+        port.setValue(AccountStore.DEFAULT_PORT);
+        tls.setValue(false);
+        accountName.setInvalid(false);
         login.setInvalid(false);
         password.setInvalid(false);
         host.setInvalid(false);
@@ -373,9 +472,12 @@ final class LoginScreen extends VerticalLayout {
             EppClientConfig config = accounts.load(account.getValue()).client();
             // The saved password is not sent to the browser: the empty field stands for it.
             if (!config.password().isEmpty()) savedLogin = config.login();
+            // An account saved without a name shows its login as the name.
+            accountName.setValue(names.getOrDefault(account.getValue(), config.login()));
             login.setValue(config.login());
             host.setValue(config.host());
             port.setValue(config.port());
+            tls.setValue(config.tls());
             // Saved accounts always have a password; an empty one could not be decrypted.
             if (config.password().isEmpty())
                 showStatus(
@@ -412,7 +514,6 @@ final class LoginScreen extends VerticalLayout {
         try {
             AccountStore.Preferences saved = accounts.preferences();
             selectAccount(accounts.accounts(), saved.account());
-            autoLogin.setValue(saved.autoLogin());
             fillAccount();
         } catch (IOException | RuntimeException exception) {
             showStatus("Не удалось прочитать настройки: " + Workbench.message(exception), true);
@@ -433,9 +534,29 @@ final class LoginScreen extends VerticalLayout {
         }
     }
 
+    /** List entry: the display name with the login below it, or the login alone. */
+    private Div accountItem(String saved) {
+        String name = names.get(saved);
+        Div item = new Div();
+        if (name == null) {
+            item.setText(saved);
+        } else {
+            item.add(new Span(name));
+            Span sub = Ui.secondary(new Span(saved));
+            sub.getStyle().set("display", "block").set("font-size", "var(--epp-fs-mono)");
+            item.add(sub);
+        }
+        return item;
+    }
+
     private void selectAccount(List<String> available, String selected) {
         refreshing = true;
         try {
+            try {
+                names = accounts.names();
+            } catch (IOException unreadable) {
+                names = Map.of(); // the list then shows plain logins
+            }
             account.setItems(available);
             if (selected != null && available.contains(selected)) account.setValue(selected);
             else account.clear();
@@ -513,13 +634,15 @@ final class LoginScreen extends VerticalLayout {
         refresh.setEnabled(!busy);
         openFolder.setEnabled(!busy);
         addAccount.setEnabled(!busy);
+        saveAccount.setEnabled(!busy);
         deleteAccount.setEnabled(!busy && account.getValue() != null);
         login.setEnabled(!busy);
         password.setEnabled(!busy);
         account.setEnabled(!busy);
         host.setEnabled(!busy);
         port.setEnabled(!busy);
-        autoLogin.setEnabled(!busy);
+        tls.setEnabled(!busy);
+        accountName.setEnabled(!busy);
         progress.setVisible(busy);
     }
 

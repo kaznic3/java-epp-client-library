@@ -32,7 +32,6 @@ final class CommandCatalog {
             case "status" -> "Добавить или снять client-статусы";
             case "renew" -> "Продлить регистрацию";
             case "transfer" -> "Перенос между регистраторами";
-            case "restore" -> "Восстановить удалённый домен (RGP)";
             case "delete" -> "Удалить объект";
             case "req" -> "Прочитать первое сообщение очереди";
             case "ack" -> "Подтвердить получение и удалить сообщение из очереди";
@@ -65,9 +64,7 @@ final class CommandCatalog {
     static String confirmationText(String command) {
         return switch (command) {
             case "domain:delete" ->
-                    "Домен переходит в период восстановления (redemptionPeriod) и исключается из"
-                            + " DNS. Вернуть его можно только командой restore (RGP) до окончания"
-                            + " периода восстановления; после него домен освобождается.";
+                    "Домен исключается из DNS и удаляется из реестра. Операция необратима.";
             case "contact:delete" ->
                     "Удаление контакта необратимо. Если контакт указан в каком-либо домене,"
                             + " сервер отклонит команду с кодом 2305.";
@@ -166,7 +163,6 @@ final class CommandCatalog {
                     "domain:create",
                     "domain:update",
                     "domain:renew",
-                    "domain:restore",
                     "domain:delete",
                     "contact:status",
                     "contact:create",
@@ -197,7 +193,6 @@ final class CommandCatalog {
                             "status",
                             "renew",
                             "transfer",
-                            "restore",
                             "delete");
             case "contact" ->
                     List.of("check", "info", "create", "update", "status", "transfer", "delete");
@@ -224,9 +219,7 @@ final class CommandCatalog {
             case "domain:transfer" ->
                     "Операция request требует authInfo домена. Период 0 означает перенос без продления регистрации.";
             case "contact:transfer" -> "Операция request требует authInfo контакта.";
-            case "domain:delete" ->
-                    "Удаление домена требует отдельного подтверждения. Удалённый домен"
-                            + " восстанавливается только командой restore (RGP).";
+            case "domain:delete" -> "Удаление домена требует отдельного подтверждения.";
             case "contact:delete", "host:delete" ->
                     "Удаление объекта необратимо и требует отдельного подтверждения. Связанный"
                             + " с доменами объект не удаляется (код 2305).";

@@ -20,7 +20,6 @@ import kz.kaznic.eppclient.xml.ContactWire;
 import kz.kaznic.eppclient.xml.DomainWire;
 import kz.kaznic.eppclient.xml.EppWire;
 import kz.kaznic.eppclient.xml.HostWire;
-import kz.kaznic.eppclient.xml.RgpWire;
 import kz.kaznic.eppclient.xml.SecureXml;
 import org.sqlite.SQLiteConfig;
 import org.w3c.dom.Element;
@@ -69,10 +68,6 @@ public final class ObjectHistory {
         UPDATE("Обновление"),
         DELETE("Удаление"),
         RENEW("Продление"),
-        /** RFC 3915 domain:update carrying rgp:restore op="request". */
-        RESTORE_REQUEST("Восстановление: запрос"),
-        /** RFC 3915 domain:update carrying rgp:restore op="report". */
-        RESTORE_REPORT("Восстановление: отчёт"),
         TRANSFER_QUERY("Перенос: статус"),
         TRANSFER_REQUEST("Перенос: запрос"),
         TRANSFER_CANCEL("Перенос: отмена"),
@@ -228,7 +223,7 @@ public final class ObjectHistory {
                                     scope,
                                     Type.valueOf(result.getString("object_type")),
                                     result.getString("identifier"),
-                                    Action.valueOf(result.getString("action")),
+                                    storedAction(result.getString("action")),
                                     Instant.ofEpochMilli(result.getLong("occurred_at"))));
             }
             connection.commit();
@@ -236,6 +231,11 @@ public final class ObjectHistory {
         } catch (SQLException | IllegalArgumentException exception) {
             throw databaseFailure(exception);
         }
+    }
+
+    /** Restore entries written by earlier versions are shown as plain updates. */
+    private static Action storedAction(String name) {
+        return name.startsWith("RESTORE_") ? Action.UPDATE : Action.valueOf(name);
     }
 
     public int count(Scope scope, Filter filter) throws IOException {
@@ -416,8 +416,7 @@ public final class ObjectHistory {
                         if (type != Type.DOMAIN) return null;
                         action = Action.RENEW;
                     } else if (name.equals("update") && type == Type.DOMAIN) {
-                        action = restoreAction(command);
-                        if (action == null) action = Action.UPDATE;
+                        action = Action.UPDATE;
                     } else action = Action.valueOf(name.toUpperCase(Locale.ROOT));
                     Element id = child(object, type.namespace, type.identifier);
                     if (id == null || id.getTextContent().isBlank()) return null;
@@ -428,19 +427,6 @@ public final class ObjectHistory {
             // Unrecognized XML cannot turn an EPP success into a failure.
         }
         return null;
-    }
-
-    /** Returns the RGP restore carried in the command extension, or null for a plain update. */
-    private static Action restoreAction(Element command) {
-        Element update =
-                child(child(command, EppWire.EPP, "extension"), RgpWire.NAMESPACE, "update");
-        Element restore = child(update, RgpWire.NAMESPACE, "restore");
-        if (restore == null) return null;
-        return switch (restore.getAttribute("op")) {
-            case "request" -> Action.RESTORE_REQUEST;
-            case "report" -> Action.RESTORE_REPORT;
-            default -> null;
-        };
     }
 
     private static Instant creationDate(String xml, Type type, Instant fallback) {

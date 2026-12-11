@@ -41,8 +41,7 @@ final class KzFixtures {
                 LawExtensionWire.NAMESPACE,
                 ServerLocationWire.NAMESPACE,
                 AccountWire.NAMESPACE,
-                StandardExtensions.SEC_DNS,
-                StandardExtensions.RGP);
+                StandardExtensions.SEC_DNS);
     }
 
     /** An EPP response envelope around the given children of {@code <response>}. */

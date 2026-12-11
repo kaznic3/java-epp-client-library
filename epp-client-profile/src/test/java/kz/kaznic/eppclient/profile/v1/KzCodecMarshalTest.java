@@ -28,7 +28,6 @@ import kz.kaznic.eppclient.command.DomainInfo;
 import kz.kaznic.eppclient.command.DsData;
 import kz.kaznic.eppclient.command.EppCommand;
 import kz.kaznic.eppclient.command.ResidenceDetails;
-import kz.kaznic.eppclient.command.RgpRestore;
 import kz.kaznic.eppclient.command.SecDnsCreate;
 import kz.kaznic.eppclient.command.SecDnsUpdate;
 import kz.kaznic.eppclient.command.TransferAction;
@@ -37,7 +36,6 @@ import kz.kaznic.eppclient.xml.ContactWire;
 import kz.kaznic.eppclient.xml.DomainWire;
 import kz.kaznic.eppclient.xml.EppCodec;
 import kz.kaznic.eppclient.xml.HostWire;
-import kz.kaznic.eppclient.xml.RgpWire;
 import kz.kaznic.eppclient.xml.SecDnsWire;
 import kz.kaznic.eppclient.xml.XmlRedactor;
 import org.junit.jupiter.api.Test;
@@ -343,20 +341,7 @@ class KzCodecMarshalTest {
     }
 
     @Test
-    void rgpRestoreIsAnUpdateWithAnEmptyChange() throws Exception {
-        var restore =
-                commands.domainUpdate().name("example.kz").extension(RgpRestore.request()).build();
-
-        Document document = document(restore, fullGreeting());
-
-        assertEquals("request", element(document, RgpWire.NAMESPACE, "restore").getAttribute("op"));
-        element(document, DomainWire.DOMAIN, "chg");
-    }
-
-    @Test
     void standardExtensionsMustBeAdvertised() {
-        var restore =
-                commands.domainUpdate().name("example.kz").extension(RgpRestore.request()).build();
         var signed =
                 commands.domainCreate()
                         .name("example.kz")
@@ -366,10 +351,6 @@ class KzCodecMarshalTest {
                         .build();
         EppGreeting greeting = greeting(ContactExtensionWire.NAMESPACE);
 
-        assertTrue(
-                assertThrows(EppClientException.class, () -> xml(restore, greeting))
-                        .getMessage()
-                        .contains("rgp-1.0"));
         assertTrue(
                 assertThrows(EppClientException.class, () -> xml(signed, greeting))
                         .getMessage()

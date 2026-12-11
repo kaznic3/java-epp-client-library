@@ -6,7 +6,6 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.EnumSet;
@@ -27,7 +26,6 @@ import kz.kaznic.eppclient.command.EppCommandFactory;
 import kz.kaznic.eppclient.command.HostAddress;
 import kz.kaznic.eppclient.command.KeyData;
 import kz.kaznic.eppclient.command.PostalInfo;
-import kz.kaznic.eppclient.command.RgpRestore;
 import kz.kaznic.eppclient.command.SecDnsCreate;
 import kz.kaznic.eppclient.command.SecDnsUpdate;
 import kz.kaznic.eppclient.command.TransferAction;
@@ -47,7 +45,6 @@ class StandardCommandXmlTest {
     private static final String CONTACT = ContactWire.CONTACT;
     private static final String HOST = HostWire.HOST;
     private static final String SEC_DNS = StandardExtensions.SEC_DNS;
-    private static final String RGP = StandardExtensions.RGP;
     private static final DsData DS =
             new DsData(
                     12345,
@@ -261,15 +258,10 @@ class StandardCommandXmlTest {
                         .authInfo("pw-1")
                         .extension(SecDnsCreate.ds(DS))
                         .build();
-        var restore =
-                COMMANDS.domainUpdate().name("example.kz").extension(RgpRestore.request()).build();
 
         EppClientException secDns =
                 assertThrows(EppClientException.class, () -> CODEC.marshal(create, plain));
         assertTrue(secDns.getMessage().contains("secDNS-1.1"), secDns.getMessage());
-        EppClientException rgp =
-                assertThrows(EppClientException.class, () -> CODEC.marshal(restore, plain));
-        assertTrue(rgp.getMessage().contains("rgp-1.0"), rgp.getMessage());
     }
 
     @Test
@@ -316,47 +308,6 @@ class StandardCommandXmlTest {
         Element change = one(document, DOMAIN, "chg");
         assertEquals(List.of("registrant", "authInfo"), childNames(change));
         assertEquals("new-auth", one(document, DOMAIN, "pw").getTextContent());
-    }
-
-    @Test
-    void rgpRestoreRequestSendsAnEmptyChangeAndTheExtension() throws EppClientException {
-        Document document =
-                marshal(
-                        COMMANDS.domainUpdate()
-                                .name("example.kz")
-                                .extension(RgpRestore.request())
-                                .build());
-
-        Element change = one(document, DOMAIN, "chg");
-        assertTrue(childNames(change).isEmpty());
-        assertEquals(RGP, one(document, RGP, "update").getNamespaceURI());
-        assertEquals("request", one(document, RGP, "restore").getAttribute("op"));
-        assertEquals(0, document.getElementsByTagNameNS(RGP, "report").getLength());
-    }
-
-    @Test
-    void rgpRestoreReportCarriesTheReport() throws EppClientException {
-        RgpRestore.Report report =
-                new RgpRestore.Report(
-                        "pre-data",
-                        "post-data",
-                        Instant.parse("2026-01-01T00:00:00Z"),
-                        Instant.parse("2026-01-05T00:00:00Z"),
-                        "Registrant error",
-                        List.of("statement one", "statement two"),
-                        "");
-        Document document =
-                marshal(
-                        COMMANDS.domainUpdate()
-                                .name("example.kz")
-                                .extension(RgpRestore.report(report))
-                                .build());
-
-        assertEquals("report", one(document, RGP, "restore").getAttribute("op"));
-        assertEquals("pre-data", one(document, RGP, "preData").getTextContent());
-        assertEquals("2026-01-01T00:00:00Z", one(document, RGP, "delTime").getTextContent());
-        assertEquals(List.of("statement one", "statement two"), texts(document, RGP, "statement"));
-        assertEquals(0, document.getElementsByTagNameNS(RGP, "other").getLength());
     }
 
     @Test

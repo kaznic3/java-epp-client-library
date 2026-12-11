@@ -18,7 +18,6 @@
             @jakarta.xml.bind.annotation.XmlNs(prefix = "host", namespaceURI = HostWire.HOST),
             @jakarta.xml.bind.annotation.XmlNs(
                     prefix = "secDNS",
-                    namespaceURI = SecDnsWire.NAMESPACE),
-            @jakarta.xml.bind.annotation.XmlNs(prefix = "rgp", namespaceURI = RgpWire.NAMESPACE)
+                    namespaceURI = SecDnsWire.NAMESPACE)
         })
 package kz.kaznic.eppclient.xml;

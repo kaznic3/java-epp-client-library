@@ -16,7 +16,6 @@ import com.vaadin.flow.component.textfield.TextField;
 import java.io.IOException;
 import java.util.Properties;
 import java.util.function.Consumer;
-import kz.kaznic.eppclient.EppClientConfig;
 import kz.kaznic.eppclient.web.session.AccountStore;
 
 /**
@@ -25,6 +24,7 @@ import kz.kaznic.eppclient.web.session.AccountStore;
  * warning is confirmed.
  */
 final class AccountDialog extends Dialog {
+    private final TextField accountName = new TextField("Имя учётной записи");
     private final TextField login = new TextField("Логин");
     private final PasswordField password = new PasswordField("Пароль");
     private final TextField host = new TextField("Сервер");
@@ -39,13 +39,15 @@ final class AccountDialog extends Dialog {
         setHeaderTitle("Новая учётная запись");
         setWidth("min(30rem, 92vw)");
         setDraggable(true);
-        login.setAutofocus(true);
+        accountName.setAutofocus(true);
+        accountName.setAutocomplete(Autocomplete.OFF);
+        Ui.requirement(accountName, true);
         login.setAutocomplete(Autocomplete.OFF);
         password.setAutocomplete(Autocomplete.NEW_PASSWORD);
         port.setMin(1);
         port.setMax(65535);
         port.setStepButtonsVisible(false);
-        port.setValue(EppClientConfig.DEFAULT_PORT);
+        port.setValue(AccountStore.DEFAULT_PORT);
         if (base != null) {
             host.setValue(base.getProperty("server.host", "").trim());
             try {
@@ -58,7 +60,7 @@ final class AccountDialog extends Dialog {
         tls.setValue(defaultTls(base));
         tls.addValueChangeListener(event -> tlsChosen |= event.isFromClient());
         // TLS settings of the selected account or template apply only to its own server: for
-        // another server TLS is on unless switched off here.
+        // another server TLS is off unless switched on here.
         host.addValueChangeListener(
                 event -> {
                     if (!tlsChosen) tls.setValue(defaultTls(base));
@@ -68,6 +70,7 @@ final class AccountDialog extends Dialog {
         status.getElement().setAttribute("aria-live", "polite");
 
         FormLayout content = Ui.form();
+        content.add(accountName, 2);
         content.add(login, 2);
         content.add(password, 2);
         content.add(host, port);
@@ -88,6 +91,8 @@ final class AccountDialog extends Dialog {
     }
 
     private void add(AccountStore accounts, Properties base, Consumer<String> onAdded) {
+        accountName.setInvalid(accountName.getValue().isBlank());
+        accountName.setErrorMessage("Требуется имя учётной записи");
         login.setInvalid(login.getValue().isBlank());
         login.setErrorMessage("Требуется логин");
         password.setInvalid(password.isEmpty());
@@ -96,8 +101,11 @@ final class AccountDialog extends Dialog {
         host.setErrorMessage("Требуется адрес сервера");
         port.setInvalid(port.getValue() == null || port.getValue() < 1 || port.getValue() > 65535);
         port.setErrorMessage("1–65535");
-        if (login.isInvalid() || password.isInvalid() || host.isInvalid() || port.isInvalid())
-            return;
+        if (accountName.isInvalid()
+                || login.isInvalid()
+                || password.isInvalid()
+                || host.isInvalid()
+                || port.isInvalid()) return;
         try {
             String name = login.getValue().trim();
             if (accounts.find(name) != null) {
@@ -109,7 +117,12 @@ final class AccountDialog extends Dialog {
             if (!tlsChosen) tls.setValue(defaultTls(base));
             Properties values =
                     AccountStore.configure(
-                            base, name, password.getValue(), host.getValue(), port.getValue());
+                            base,
+                            accountName.getValue(),
+                            name,
+                            password.getValue(),
+                            host.getValue(),
+                            port.getValue());
             AccountStore.tls(values, tls.getValue());
             if (tls.getValue()) save(accounts, values, onAdded);
             else confirmPlaintext(accounts, values, onAdded);
@@ -143,8 +156,8 @@ final class AccountDialog extends Dialog {
         Ui.focusCancel(dialog);
     }
 
-    /** TLS of {@code base} for its own server, otherwise on. */
+    /** TLS of {@code base} for its own server, otherwise off. */
     private boolean defaultTls(Properties base) {
-        return !AccountStore.sameHost(base, host.getValue()) || AccountStore.tls(base);
+        return AccountStore.sameHost(base, host.getValue()) && AccountStore.tls(base);
     }
 }

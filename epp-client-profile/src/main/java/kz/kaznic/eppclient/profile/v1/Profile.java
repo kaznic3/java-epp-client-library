@@ -156,7 +156,7 @@ public final class Profile implements kz.kaznic.eppclient.profile.Profile {
      * Every advertised extension this profile implements, one URI per extension.
      *
      * @param greeting capabilities advertised before login
-     * @return Registry extension URIs followed by the advertised secDNS and RGP URIs
+     * @return Registry extension URIs followed by the advertised secDNS URI
      */
     @Override
     public List<String> loginExtensionUris(EppGreeting greeting) {

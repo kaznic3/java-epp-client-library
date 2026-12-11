@@ -73,7 +73,7 @@ public final class Codec extends AbstractEppCodec {
      * domain:update. Each extension may appear once per command, except signatures.
      *
      * @param command command whose extension block is being encoded
-     * @param extensions profile extensions left after secDNS and RGP
+     * @param extensions profile extensions left after secDNS
      * @param greeting server capabilities; each extension must be advertised
      * @return JAXB elements for the extension block
      * @throws EppClientException if an extension does not belong to the command, repeats, is not

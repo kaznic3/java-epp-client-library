@@ -32,7 +32,6 @@ import kz.kaznic.eppclient.EppWireExchange;
 import kz.kaznic.eppclient.EppWireGreeting;
 import kz.kaznic.eppclient.command.EppCommand;
 import kz.kaznic.eppclient.command.Poll;
-import kz.kaznic.eppclient.command.RgpRestore;
 import kz.kaznic.eppclient.command.TransferAction;
 import kz.kaznic.eppclient.profile.v1.AccountInfo;
 import kz.kaznic.eppclient.profile.v1.AccountInfoResult;
@@ -279,9 +278,7 @@ public final class EppConnectionService {
                                 null);
                 return;
             }
-            String automatic = accounts.automatic();
-            if (automatic != null) startup = connect(automatic, AddressOverride.NONE);
-        } catch (IOException | RuntimeException exception) {
+        } catch (RuntimeException exception) {
             status = failed("Автоматический вход: " + safeMessage(exception));
             startup = CompletableFuture.completedFuture(status);
         }
@@ -433,7 +430,7 @@ public final class EppConnectionService {
                                     password,
                                     address.host(),
                                     address.port() == null
-                                            ? EppClientConfig.DEFAULT_PORT
+                                            ? AccountStore.DEFAULT_PORT
                                             : address.port());
                     return new LoginSettings(
                             EppConfigFile.parseClient(values, accounts.directory()),
@@ -1216,20 +1213,13 @@ public final class EppConnectionService {
         return null;
     }
 
-    /** Operations the registry charges for: create, renew, restore request, transfer request. */
+    /** Operations the registry charges for: create, renew, transfer request. */
     private static boolean paid(EppCommand<?> command) {
         return switch (command) {
             case kz.kaznic.eppclient.command.DomainCreate ignored -> true;
             case kz.kaznic.eppclient.command.DomainRenew ignored -> true;
             case kz.kaznic.eppclient.command.DomainTransfer transfer ->
                     transfer.action() == TransferAction.REQUEST;
-            case kz.kaznic.eppclient.command.DomainUpdate update ->
-                    update.extensions().stream()
-                            .anyMatch(
-                                    extension ->
-                                            extension instanceof RgpRestore restore
-                                                    && restore.operation()
-                                                            == RgpRestore.Operation.REQUEST);
             default -> false;
         };
     }

@@ -114,7 +114,7 @@ public final class EppWire {
         @XmlElement(namespace = EPP)
         public Empty hello;
 
-        /** Command extensions such as secDNS, RGP or registry-specific data. */
+        /** Command extensions such as secDNS or registry-specific data. */
         @XmlElement(namespace = EPP)
         public Extension extension;
 

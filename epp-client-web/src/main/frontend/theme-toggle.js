@@ -1,9 +1,9 @@
 const preferenceKey = 'epp-client-theme';
 const root = document.documentElement;
-// Dark is the default of the design system; a saved choice still wins.
+// Light is the default; a saved choice of the dark theme still wins.
 const readPreference = () => {
-  try { return localStorage.getItem(preferenceKey) === 'light' ? 'light' : 'dark'; }
-  catch { return 'dark'; }
+  try { return localStorage.getItem(preferenceKey) === 'dark' ? 'dark' : 'light'; }
+  catch { return 'light'; }
 };
 const applyTheme = theme => {
   root.dataset.theme = theme;

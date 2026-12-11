@@ -20,7 +20,6 @@ final class EppXmlBinding {
         types.addAll(DomainWire.types());
         types.addAll(HostWire.types());
         types.addAll(SecDnsWire.types());
-        types.addAll(RgpWire.types());
         types.addAll(List.of(extensionTypes));
         try {
             context = JAXBContext.newInstance(types.toArray(Class<?>[]::new));

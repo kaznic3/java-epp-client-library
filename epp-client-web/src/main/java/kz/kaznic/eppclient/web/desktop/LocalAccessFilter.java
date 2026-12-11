@@ -77,6 +77,10 @@ public final class LocalAccessFilter extends OncePerRequestFilter {
         response.setHeader("Referrer-Policy", "no-referrer");
         response.setHeader("X-Content-Type-Options", "nosniff");
         response.setHeader("X-Frame-Options", "DENY");
+        // Only directives that cannot break Vaadin's inline scripts and styles.
+        response.setHeader(
+                "Content-Security-Policy",
+                "frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'");
 
         String contextPath = request.getContextPath();
         String path = request.getRequestURI().substring(contextPath.length());

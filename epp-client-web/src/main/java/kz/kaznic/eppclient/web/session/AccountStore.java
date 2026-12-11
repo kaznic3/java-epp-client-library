@@ -52,6 +52,10 @@ public final class AccountStore {
     public static final String DATABASE = "accounts.sqlite";
     private static final String PROFILES = "profiles";
     private static final String BACKUP = "old";
+
+    /** Setting that holds the display name of an account (optional). */
+    public static final String NAME = "account.name";
+
     private static final String LOGIN = "credentials.login";
     private static final String PASSWORD = "credentials.password";
     private static final int SCHEMA = 2;
@@ -66,7 +70,10 @@ public final class AccountStore {
     /** Prefix of a plaintext value that would otherwise look encrypted. */
     private static final String PLAIN = "plain:";
 
-    public record Preferences(String account, boolean autoLogin) {}
+    public record Preferences(String account) {}
+
+    /** Port offered for a new account in the desktop application. */
+    public static final int DEFAULT_PORT = 3121;
 
     /** Account setting: minutes between automatic poll rounds; absent or 0 means off. */
     static final String POLL_MINUTES = "session.pollMinutes";
@@ -251,12 +258,48 @@ public final class AccountStore {
         Properties values = new Properties();
         if (base != null) values.putAll(forHost(base, host));
         else values.setProperty("server.profile", "v1");
+        // The display name belongs to one account: it is kept only when the same login is updated.
+        if (base == null || !login.trim().equalsIgnoreCase(base.getProperty(LOGIN, "").trim()))
+            values.remove(NAME);
         values.remove("login.auto");
         values.setProperty("server.host", host.trim());
         values.setProperty("server.port", Integer.toString(port));
         values.setProperty(LOGIN, login.trim());
         values.setProperty(PASSWORD, password);
         return values;
+    }
+
+    /**
+     * {@link #configure(Properties, String, String, String, int)} with a display name; blank for
+     * none.
+     */
+    public static Properties configure(
+            Properties base, String name, String login, String password, String host, int port) {
+        Properties values = configure(base, login, password, host, port);
+        if (name == null || name.isBlank()) values.remove(NAME);
+        else values.setProperty(NAME, name.trim());
+        return values;
+    }
+
+    /** Display names of the saved accounts by login; accounts without a name are left out. */
+    public Map<String, String> names() throws IOException {
+        return transaction(
+                connection -> {
+                    Map<String, String> names = new HashMap<>();
+                    try (PreparedStatement sql =
+                            connection.prepareStatement(
+                                    "SELECT a.login, s.value FROM accounts a JOIN"
+                                            + " account_settings s ON s.account_id ="
+                                            + " a.account_id WHERE s.name = ?"); ) {
+                        sql.setString(1, NAME);
+                        try (ResultSet rows = sql.executeQuery()) {
+                            while (rows.next())
+                                if (rows.getString(2) != null && !rows.getString(2).isBlank())
+                                    names.put(rows.getString(1), rows.getString(2));
+                        }
+                    }
+                    return Map.copyOf(names);
+                });
     }
 
     /** TLS on, or plaintext as the registry test server requires. */
@@ -381,18 +424,13 @@ public final class AccountStore {
                                                         + " NOCASE LIMIT 1")) {
                             if (rows.next()) logins.add(rows.getString(1));
                         }
-                        return new Preferences(logins.isEmpty() ? null : logins.getFirst(), false);
+                        return new Preferences(logins.isEmpty() ? null : logins.getFirst());
                     }
-                    Properties values = read(connection, account);
-                    boolean auto =
-                            Boolean.parseBoolean(saved.get("auto"))
-                                    && !values.getProperty(LOGIN, "").isBlank()
-                                    && !values.getProperty(PASSWORD, "").isEmpty();
-                    return new Preferences(account, auto);
+                    return new Preferences(account);
                 });
     }
 
-    public void savePreferences(String account, boolean autoLogin) throws IOException {
+    public void savePreferences(String account) throws IOException {
         transaction(
                 connection -> {
                     String saved = account == null ? null : stored(connection, account);
@@ -400,15 +438,8 @@ public final class AccountStore {
                         throw new IllegalArgumentException("Требуется сохранённая учётная запись");
                     update(connection, "DELETE FROM login_preferences");
                     if (saved != null) preference(connection, "account", saved);
-                    preference(connection, "auto", Boolean.toString(autoLogin && saved != null));
                     return null;
                 });
-    }
-
-    /** The account to log in with on startup, or null. */
-    public String automatic() throws IOException {
-        Preferences saved = preferences();
-        return saved.autoLogin() ? saved.account() : null;
     }
 
     /**
@@ -476,8 +507,7 @@ public final class AccountStore {
             String login =
                     imported.get(remembered.getProperty("login.profile", "").replace('\\', '/'));
             boolean unset = transaction(connection -> preferenceValues(connection).isEmpty());
-            if (login != null && unset)
-                savePreferences(login, Boolean.parseBoolean(remembered.getProperty("login.auto")));
+            if (login != null && unset) savePreferences(login);
             backup(preferencesFile, "");
         }
         return added;

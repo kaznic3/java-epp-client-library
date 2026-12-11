@@ -28,7 +28,6 @@ import kz.kaznic.eppclient.command.HostUpdate;
 import kz.kaznic.eppclient.command.KeyData;
 import kz.kaznic.eppclient.command.Poll;
 import kz.kaznic.eppclient.command.PostalInfo;
-import kz.kaznic.eppclient.command.RgpRestore;
 import kz.kaznic.eppclient.command.SecDnsCreate;
 import kz.kaznic.eppclient.command.SecDnsUpdate;
 import kz.kaznic.eppclient.command.TransferAction;
@@ -251,9 +250,7 @@ final class StandardCommandXml {
                         update.removeHostAttributes(),
                         update.removeContacts(),
                         update.removeStatuses());
-        boolean restore = update.extensions().stream().anyMatch(RgpRestore.class::isInstance);
-        if (!update.registrant().isBlank() || !update.authInfo().isBlank() || restore) {
-            // RFC 3915 3.2.1: a restore is carried by a domain:update with an empty domain:chg.
+        if (!update.registrant().isBlank() || !update.authInfo().isBlank()) {
             request.chg = new DomainWire.Change();
             request.chg.registrant = blankToNull(update.registrant());
             if (!update.authInfo().isBlank())
@@ -325,25 +322,6 @@ final class StandardCommandXml {
         result.protocol = source.protocol();
         result.alg = source.algorithm();
         result.pubKey = source.publicKey();
-        return result;
-    }
-
-    static RgpWire.Update rgpUpdate(RgpRestore source) {
-        var result = new RgpWire.Update();
-        result.restore = new RgpWire.Restore();
-        result.restore.op = source.operation().wire();
-        if (source.report() != null) {
-            var report = source.report();
-            var wire = new RgpWire.Report();
-            wire.preData = report.preData();
-            wire.postData = report.postData();
-            wire.delTime = report.deletedAt().toString();
-            wire.resTime = report.restoredAt().toString();
-            wire.resReason = report.reason();
-            wire.statements.addAll(report.statements());
-            wire.other = blankToNull(report.other());
-            result.restore.report = wire;
-        }
         return result;
     }
 

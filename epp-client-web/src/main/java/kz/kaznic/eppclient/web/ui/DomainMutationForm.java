@@ -13,7 +13,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/** Fields specific to domain create, update and restore, grouped into titled sections. */
+/** Fields specific to domain create and update, grouped into titled sections. */
 final class DomainMutationForm extends FormLayout {
     private final Runnable changed;
     private final H5 ownerSection = Ui.section("Владелец и доступ");
@@ -43,16 +43,6 @@ final class DomainMutationForm extends FormLayout {
     private final TextField srvCity = new TextField("Город");
     private final TextField srvProvince = new TextField("Область");
     private final DnssecFields dnssec = new DnssecFields(this::notifyChanged);
-    private final H5 restoreSection = Ui.section("Восстановление");
-    private final Select<String> restoreAction = new Select<>();
-    private final TextArea restorePreData = new TextArea("Данные до удаления");
-    private final TextArea restorePostData = new TextArea("Данные после восстановления");
-    private final TextField restoreDeletedAt = new TextField("Время удаления (UTC)");
-    private final TextField restoreRestoredAt = new TextField("Время восстановления (UTC)");
-    private final TextField restoreReason = new TextField("Причина восстановления");
-    private final TextArea restoreStatement1 = new TextArea("Подтверждение 1");
-    private final TextArea restoreStatement2 = new TextArea("Подтверждение 2");
-    private final TextArea restoreOther = new TextArea("Дополнительные сведения");
 
     private boolean configuring;
     private String operation = "";
@@ -98,25 +88,6 @@ final class DomainMutationForm extends FormLayout {
                     updateNameserverVisibility();
                     notifyChanged();
                 });
-        restoreAction.setLabel("Действие восстановления");
-        restoreAction.setItems("request", "report");
-        restoreAction.setItemLabelGenerator(
-                value ->
-                        "report".equals(value)
-                                ? "Отчёт о восстановлении"
-                                : "Запрос восстановления");
-        restoreAction.setValue("request");
-        restoreAction.addValueChangeListener(
-                event -> {
-                    updateRestoreVisibility();
-                    notifyChanged();
-                });
-        restoreDeletedAt.setPlaceholder("2026-10-23T09:00:00Z");
-        restoreRestoredAt.setPlaceholder("2026-10-23T10:00:00Z");
-        for (TextArea field : reportAreas()) {
-            field.setValueChangeMode(ValueChangeMode.EAGER);
-            field.addValueChangeListener(event -> notifyChanged());
-        }
         for (TextArea field :
                 new TextArea[] {hostAttributes, addHostAttributes, removeHostAttributes}) {
             field.setValueChangeMode(ValueChangeMode.EAGER);
@@ -140,12 +111,6 @@ final class DomainMutationForm extends FormLayout {
         FormExamples.hint(srvStreet, FormExamples.STREET);
         FormExamples.hint(srvCity, FormExamples.CITY);
         FormExamples.hint(srvProvince, FormExamples.PROVINCE);
-        restorePreData.setPlaceholder("Фактические данные домена до удаления");
-        restorePostData.setPlaceholder("Фактические данные домена после восстановления");
-        restoreReason.setPlaceholder("Фактическая причина восстановления");
-        restoreStatement1.setPlaceholder("Подтверждение по требованиям реестра");
-        restoreStatement2.setPlaceholder("Дополнительное подтверждение, если требуется");
-        restoreOther.setPlaceholder("Дополнительная информация, если требуется");
         addContacts.setPlaceholder(FormExamples.CONTACT_ROLES);
         removeContacts.setPlaceholder("billing=" + FormExamples.CONTACT_ID);
         add(ownerSection, 2);
@@ -162,15 +127,6 @@ final class DomainMutationForm extends FormLayout {
         add(a2, 2);
         add(srvStreet, srvCity, srvProvince);
         add(dnssec, 2);
-        add(restoreSection, 2);
-        add(restoreAction, 2);
-        add(restorePreData, 2);
-        add(restorePostData, 2);
-        add(restoreDeletedAt, restoreRestoredAt);
-        add(restoreReason, 2);
-        add(restoreStatement1, 2);
-        add(restoreStatement2, 2);
-        add(restoreOther, 2);
         configure("");
     }
 
@@ -186,8 +142,7 @@ final class DomainMutationForm extends FormLayout {
         clearFields();
         boolean create = "domain:create".equals(command);
         boolean update = "domain:update".equals(command);
-        boolean restore = "domain:restore".equals(command);
-        setVisible(create || update || restore);
+        setVisible(create || update);
         ownerSection.setVisible(create || update);
         nameserverSection.setVisible(create || update);
         contactSection.setVisible(create || update);
@@ -215,8 +170,6 @@ final class DomainMutationForm extends FormLayout {
         srvCity.setVisible(create || update);
         srvProvince.setVisible(create || update);
         dnssec.configure(command);
-        restoreSection.setVisible(restore);
-        restoreAction.setVisible(restore);
         if (create) {
             setContactId(
                     registrant,
@@ -249,7 +202,6 @@ final class DomainMutationForm extends FormLayout {
             }
         }
         updateNameserverVisibility();
-        updateRestoreVisibility();
         updateRequirements();
         // Fields open empty; examples are placeholders and fill the request only while empty.
         if (create) FormExamples.generateSecret(authInfo);
@@ -311,14 +263,6 @@ final class DomainMutationForm extends FormLayout {
                                     || !FormExamples.empty(srvCity)
                                     || !FormExamples.empty(srvProvince)
                                     || dnssec.changes());
-            case "domain:restore" ->
-                    !"report".equals(restoreAction.getValue())
-                            || (!restorePreData.isEmpty()
-                                    && !restorePostData.isEmpty()
-                                    && !FormExamples.empty(restoreDeletedAt)
-                                    && !FormExamples.empty(restoreRestoredAt)
-                                    && !FormExamples.empty(restoreReason)
-                                    && !restoreStatement1.isEmpty());
             default -> false;
         };
     }
@@ -344,15 +288,6 @@ final class DomainMutationForm extends FormLayout {
         result.put("domainSrvStreet", FormExamples.value(srvStreet));
         result.put("domainSrvCity", FormExamples.value(srvCity));
         result.put("domainSrvProvince", FormExamples.value(srvProvince));
-        result.put("domainRestoreAction", restoreAction.getValue());
-        result.put("domainRestorePreData", restorePreData.getValue());
-        result.put("domainRestorePostData", restorePostData.getValue());
-        result.put("domainRestoreDeletedAt", FormExamples.value(restoreDeletedAt));
-        result.put("domainRestoreRestoredAt", FormExamples.value(restoreRestoredAt));
-        result.put("domainRestoreReason", FormExamples.value(restoreReason));
-        result.put("domainRestoreStatement1", restoreStatement1.getValue());
-        result.put("domainRestoreStatement2", restoreStatement2.getValue());
-        result.put("domainRestoreOther", restoreOther.getValue());
         result.putAll(dnssec.values());
         return result;
     }
@@ -364,36 +299,18 @@ final class DomainMutationForm extends FormLayout {
     private void clearFields() {
         for (TextField field : fields()) field.clear();
         for (LiveComboBox field : contactIds()) field.clear();
-        for (TextArea field : reportAreas()) field.clear();
         hostAttributes.clear();
         addHostAttributes.clear();
         removeHostAttributes.clear();
         authInfo.clear();
         years.setValue(1);
         nameserverMode.setValue("hostObj");
-        restoreAction.setValue("request");
     }
 
     private void updateNameserverVisibility() {
         boolean create = "domain:create".equals(operation);
         nameservers.setVisible(create && "hostObj".equals(nameserverMode.getValue()));
         hostAttributes.setVisible(create && "hostAttr".equals(nameserverMode.getValue()));
-    }
-
-    private void updateRestoreVisibility() {
-        boolean report =
-                "domain:restore".equals(operation) && "report".equals(restoreAction.getValue());
-        for (TextArea field : reportAreas()) field.setVisible(report);
-        restoreDeletedAt.setVisible(report);
-        restoreRestoredAt.setVisible(report);
-        restoreReason.setVisible(report);
-        updateRequirements();
-    }
-
-    private TextArea[] reportAreas() {
-        return new TextArea[] {
-            restorePreData, restorePostData, restoreStatement1, restoreStatement2, restoreOther
-        };
     }
 
     /**
@@ -433,8 +350,6 @@ final class DomainMutationForm extends FormLayout {
 
     private void updateRequirements() {
         boolean create = "domain:create".equals(operation);
-        boolean report =
-                "domain:restore".equals(operation) && "report".equals(restoreAction.getValue());
         for (TextField field : fields()) Ui.requirement(field, false);
         for (LiveComboBox field : contactIds())
             Ui.requirement(field, field == registrant && create);
@@ -444,12 +359,6 @@ final class DomainMutationForm extends FormLayout {
         for (TextArea field :
                 new TextArea[] {hostAttributes, addHostAttributes, removeHostAttributes})
             Ui.requirement(field, false);
-        Ui.requirement(restoreAction, true);
-        for (TextArea field : reportAreas())
-            Ui.requirement(field, report && field != restoreStatement2 && field != restoreOther);
-        Ui.requirement(restoreDeletedAt, report);
-        Ui.requirement(restoreRestoredAt, report);
-        Ui.requirement(restoreReason, report);
         boolean address =
                 !FormExamples.empty(srvStreet)
                         || !FormExamples.empty(srvCity)
@@ -468,10 +377,7 @@ final class DomainMutationForm extends FormLayout {
             a2,
             srvStreet,
             srvCity,
-            srvProvince,
-            restoreDeletedAt,
-            restoreRestoredAt,
-            restoreReason
+            srvProvince
         };
     }
 }
