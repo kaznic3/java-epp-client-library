@@ -1,0 +1,5 @@
+# LF in the repository and in every checkout, Windows included: Spotless checks LF line
+# endings, and the release is built on a Windows runner where Git would otherwise convert to CRLF.
+* text=auto eol=lf
+*.cmd text eol=crlf
+*.woff2 binary

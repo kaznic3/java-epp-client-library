@@ -1,0 +1,233 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>kz.kaznic.eppclient</groupId>
+        <artifactId>epp-client-parent</artifactId>
+        <version>1.0.0</version>
+    </parent>
+
+    <artifactId>epp-client-web</artifactId>
+    <name>EPP Client Web</name>
+    <description>Local Spring Boot and Vaadin desktop application over the EPP client.</description>
+
+    <properties>
+        <spring-boot.version>4.1.1</spring-boot.version>
+        <vaadin.version>25.3.2</vaadin.version>
+        <tomcat.version>11.0.27</tomcat.version>
+        <jackson.version>3.1.8</jackson.version>
+        <windows.package.directory>${project.build.directory}/windows-image</windows.package.directory>
+        <!-- jpackage embeds the JDK that runs Maven; older patch releases are refused.
+             Raise it with each quarterly JDK security update. -->
+        <windows.minJdk>25.0.4</windows.minJdk>
+        <!-- Development modules left out of the embedded runtime (comma-separated). -->
+        <windows.excludeModules>jdk.jdwp.agent,jdk.jdi,jdk.compiler,jdk.javadoc,jdk.jshell,jdk.jconsole,jdk.jdeps,jdk.jlink,jdk.jpackage,jdk.jartool,jdk.jstatd,jdk.hotspot.agent</windows.excludeModules>
+        <!-- Boot and Vaadin manage overlapping dependencies;
+             convergence stays enforced for the library modules. -->
+        <enforcer.skip>true</enforcer.skip>
+    </properties>
+
+    <!-- Boot is imported as a BOM so the module shares the reactor's build rules. -->
+    <dependencyManagement>
+        <dependencies>
+            <!-- Security overrides must precede the imported framework BOMs. -->
+            <dependency>
+                <groupId>tools.jackson</groupId>
+                <artifactId>jackson-bom</artifactId>
+                <version>${jackson.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+            <dependency>
+                <groupId>org.apache.tomcat.embed</groupId>
+                <artifactId>tomcat-embed-core</artifactId>
+                <version>${tomcat.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.apache.tomcat.embed</groupId>
+                <artifactId>tomcat-embed-el</artifactId>
+                <version>${tomcat.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.apache.tomcat.embed</groupId>
+                <artifactId>tomcat-embed-websocket</artifactId>
+                <version>${tomcat.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-dependencies</artifactId>
+                <version>${spring-boot.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+            <dependency>
+                <groupId>com.vaadin</groupId>
+                <artifactId>vaadin-bom</artifactId>
+                <version>${vaadin.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
+
+    <dependencies>
+        <dependency>
+            <groupId>org.xerial</groupId>
+            <artifactId>sqlite-jdbc</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>epp-client-core</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>epp-client-profile</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>com.vaadin</groupId>
+            <artifactId>vaadin-spring-boot-starter</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.vaadin</groupId>
+            <artifactId>vaadin-dev</artifactId>
+            <optional>true</optional>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-jar-plugin</artifactId>
+                <configuration>
+                    <excludes>
+                        <!-- Vaadin's bundle size report: not used at runtime, and it lists the
+                             absolute source paths of the build machine. -->
+                        <exclude>META-INF/VAADIN/config/bundle-size.html</exclude>
+                    </excludes>
+                    <archive>
+                        <!-- Implementation-Version identifies the build in support requests. -->
+                        <manifest>
+                            <addDefaultImplementationEntries>true</addDefaultImplementationEntries>
+                        </manifest>
+                        <manifestEntries>
+                            <Enable-Native-Access>ALL-UNNAMED</Enable-Native-Access>
+                        </manifestEntries>
+                    </archive>
+                </configuration>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-enforcer-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <id>patched-web-dependencies</id>
+                        <goals><goal>enforce</goal></goals>
+                        <configuration>
+                            <skip>false</skip>
+                            <rules>
+                                <bannedDependencies>
+                                    <excludes>
+                                        <exclude>org.apache.tomcat.embed:*:(,11.0.27)</exclude>
+                                        <exclude>tools.jackson.core:*:(,3.1.8)</exclude>
+                                    </excludes>
+                                    <message>Tomcat (org.apache.tomcat.embed) 11.0.27 or later and Jackson (tools.jackson.core) 3.1.8 or later are required: older releases lack security fixes. Raise tomcat.version or jackson.version in epp-client-web/pom.xml.</message>
+                                </bannedDependencies>
+                            </rules>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+            <plugin>
+                <groupId>com.diffplug.spotless</groupId>
+                <artifactId>spotless-maven-plugin</artifactId>
+                <configuration>
+                    <java>
+                        <includes>
+                            <include>src/main/java/**/*.java</include>
+                            <include>package/*.java</include>
+                        </includes>
+                    </java>
+                </configuration>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-compiler-plugin</artifactId>
+                <configuration>
+                    <!-- Spring Boot's parent enabled this; keep constructor parameter names. -->
+                    <parameters>true</parameters>
+                </configuration>
+            </plugin>
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+                <version>${spring-boot.version}</version>
+                <executions>
+                    <execution>
+                        <id>repackage</id>
+                        <goals><goal>repackage</goal></goals>
+                    </execution>
+                </executions>
+            </plugin>
+            <plugin>
+                <groupId>com.vaadin</groupId>
+                <artifactId>vaadin-maven-plugin</artifactId>
+                <version>${vaadin.version}</version>
+                <executions>
+                    <execution>
+                        <id>build-frontend</id>
+                        <goals><goal>build-frontend</goal></goals>
+                    </execution>
+                </executions>
+            </plugin>
+            <plugin>
+                <!-- Application, not a published API: markup and references stay strict. -->
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-javadoc-plugin</artifactId>
+                <configuration>
+                    <doclint>all,-missing</doclint>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
+    <profiles>
+        <profile>
+            <id>windows-package</id>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.codehaus.mojo</groupId>
+                        <artifactId>exec-maven-plugin</artifactId>
+                        <version>3.6.3</version>
+                        <executions>
+                            <execution>
+                                <id>windows-image</id>
+                                <phase>package</phase>
+                                <goals><goal>exec</goal></goals>
+                                <configuration>
+                                    <executable>${java.home}/bin/java</executable>
+                                    <arguments>
+                                        <argument>${project.basedir}/package/WindowsPackage.java</argument>
+                                        <argument>${project.build.directory}</argument>
+                                        <argument>${windows.package.directory}</argument>
+                                        <argument>${project.build.finalName}</argument>
+                                        <argument>${project.version}</argument>
+                                        <argument>${project.basedir}/package/debug-launcher.properties</argument>
+                                        <argument>${project.basedir}/package/private-input-template</argument>
+                                        <argument>${windows.minJdk}</argument>
+                                        <argument>${windows.excludeModules}</argument>
+                                    </arguments>
+                                </configuration>
+                            </execution>
+                        </executions>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+    </profiles>
+</project>

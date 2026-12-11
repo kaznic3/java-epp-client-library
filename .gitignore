@@ -1,0 +1,79 @@
+# Local installation data and credentials.
+# EPP logins and passwords live in private-input/accounts.sqlite;
+# config.example.properties is the committed template.
+# The app creates private-input in its working directory, so it is ignored at any depth.
+private-input/
+*.sqlite
+*.sqlite-journal
+*.sqlite-wal
+*.sqlite-shm
+/config.properties
+/config.local.properties
+secrets.properties
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+*.der
+*.p12
+*.pfx
+*.jks
+*.keystore
+*.p7s
+*.p7m
+*.cms
+*.sig
+# Registrant identity documents saved from the app: <domain>-identity-<id>.txt.
+*-identity.txt
+*-identity-*.txt
+# Build output and generated Spring/Vaadin frontend.
+target/
+build/
+out/
+.m2/
+node_modules/
+/epp-client-web/src/main/frontend/generated/
+/epp-client-web/src/main/bundles/
+/epp-client-web/package.json
+/epp-client-web/package-lock.json
+/epp-client-web/tsconfig.json
+/epp-client-web/types.d.ts
+*.class
+*.jar
+*.exe
+*.msi
+*.zip
+*.log
+hs_err_pid*
+# Local IDE state.
+.claude/
+.codex/
+.idea/
+.vscode/
+.settings/
+nbproject/
+nbactions.xml
+.classpath
+.project
+*.iml
+.DS_Store
+Thumbs.db
+# Other build, cache and temporary files.
+dist/
+coverage/
+vendor/
+.cache/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+*.tmp
+*.temp
+*.pid
+*.swp
+*.suo
+__pycache__/
+*.py[cod]
+venv/
+.venv/
